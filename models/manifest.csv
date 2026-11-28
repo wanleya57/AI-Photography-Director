@@ -1,0 +1,2 @@
+name,repo_url,commit,weight_url,SHA256,code_license,weight_license,data_license,usage_constraints,reviewer,checked_date,decision
+pose_landmarker_full,https://github.com/google-ai-edge/mediapipe,未锁定(随mediapipe==0.10.21),https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task,4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad,Apache-2.0,Apache-2.0(model card；资产级待复核),未声明,未获资产级许可确认前不得进入发布包；仅内部研发与离线试点, C,2026-11-28,INTERNAL_ONLY
