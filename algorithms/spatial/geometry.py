@@ -217,3 +217,91 @@ def quaternion_to_rotation(quaternion) -> np.ndarray:
 
     return rotation
 
+
+def make_transform(rotation, translation) -> np.ndarray:
+    """Construct a 4x4 SE(3) transformation."""
+
+    rotation = np.asarray(rotation, dtype=np.float64)
+    translation = np.asarray(translation, dtype=np.float64)
+
+    if not is_rotation_matrix(rotation):
+        raise ValueError("Invalid rotation matrix")
+
+    if translation.shape != (3,):
+        raise ValueError("Expected a 3D translation")
+
+    if not np.all(np.isfinite(translation)):
+        raise ValueError("Translation must be finite")
+
+    transform = np.eye(4, dtype=np.float64)
+
+    transform[:3, :3] = rotation
+    transform[:3, 3] = translation
+
+    return transform
+
+
+def is_se3(transform, atol: float = 1e-9) -> bool:
+    """Check whether a matrix belongs to SE(3)."""
+
+    transform = np.asarray(transform, dtype=np.float64)
+
+    if transform.shape != (4, 4):
+        return False
+
+    if not np.all(np.isfinite(transform)):
+        return False
+
+    if not is_rotation_matrix(transform[:3, :3], atol):
+        return False
+
+    return bool(np.allclose(
+        transform[3, :],
+        [0, 0, 0, 1],
+        atol=atol,
+        rtol=0,
+    ))
+
+
+def transform_point(transform, point) -> np.ndarray:
+    """Transform a 3D point using SE(3)."""
+
+    transform = np.asarray(transform, dtype=np.float64)
+    point = np.asarray(point, dtype=np.float64)
+
+    if not is_se3(transform):
+        raise ValueError("Invalid SE(3) transform")
+
+    if point.shape != (3,):
+        raise ValueError("Expected a 3D point")
+
+    if not np.all(np.isfinite(point)):
+        raise ValueError("Point must be finite")
+
+    homogeneous = np.append(point, 1.0)
+
+    result = transform @ homogeneous
+
+    return result[:3]
+
+
+def transform_direction(transform, direction) -> np.ndarray:
+    """Transform a direction without applying translation."""
+
+    transform = np.asarray(transform, dtype=np.float64)
+    direction = np.asarray(direction, dtype=np.float64)
+
+    if not is_se3(transform):
+        raise ValueError("Invalid SE(3) transform")
+
+    if direction.shape != (3,):
+        raise ValueError("Expected a 3D direction")
+
+    if not np.all(np.isfinite(direction)):
+        raise ValueError("Direction must be finite")
+
+    homogeneous = np.append(direction, 0.0)
+
+    result = transform @ homogeneous
+
+    return result[:3]

@@ -382,3 +382,119 @@ def test_quaternion_integration(case):
     else:
         assert result is None
 
+
+
+from algorithms.spatial.geometry import (
+    make_transform,
+    is_se3,
+    transform_point,
+    transform_direction,
+)
+
+from experiments.demos.spatial.s03_geometry.demo_se3 import (
+    process_pose,
+)
+
+
+def test_identity_transform():
+
+    transform = make_transform(
+        np.eye(3),
+        [0, 0, 0],
+    )
+
+    assert is_se3(transform)
+
+    np.testing.assert_allclose(
+        transform,
+        np.eye(4),
+    )
+
+
+def test_point_and_direction():
+
+    transform = make_transform(
+        rotation_y(np.pi / 2),
+        [2, 1, 4],
+    )
+
+    vector = [1, 0.5, -3]
+
+    np.testing.assert_allclose(
+        transform_point(transform, vector),
+        [-1, 1.5, 3],
+        atol=1e-9,
+    )
+
+    np.testing.assert_allclose(
+        transform_direction(transform, vector),
+        [-3, 0.5, -1],
+        atol=1e-9,
+    )
+
+
+def test_invalid_transform_rotation():
+
+    reflection = np.diag([1, 1, -1])
+
+    with pytest.raises(ValueError):
+        make_transform(reflection, [0, 0, 0])
+
+
+@pytest.mark.parametrize("translation", [
+    [1, 2],
+    [float("nan"), 0, 0],
+])
+def test_invalid_translation(translation):
+
+    with pytest.raises(ValueError):
+        make_transform(np.eye(3), translation)
+
+
+@pytest.mark.parametrize("transform", [
+    np.eye(3),
+    np.diag([1, 1, 1, 2]),
+    np.diag([2, 1, 1, 1]),
+])
+def test_invalid_se3(transform):
+
+    assert not is_se3(transform)
+
+    with pytest.raises(ValueError):
+        transform_point(transform, [1, 2, 3])
+
+
+@pytest.mark.parametrize("case", [
+    "normal",
+    "delayed",
+    "old_epoch",
+    "unknown_uncertainty",
+])
+def test_se3_integration(case):
+
+    association = run_demo()[case]
+
+    quaternion = quaternion_from_axis_angle(
+        [0, 1, 0],
+        np.pi / 2,
+    )
+
+    result = process_pose(
+        [1, 0.5, -3],
+        association,
+        quaternion,
+        [2, 1, 4],
+    )
+
+    if case == "normal":
+
+        np.testing.assert_allclose(
+            result,
+            [-1, 1.5, 3],
+            atol=1e-9,
+            rtol=0,
+        )
+
+    else:
+        assert result is None
+
