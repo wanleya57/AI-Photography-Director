@@ -1,0 +1,20 @@
+source,scope,result,url
+ARCore SharedCamera,tracking and hardware depth limitation,CONFIRMED_API_NOT_DEVICE,https://developers.google.com/ar/reference/java/com/google/ar/core/SharedCamera
+ARCore Camera,pose center-row center exposure,CONFIRMED_API,https://developers.google.com/ar/reference/java/com/google/ar/core/Camera
+Android CaptureResult,UNKNOWN timebase,CONFIRMED_API,https://developer.android.com/reference/kotlin/android/hardware/camera2/CaptureResult
+CameraCaptureSession,abort may finish in-flight capture,CONFIRMED_API,https://developer.android.com/reference/android/hardware/camera2/CameraCaptureSession
+RFC5905,NTP four timestamps,CONFIRMED_FORMULA,https://www.rfc-editor.org/rfc/rfc5905
+MediaPipe Pose,2D and body landmarks,CONFIRMED_TASK_NOT_CHECKPOINT,https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker
+MediaPipe,repository license Apache-2.0,CODE_ONLY,https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE
+Qwen3-VL-4B-Instruct,official model card Apache-2.0,MODEL_CARD_CONFIRMED_NOT_HASHED,https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct
+NAFNet,repository license Apache-2.0,CODE_ONLY_WEIGHT_SCOPE_UNRESOLVED,https://github.com/megvii-research/NAFNet/blob/main/LICENSE
+NAFNet,weight redistribution issue,WEIGHT_GATE_PENDING,https://github.com/megvii-research/NAFNet/issues/194
+MUSIQ,author checkpoints listed,WEIGHT_LICENSE_PENDING,https://github.com/google-research/google-research/blob/master/musiq/README.md
+Q-Align,repository LICENSE and S-Lab-LICENSE,DEPENDENCY_SCOPE_PENDING,https://github.com/Q-Future/Q-Align
+OneAlign,model card MIT,MODEL_CARD_CONFIRMED_DEPENDENCIES_PENDING,https://huggingface.co/q-future/one-align
+ShutterMuse,README license TODO,BLOCK_DEPLOYMENT,https://github.com/lijayuTnT/ShutterMuse
+ShutterMuse,model card no visible license metadata,BLOCK_DEPLOYMENT_PENDING,https://huggingface.co/ShutterMuse/ShutterMuse
+ViewRec3D,author project viewpoint data and model,EXISTENCE_AND_METHOD_CONFIRMED_LICENSE_PENDING,https://czzhang2026.github.io/ViewRec3D/
+3D Aesthetic Field,abstract sparse 3D aesthetic prediction,EXISTENCE_AND_METHOD_CONFIRMED,https://arxiv.org/abs/2602.20363
+Before the Shutter,abstract portrait planning and previous attempts,EXISTENCE_AND_METHOD_CONFIRMED,https://arxiv.org/abs/2605.30318
+Frazier 2018,EI KG noisy evaluations,EXISTENCE_AND_METHOD_CONFIRMED,https://arxiv.org/abs/1807.02811
