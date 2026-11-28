@@ -1,0 +1,35 @@
+
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "TimePoint",
+    "description": "TimePoint reference sub-contract for V2.0-draft-r12",
+    "type": "object",
+    "required": [
+        "ns",
+        "domain",
+        "clock_id"
+    ],
+    "properties": {
+        "ns": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})(?![\\s\\S])",
+            "maxLength": 19
+        },
+        "domain": {
+            "type": "string",
+            "enum": [
+                "DEVICE_MONOTONIC",
+                "CAMERA_REALTIME",
+                "CAMERA_UNKNOWN",
+                "ARCORE_FRAME",
+                "SERVER_MONOTONIC",
+                "UTC_LOG"
+            ]
+        },
+        "clock_id": {
+            "type": "string",
+            "minLength": 1
+        }
+    },
+    "additionalProperties": true
+}

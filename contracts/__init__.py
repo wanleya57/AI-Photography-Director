@@ -1,0 +1,1 @@
+"""Shared data contracts for AI Photography Director."""
