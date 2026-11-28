@@ -1,0 +1,8 @@
+{
+  "deployed_NEI_1024_cases": 100,
+  "max_error": 0.00016268519776588275,
+  "CGLS_rank_mask_reserve_no_shutter_cases": 7,
+  "ledger_recomputed": 720,
+  "multi_observation_trajectories": 547,
+  "failed_observations": 240
+}

@@ -1,0 +1,6 @@
+{
+  "envelope_cases": 400,
+  "max_abs_quadrature_difference": 2.9665159217984183e-13,
+  "ray_jacobian_cases": 347,
+  "max_scaled_jacobian_difference": 1.6258488555624544e-09
+}

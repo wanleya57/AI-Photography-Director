@@ -1,0 +1,20 @@
+{
+  "noisy_EI": {
+    "pair_cases": 80,
+    "multi_incumbent_cases": 20,
+    "degenerate_cases": 2,
+    "max_error": 1.3376930452668745e-05
+  },
+  "one_step_regression": {
+    "cases": 100,
+    "max_error": 0.0
+  },
+  "two_step_quadrature": {
+    "states": 8,
+    "actions": 24,
+    "max_error_order33": 0.0005115167334143189,
+    "decision_agreement": 8,
+    "tolerance": 0.003
+  },
+  "constructed_cases": 14
+}

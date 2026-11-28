@@ -52,6 +52,9 @@ logs/
 Thumbs.db
 .vscode/
 
+# Historical research evidence
+!docs/specifications/r12/03_算法验证附件/**/*.log
+
 # Authorized media: person photos never enter the repo (doc 00/10/12)
 data/
 

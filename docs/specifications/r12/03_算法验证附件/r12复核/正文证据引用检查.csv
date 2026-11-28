@@ -1,0 +1,52 @@
+﻿document,filename,available_versioned_paths
+04_主动摄影决策引擎.md,additional.py,03_算法验证附件/r11/additional.py
+04_主动摄影决策引擎.md,core_math.py,03_算法验证附件/r10/core_math.py; 03_算法验证附件/r11/core_math.py
+04_主动摄影决策引擎.md,math_policy.py,03_算法验证附件/r10/math_policy.py; 03_算法验证附件/r2-r9/math_policy.py
+04_主动摄影决策引擎.md,results.json,03_算法验证附件/r1/results.json; 03_算法验证附件/r10/results.json; 03_算法验证附件/r11/results.json
+04_主动摄影决策引擎.md,test.log,03_算法验证附件/r10/test.log
+04_主动摄影决策引擎.md,verify.py,03_算法验证附件/r1/verify.py; 03_算法验证附件/r11/verify.py
+09_全局摄影任务管理.md,contract_probe.py,03_算法验证附件/r2-r9/contract_probe.py
+11_统一接口与数据协议.md,contract_probe.py,03_算法验证附件/r2-r9/contract_probe.py
+13_关键技术原型验证方案.md,additional.json,03_算法验证附件/r11/additional.json
+13_关键技术原型验证方案.md,additional.log,03_算法验证附件/r11/additional.log
+13_关键技术原型验证方案.md,additional.py,03_算法验证附件/r11/additional.py
+13_关键技术原型验证方案.md,algorithms.py,03_算法验证附件/r11/algorithms.py
+13_关键技术原型验证方案.md,benchmark.json,03_算法验证附件/r11/benchmark.json
+13_关键技术原型验证方案.md,code_audit.csv,03_算法验证附件/r1/code_audit.csv
+13_关键技术原型验证方案.md,contract.log,03_算法验证附件/r2-r9/contract.log
+13_关键技术原型验证方案.md,contract_probe.py,03_算法验证附件/r2-r9/contract_probe.py
+13_关键技术原型验证方案.md,contract_rerun.json,03_算法验证附件/r12复核/contract_rerun.json
+13_关键技术原型验证方案.md,contract_rerun.log,03_算法验证附件/r12复核/contract_rerun.log
+13_关键技术原型验证方案.md,contract_results.json,03_算法验证附件/r2-r9/contract_results.json
+13_关键技术原型验证方案.md,core_math.py,03_算法验证附件/r10/core_math.py; 03_算法验证附件/r11/core_math.py
+13_关键技术原型验证方案.md,core_regression.log,03_算法验证附件/r11/core_regression.log
+13_关键技术原型验证方案.md,environment.txt,03_算法验证附件/r10/environment.txt; 03_算法验证附件/r11/environment.txt
+13_关键技术原型验证方案.md,extended_results.json,03_算法验证附件/r1/extended_results.json
+13_关键技术原型验证方案.md,extended_run.log,03_算法验证附件/r1/extended_run.log
+13_关键技术原型验证方案.md,math_policy.py,03_算法验证附件/r10/math_policy.py; 03_算法验证附件/r2-r9/math_policy.py
+13_关键技术原型验证方案.md,math_policy_results.json,03_算法验证附件/r2-r9/math_policy_results.json
+13_关键技术原型验证方案.md,paired_vs_direct.csv,03_算法验证附件/r1/paired_vs_direct.csv
+13_关键技术原型验证方案.md,policy_raw.csv,03_算法验证附件/r2-r9/policy_raw.csv
+13_关键技术原型验证方案.md,policy_summary.csv,03_算法验证附件/r2-r9/policy_summary.csv
+13_关键技术原型验证方案.md,pydantic_test.json,03_算法验证附件/r1/pydantic_test.json
+13_关键技术原型验证方案.md,r2_code_scan.csv,03_算法验证附件/r2-r9/r2_code_scan.csv
+13_关键技术原型验证方案.md,r9_code_scan.csv,03_算法验证附件/r2-r9/r9_code_scan.csv
+13_关键技术原型验证方案.md,r9_math_regression.json,03_算法验证附件/r10/r9_math_regression.json
+13_关键技术原型验证方案.md,recovered_citations.csv,03_算法验证附件/r2-r9/recovered_citations.csv
+13_关键技术原型验证方案.md,remaining_unresolved.csv,03_算法验证附件/r2-r9/remaining_unresolved.csv
+13_关键技术原型验证方案.md,results.json,03_算法验证附件/r1/results.json; 03_算法验证附件/r10/results.json; 03_算法验证附件/r11/results.json
+13_关键技术原型验证方案.md,revision_chain.csv,03_算法验证附件/r2-r9/revision_chain.csv
+13_关键技术原型验证方案.md,run.log,03_算法验证附件/r1/run.log; 03_算法验证附件/r11/run.log
+13_关键技术原型验证方案.md,simulation_extended_raw.csv,03_算法验证附件/r1/simulation_extended_raw.csv
+13_关键技术原型验证方案.md,simulation_extended_summary.csv,03_算法验证附件/r1/simulation_extended_summary.csv
+13_关键技术原型验证方案.md,simulation_raw.csv,03_算法验证附件/r1/simulation_raw.csv
+13_关键技术原型验证方案.md,source_verification.csv,03_算法验证附件/r1/source_verification.csv
+13_关键技术原型验证方案.md,summary.csv,03_算法验证附件/r11/summary.csv
+13_关键技术原型验证方案.md,test.log,03_算法验证附件/r10/test.log
+13_关键技术原型验证方案.md,tests.json,03_算法验证附件/r11/tests.json
+13_关键技术原型验证方案.md,trajectories.csv,03_算法验证附件/r11/trajectories.csv
+13_关键技术原型验证方案.md,unresolved_citations.csv,03_算法验证附件/r1/unresolved_citations.csv
+13_关键技术原型验证方案.md,url_inventory.csv,03_算法验证附件/r1/url_inventory.csv
+13_关键技术原型验证方案.md,verify.py,03_算法验证附件/r1/verify.py; 03_算法验证附件/r11/verify.py
+13_关键技术原型验证方案.md,verify_extended.py,03_算法验证附件/r1/verify_extended.py
+13_关键技术原型验证方案.md,原始证据来源.csv,03_算法验证附件/原始证据来源.csv

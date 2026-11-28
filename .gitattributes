@@ -1,0 +1,3 @@
+# Preserve original research baseline files byte-for-byte
+docs/specifications/r12/** -text
+docs/handbooks/** -text
