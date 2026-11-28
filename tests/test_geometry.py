@@ -237,3 +237,148 @@ def test_rotation_integration(case):
     else:
         assert result is None
 
+
+from algorithms.spatial.geometry import (
+    normalize_quaternion,
+    quaternion_from_axis_angle,
+    quaternion_to_rotation,
+)
+
+from experiments.demos.spatial.s03_geometry.demo_quaternion import (
+    process_quaternion,
+)
+
+
+@pytest.mark.parametrize("axis, reference", [
+    ([1, 0, 0], rotation_x),
+    ([0, 1, 0], rotation_y),
+    ([0, 0, 1], rotation_z),
+])
+def test_quaternion_basic_rotation(axis, reference):
+
+    angle = np.pi / 2
+
+    q = quaternion_from_axis_angle(
+        axis,
+        angle,
+    )
+
+    np.testing.assert_allclose(
+        quaternion_to_rotation(q),
+        reference(angle),
+        atol=1e-9,
+        rtol=0,
+    )
+
+
+def test_quaternion_identity():
+
+    q = [0, 0, 0, 1]
+
+    np.testing.assert_allclose(
+        quaternion_to_rotation(q),
+        np.eye(3),
+        atol=1e-9,
+    )
+
+
+def test_quaternion_sign_equivalence():
+
+    q = quaternion_from_axis_angle(
+        [1, 2, 3],
+        0.7,
+    )
+
+    np.testing.assert_allclose(
+        quaternion_to_rotation(q),
+        quaternion_to_rotation(-q),
+        atol=1e-9,
+        rtol=0,
+    )
+
+
+@pytest.mark.parametrize("quaternion", [
+    [0, 0, 0, 0],
+    [0, 0, 0, 2],
+    [0, 0, float("nan"), 1],
+    [0, 0, float("inf"), 1],
+    [0, 0, 1],
+])
+def test_invalid_quaternion(quaternion):
+
+    with pytest.raises(ValueError):
+        quaternion_to_rotation(quaternion)
+
+
+def test_quaternion_normalization():
+
+    q = normalize_quaternion(
+        [0, 0, 0, 1.0000001]
+    )
+
+    assert np.linalg.norm(q) == pytest.approx(1.0)
+
+
+@pytest.mark.parametrize("axis", [
+    [0, 0, 0],
+    [1, 2],
+    [float("nan"), 0, 0],
+])
+def test_invalid_rotation_axis(axis):
+
+    with pytest.raises(ValueError):
+        quaternion_from_axis_angle(axis, 0.5)
+
+
+def test_arbitrary_axis_rotation():
+
+    q = quaternion_from_axis_angle(
+        [1, 1, 1],
+        2 * np.pi / 3,
+    )
+
+    rotation = quaternion_to_rotation(q)
+
+    assert is_rotation_matrix(rotation)
+
+    np.testing.assert_allclose(
+        rotation @ np.array([1, 0, 0]),
+        [0, 1, 0],
+        atol=1e-9,
+        rtol=0,
+    )
+
+
+@pytest.mark.parametrize("case", [
+    "normal",
+    "delayed",
+    "old_epoch",
+    "unknown_uncertainty",
+])
+def test_quaternion_integration(case):
+
+    association = run_demo()[case]
+
+    q = quaternion_from_axis_angle(
+        [0, 1, 0],
+        np.pi / 2,
+    )
+
+    result = process_quaternion(
+        [1, 0.5, -3],
+        association,
+        q,
+    )
+
+    if case == "normal":
+
+        np.testing.assert_allclose(
+            result,
+            [3, -0.5, -1],
+            atol=1e-9,
+            rtol=0,
+        )
+
+    else:
+        assert result is None
+

@@ -124,3 +124,96 @@ def is_rotation_matrix(
     )
 
     return bool(orthogonal and proper)
+
+
+def normalize_quaternion(
+    quaternion,
+    atol: float = 1e-6,
+) -> np.ndarray:
+    """Validate and normalize a near-unit xyzw quaternion."""
+
+    q = np.asarray(quaternion, dtype=np.float64)
+
+    if q.shape != (4,):
+        raise ValueError("Expected an xyzw quaternion")
+
+    if not np.all(np.isfinite(q)):
+        raise ValueError("Quaternion must be finite")
+
+    norm = np.linalg.norm(q)
+
+    if not np.isclose(
+        norm,
+        1.0,
+        atol=atol,
+        rtol=0,
+    ):
+        raise ValueError("Quaternion must have unit norm")
+
+    return q / norm
+
+
+def quaternion_from_axis_angle(
+    axis,
+    angle_rad: float,
+) -> np.ndarray:
+    """Create an xyzw quaternion from axis-angle."""
+
+    axis = np.asarray(axis, dtype=np.float64)
+
+    if axis.shape != (3,):
+        raise ValueError("Expected a 3D rotation axis")
+
+    if not np.all(np.isfinite(axis)):
+        raise ValueError("Axis must be finite")
+
+    if not np.isfinite(angle_rad):
+        raise ValueError("Angle must be finite")
+
+    scale = np.max(np.abs(axis))
+
+    if scale == 0:
+        raise ValueError("Rotation axis cannot be zero")
+
+    # Scale first to reduce overflow and underflow risk.
+    axis = axis / scale
+    axis = axis / np.linalg.norm(axis)
+
+    half_angle = angle_rad / 2.0
+
+    xyz = axis * np.sin(half_angle)
+    w = np.cos(half_angle)
+
+    quaternion = np.append(xyz, w)
+
+    return normalize_quaternion(quaternion)
+
+
+def quaternion_to_rotation(quaternion) -> np.ndarray:
+    """Convert an xyzw quaternion to an SO(3) matrix."""
+
+    x, y, z, w = normalize_quaternion(quaternion)
+
+    rotation = np.array([
+        [
+            1 - 2 * (y*y + z*z),
+            2 * (x*y - z*w),
+            2 * (x*z + y*w),
+        ],
+        [
+            2 * (x*y + z*w),
+            1 - 2 * (x*x + z*z),
+            2 * (y*z - x*w),
+        ],
+        [
+            2 * (x*z - y*w),
+            2 * (y*z + x*w),
+            1 - 2 * (x*x + y*y),
+        ],
+    ], dtype=np.float64)
+
+    if not is_rotation_matrix(rotation):
+        raise ValueError("Quaternion conversion failed")
+
+    return rotation
+
