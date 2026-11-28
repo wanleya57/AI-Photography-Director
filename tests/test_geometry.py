@@ -97,3 +97,143 @@ def test_temporal_geometry_integration(case):
         )
     else:
         assert result is None
+
+
+from algorithms.spatial.geometry import (
+    rotation_x,
+    rotation_y,
+    rotation_z,
+    rotation_from_euler_xyz,
+    is_rotation_matrix,
+)
+
+from experiments.demos.spatial.s03_geometry.demo_rotation import (
+    process_rotation,
+)
+
+
+@pytest.mark.parametrize("function, point, expected", [
+    (rotation_x, [0, 1, 0], [0, 0, 1]),
+    (rotation_y, [0, 0, 1], [1, 0, 0]),
+    (rotation_z, [1, 0, 0], [0, 1, 0]),
+])
+def test_basic_rotation(function, point, expected):
+
+    rotation = function(np.pi / 2)
+
+    np.testing.assert_allclose(
+        rotation @ point,
+        expected,
+        atol=1e-9,
+    )
+
+
+def test_zero_rotation():
+
+    rotation = rotation_from_euler_xyz(0, 0, 0)
+
+    np.testing.assert_allclose(
+        rotation,
+        np.eye(3),
+    )
+
+
+def test_rotation_composition():
+
+    rotation = rotation_from_euler_xyz(
+        0.2, 0.3, 0.4
+    )
+
+    point = np.array([1.0, 2.0, 3.0])
+
+    expected = rotation_z(0.4) @ (
+        rotation_y(0.3) @ (
+            rotation_x(0.2) @ point
+        )
+    )
+
+    np.testing.assert_allclose(
+        rotation @ point,
+        expected,
+    )
+
+
+def test_non_commutativity():
+
+    rx = rotation_x(np.pi / 2)
+    ry = rotation_y(np.pi / 2)
+
+    assert not np.allclose(
+        rx @ ry,
+        ry @ rx,
+    )
+
+
+def test_so3_validity():
+
+    rotation = rotation_from_euler_xyz(
+        0.2, 0.4, 0.8
+    )
+
+    assert is_rotation_matrix(rotation)
+
+
+def test_reflection_rejected():
+
+    reflection = np.diag([1, 1, -1])
+
+    assert not is_rotation_matrix(reflection)
+
+
+def test_inverse_rotation():
+
+    rotation = rotation_from_euler_xyz(
+        0.5, 0.7, 0.9
+    )
+
+    point = np.array([1.0, 2.0, 3.0])
+
+    np.testing.assert_allclose(
+        rotation.T @ (rotation @ point),
+        point,
+    )
+
+
+@pytest.mark.parametrize("function", [
+    rotation_x,
+    rotation_y,
+    rotation_z,
+])
+def test_invalid_angle(function):
+
+    with pytest.raises(ValueError):
+        function(float("nan"))
+
+
+@pytest.mark.parametrize("case", [
+    "normal",
+    "delayed",
+    "old_epoch",
+    "unknown_uncertainty",
+])
+def test_rotation_integration(case):
+
+    association = run_demo()[case]
+
+    result = process_rotation(
+        [1.0, 0.5, -3.0],
+        association,
+        [0, 90, 0],
+    )
+
+    if case == "normal":
+
+        np.testing.assert_allclose(
+            result,
+            [3.0, -0.5, -1.0],
+            atol=1e-9,
+        )
+
+    else:
+        assert result is None
+
