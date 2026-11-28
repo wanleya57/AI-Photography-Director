@@ -1,0 +1,84 @@
+﻿{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "ClockMap",
+    "description": "ClockMap reference sub-contract for V2.0-draft-r12",
+    "type": "object",
+    "$defs": {
+        "ns_string": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,18})(?![\\s\\S])",
+            "maxLength": 19
+        },
+        "identifier": {
+            "type": "string",
+            "minLength": 1
+        },
+        "optional_ns": {
+            "anyOf": [
+                {"$ref": "#/$defs/ns_string"},
+                {"type": "null"}
+            ]
+        }
+    },
+    "required": [
+        "source_clock_id",
+        "target_clock_id",
+        "sync_epoch_id",
+        "source_ref_ns",
+        "target_ref_ns",
+        "rate_ratio",
+        "valid_from_ns",
+        "valid_to_ns",
+        "method",
+        "sample_count",
+        "status"
+    ],
+    "properties": {
+        "source_clock_id": {
+            "$ref": "#/$defs/identifier"
+        },
+        "target_clock_id": {
+            "$ref": "#/$defs/identifier"
+        },
+        "sync_epoch_id": {
+            "$ref": "#/$defs/identifier"
+        },
+        "source_ref_ns": {
+            "$ref": "#/$defs/ns_string"
+        },
+        "target_ref_ns": {
+            "$ref": "#/$defs/ns_string"
+        },
+        "rate_ratio": {
+            "type": "number",
+            "exclusiveMinimum": 0
+        },
+        "offset_uncertainty_ns": {
+            "$ref": "#/$defs/optional_ns"
+        },
+        "drift_uncertainty_ppm": {
+            "type": ["number", "null"],
+            "minimum": 0
+        },
+        "valid_from_ns": {
+            "$ref": "#/$defs/ns_string"
+        },
+        "valid_to_ns": {
+            "$ref": "#/$defs/ns_string"
+        },
+        "method": {
+            "$ref": "#/$defs/identifier"
+        },
+        "sample_count": {
+            "type": "integer",
+            "minimum": 0
+        },
+        "rtt_ns": {
+            "$ref": "#/$defs/optional_ns"
+        },
+        "status": {
+            "$ref": "#/$defs/identifier"
+        }
+    },
+    "additionalProperties": true
+}
