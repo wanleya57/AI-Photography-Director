@@ -1,0 +1,16 @@
+run_id: C06-blind-calib-001
+status: NOT_RUN
+hypothesis: 校准后的局部排序在留出场景优于简单属性基线与随机
+owner: C
+commit: null
+model_hashes: []
+device_config: null
+protocol_version: 2
+seed: 20261128
+pre_registered_thresholds: null
+raw_log_ref: null
+sample_count: null
+results: null
+failure_cases: []
+decision: PENDING
+rollback: null

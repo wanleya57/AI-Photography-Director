@@ -1,0 +1,12 @@
+# Core deps: enough to run vision/ imaging/ experiments/ tests (small and fast).
+# NOTE: keep this file ASCII-only. pip on Chinese Windows decodes requirements.txt
+# with the local codec (GBK), so UTF-8 Chinese comments break it with UnicodeDecodeError.
+numpy==1.26.4
+Pillow==10.4.0
+pydantic==2.9.2
+PyYAML==6.0.2
+pytest==8.3.3
+
+# optional: MediaPipe for C01-C03 offline inference.
+# Weight license not approved yet -> internal use only (see doc 12 r5).
+# mediapipe==0.10.20
