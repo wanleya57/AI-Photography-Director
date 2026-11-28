@@ -497,4 +497,189 @@ def test_se3_integration(case):
 
     else:
         assert result is None
+from algorithms.spatial.geometry import (
+    inverse_transform,
+    compose_transforms,
+    relative_transform,
+)
+
+from experiments.demos.spatial.s03_geometry.demo_relative_pose import (
+    process_relative_pose,
+)
+
+
+def test_inverse_transform():
+
+    T = make_transform(
+        rotation_y(0.7),
+        [1, 2, 3],
+    )
+
+    T_inv = inverse_transform(T)
+
+    np.testing.assert_allclose(
+        T_inv,
+        np.linalg.inv(T),
+        atol=1e-9,
+    )
+
+    np.testing.assert_allclose(
+        T @ T_inv,
+        np.eye(4),
+        atol=1e-9,
+    )
+
+
+def test_inverse_point_roundtrip():
+
+    T = make_transform(
+        rotation_z(0.9),
+        [4, 5, 6],
+    )
+
+    point = [1, 2, 3]
+
+    recovered = transform_point(
+        inverse_transform(T),
+        transform_point(T, point),
+    )
+
+    np.testing.assert_allclose(
+        recovered,
+        point,
+        atol=1e-9,
+    )
+
+
+def test_transform_composition():
+
+    left = make_transform(
+        rotation_z(0.5),
+        [1, 2, 3],
+    )
+
+    right = make_transform(
+        rotation_x(0.7),
+        [3, 1, 2],
+    )
+
+    point = [2, 4, 1]
+
+    composed = compose_transforms(left, right)
+
+    expected = transform_point(
+        left,
+        transform_point(right, point),
+    )
+
+    np.testing.assert_allclose(
+        transform_point(composed, point),
+        expected,
+        atol=1e-9,
+    )
+
+
+def test_relative_transform():
+
+    T_world_from_map = make_transform(
+        rotation_z(np.pi / 2),
+        [1, 0, 2],
+    )
+
+    T_world_from_camera = make_transform(
+        rotation_y(np.pi / 2),
+        [2, 1, 4],
+    )
+
+    relative = relative_transform(
+        T_world_from_map,
+        T_world_from_camera,
+    )
+
+    np.testing.assert_allclose(
+        relative[:3, 3],
+        [1, -1, 2],
+        atol=1e-9,
+    )
+
+    np.testing.assert_allclose(
+        T_world_from_map @ relative,
+        T_world_from_camera,
+        atol=1e-9,
+    )
+
+
+def test_world_correction_invariance():
+
+    anchor = make_transform(
+        rotation_z(0.3),
+        [1, 2, 3],
+    )
+
+    camera = make_transform(
+        rotation_y(0.7),
+        [4, 5, 6],
+    )
+
+    G = make_transform(
+        rotation_x(0.8),
+        [10, -5, 2],
+    )
+
+    before = relative_transform(anchor, camera)
+
+    after = relative_transform(
+        G @ anchor,
+        G @ camera,
+    )
+
+    np.testing.assert_allclose(
+        before,
+        after,
+        atol=1e-9,
+    )
+
+
+@pytest.mark.parametrize("transform", [
+    np.eye(3),
+    np.diag([1, 1, -1, 1]),
+])
+def test_invalid_inverse(transform):
+
+    with pytest.raises(ValueError):
+        inverse_transform(transform)
+
+
+
+@pytest.mark.parametrize("case", [
+    "normal",
+    "delayed",
+    "old_epoch",
+    "unknown_uncertainty",
+])
+def test_relative_pose_integration(case):
+
+    result = process_relative_pose(
+        run_demo()[case]
+    )
+
+    if case == "normal":
+
+        np.testing.assert_allclose(
+            result["point_map"],
+            [1.5, 2, 1],
+            atol=1e-9,
+        )
+
+        np.testing.assert_allclose(
+            result["camera_position_map"],
+            [1, -1, 2],
+            atol=1e-9,
+        )
+
+        assert result["correction_error"] < 1e-9
+
+    else:
+        assert result is None
+
 

@@ -305,3 +305,66 @@ def transform_direction(transform, direction) -> np.ndarray:
     result = transform @ homogeneous
 
     return result[:3]
+
+
+def inverse_transform(transform) -> np.ndarray:
+    """Compute the analytical inverse of an SE(3) transform."""
+
+    transform = np.asarray(transform, dtype=np.float64)
+
+    if not is_se3(transform):
+        raise ValueError("Invalid SE(3) transform")
+
+    rotation = transform[:3, :3]
+    translation = transform[:3, 3]
+
+    inverse_rotation = rotation.T
+
+    inverse_translation = (
+        -inverse_rotation @ translation
+    )
+
+    return make_transform(
+        inverse_rotation,
+        inverse_translation,
+    )
+
+
+def compose_transforms(
+    T_target_from_middle,
+    T_middle_from_source,
+) -> np.ndarray:
+    """Compose two SE(3) transforms."""
+
+    left = np.asarray(
+        T_target_from_middle,
+        dtype=np.float64,
+    )
+
+    right = np.asarray(
+        T_middle_from_source,
+        dtype=np.float64,
+    )
+
+    if not is_se3(left) or not is_se3(right):
+        raise ValueError("Invalid SE(3) transform")
+
+    result = left @ right
+
+    if not is_se3(result):
+        raise ValueError("Invalid composed transform")
+
+    return result
+
+
+def relative_transform(
+    T_world_from_reference,
+    T_world_from_source,
+) -> np.ndarray:
+    """Compute source pose relative to a reference frame."""
+
+    return compose_transforms(
+        inverse_transform(T_world_from_reference),
+        T_world_from_source,
+    )
+
