@@ -36,6 +36,11 @@
             android:name=".ar.ArProbeActivity"
             android:exported="false"
             android:screenOrientation="fullSensor" />
+
+        <activity
+            android:name=".mode.ModeRouterActivity"
+            android:exported="false"
+            android:screenOrientation="fullSensor" />
     </application>
 
 </manifest>

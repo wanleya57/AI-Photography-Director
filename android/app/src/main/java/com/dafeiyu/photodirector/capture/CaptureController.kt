@@ -196,7 +196,8 @@ class CaptureController(
             cameraId = cameraId,
             width = jpegReader.width,
             height = jpegReader.height,
-            jpegOrientation = computeJpegOrientation()
+            jpegOrientation = computeJpegOrientation(),
+            captureMode = "CAMERA2_ONLY"
         )
         inflight[pending.captureId] = pending
 

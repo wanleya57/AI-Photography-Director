@@ -39,6 +39,13 @@
                 android:text="拍照（SharedCamera）" />
 
             <Button
+                android:id="@+id/btn_ar_handoff"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Handoff 拍" />
+
+            <Button
                 android:id="@+id/btn_ar_back"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
