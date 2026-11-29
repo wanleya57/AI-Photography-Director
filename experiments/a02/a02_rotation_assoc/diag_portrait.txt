@@ -1,0 +1,10 @@
+tracking=TRACKING
+frames=461
+fps=55.776894
+texture=1
+rot=0 vw=1280 vh=2800
+dispChanged=true
+img=640x480 fx=440.94687 fy=440.9744 cx=321.3839 cy=238.62695
+tex=1920x1080 fx=1322.8406 fy=1322.9232 cx=965.15173 cy=536.88086
+arTs=1443313276194585 camTs=1443313245875307
+uv=tf

@@ -1,0 +1,10 @@
+10:43:47 |  level: 67 temperature: 275 Capacity level: 3 |  TOTAL PSS: 323221 TOTAL RSS: 451800 TOTAL SWAP PSS: 205 | Thermal Status: 0 | tracking=TRACKING frames=2738 images=2637 maxInflight=1 
+10:44:48 |  level: 67 temperature: 282 Capacity level: 3 |  TOTAL PSS: 324444 TOTAL RSS: 455288 TOTAL SWAP PSS: 123 | Thermal Status: 0 | tracking=TRACKING frames=4596 images=4461 maxInflight=1 
+10:45:49 |  level: 67 temperature: 287 Capacity level: 3 |  TOTAL PSS: 324398 TOTAL RSS: 458624 TOTAL SWAP PSS: 124 | Thermal Status: 0 | tracking=TRACKING frames=6452 images=6286 maxInflight=1 
+10:46:50 |  level: 68 temperature: 294 Capacity level: 3 |  TOTAL PSS: 322548 TOTAL RSS: 454140 TOTAL SWAP PSS: 124 | Thermal Status: 0 | tracking=TRACKING frames=8304 images=8112 maxInflight=1 
+10:47:50 |  level: 68 temperature: 299 Capacity level: 3 |  TOTAL PSS: 323193 TOTAL RSS: 453840 TOTAL SWAP PSS: 126 | Thermal Status: 0 | tracking=TRACKING frames=10155 images=9935 maxInflight=1 
+10:48:51 |  level: 68 temperature: 304 Capacity level: 3 |  TOTAL PSS: 324965 TOTAL RSS: 455220 TOTAL SWAP PSS: 126 | Thermal Status: 0 | tracking=TRACKING frames=12010 images=11762 maxInflight=1 
+10:49:52 |  level: 68 temperature: 309 Capacity level: 3 |  TOTAL PSS: 323644 TOTAL RSS: 453812 TOTAL SWAP PSS: 126 | Thermal Status: 0 | tracking=TRACKING frames=13864 images=13589 maxInflight=1 
+10:50:53 |  level: 68 temperature: 314 Capacity level: 3 |  TOTAL PSS: 325564 TOTAL RSS: 455076 TOTAL SWAP PSS: 127 | Thermal Status: 0 | tracking=TRACKING frames=15718 images=15415 maxInflight=1 
+10:51:54 |  level: 68 temperature: 319 Capacity level: 3 |  TOTAL PSS: 323675 TOTAL RSS: 455120 TOTAL SWAP PSS: 126 | Thermal Status: 0 | tracking=TRACKING frames=17557 images=17227 maxInflight=1 
+10:52:55 |  level: 68 temperature: 323 Capacity level: 3 |  TOTAL PSS: 323101 TOTAL RSS: 454676 TOTAL SWAP PSS: 126 | Thermal Status: 0 | tracking=TRACKING frames=19412 images=19055 maxInflight=1 
