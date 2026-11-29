@@ -1,2 +1,19 @@
+# Core numerical dependencies
+numpy==1.26.4
+
+# Vision and imaging
+Pillow==10.4.0
+
+# Data and protocol validation
+pydantic==2.9.2
+PyYAML==6.0.2
 jsonschema==4.26.0
-pytest==9.2.0
+
+# Testing
+pytest==8.3.3
+
+# Optional vision inference
+# mediapipe==0.10.20
+
+scipy==1.17.1
+matplotlib==3.11.2

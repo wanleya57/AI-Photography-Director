@@ -1,0 +1,28 @@
+run_id: C01-pose-pipeline-smoke-001
+status: DONE
+hypothesis: MediaPipe Pose Landmarker 能在本机 CPU 上跑通，并产出符合 11 号 Pose2D 子合同的 keypoints.json
+owner: C
+commit: null   # 与 algorithms/vision/infer.py 同一提交，sha 见 PR
+model_hashes:
+  - 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+device_config: Windows 11 本机 CPU；TFLite XNNPACK delegate；mediapipe 0.10.20；Python 3.10.4；无 GPU
+protocol_version: 2
+seed: null
+pre_registered_thresholds:
+  min_visibility: 0.5      # 占位，未校准
+  min_presence: 0.5        # 占位，未校准
+  calibrated: false
+raw_log_ref: data/smoke/（本地受控目录，不入库）
+sample_count: 1
+results:
+  data_kind: SYNTHETIC_STICK_FIGURE   # 合成人形，不是真实照片
+  images: 1
+  points_emitted: 33
+  points_valid: 26
+  elapsed_ms: null                    # 未单独计时，仅确认端到端可跑
+  contract_validation: Pose2D 通过
+  what_this_proves: 模型可加载、推理可执行、输出通过 Pose2D 合同校验
+  what_this_does_not_prove: 真实照片上的关键点质量、遮挡/半身鲁棒性、端侧延迟
+failure_cases: []
+decision: INCONCLUSIVE
+rollback: 真实授权样张到位后重跑；在此之前 C01 的真实样张部分保持 NOT_RUN，不阻塞 C02

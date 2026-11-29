@@ -1,0 +1,1 @@
+a3a02eb373bb8cb11221d81d831c46607af9f4ad147c295b18c04981cc15888e *app-debug-a02-rot-assoc.apk

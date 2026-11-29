@@ -1,0 +1,2 @@
+date,manufacturer,model,fingerprint,android_sdk,arcore_availability,camera_id,timestamp_source,shared_camera_verified,chosen_mode,fallback,evidence
+2026-11-29T03:54:38Z,realme,RMX6688,realme/RMX6688/RE602AL1:16/BP2A.250605.015/V.15d2115_f539b5_f32670:user/release-keys,36,SUPPORTED_INSTALLED,0,REALTIME,true,SHARED_AR_NO_DEPTH,Camera2 handoff → CAMERA2_ONLY,out/a02_runtime/ + out/a02_ar_smoke50/ + out/a02_physical/ + out/a02_longrun/

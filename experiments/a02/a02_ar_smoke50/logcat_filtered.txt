@@ -1,0 +1,1495 @@
+11-28 15:59:38.973 E/native  (13669): E0000 00:00:1795852778.973699   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 15:59:39.662 E/native  (13669): E0000 00:00:1795852779.662037   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852779_662028] Camera to IMU clock offset (-5.58596425ms) exceeds threshold (5ms).
+11-28 15:59:41.764 E/native  (13669): E0000 00:00:1795852781.764417   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852781_764409] Camera to IMU clock offset (-5.5727215ms) exceeds threshold (5ms).
+11-28 15:59:43.774 E/native  (13669): E0000 00:00:1795852783.774263   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852783_774255] Camera to IMU clock offset (-5.5739535ms) exceeds threshold (5ms).
+11-28 15:59:43.978 E/native  (13669): E0000 00:00:1795852783.978060   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 15:59:45.775 E/native  (13669): E0000 00:00:1795852785.775753   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852785_775745] Camera to IMU clock offset (-5.5855845ms) exceeds threshold (5ms).
+11-28 15:59:47.778 E/native  (13669): E0000 00:00:1795852787.778698   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852787_778689] Camera to IMU clock offset (-5.565772ms) exceeds threshold (5ms).
+11-28 15:59:48.982 E/native  (13669): E0000 00:00:1795852788.982443   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 15:59:49.781 E/native  (13669): E0000 00:00:1795852789.781819   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852789_781809] Camera to IMU clock offset (-5.55804475ms) exceeds threshold (5ms).
+11-28 15:59:51.786 E/native  (13669): E0000 00:00:1795852791.786213   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852791_786200] Camera to IMU clock offset (-5.51006975ms) exceeds threshold (5ms).
+11-28 15:59:53.788 E/native  (13669): E0000 00:00:1795852793.788515   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852793_788504] Camera to IMU clock offset (-5.51409625ms) exceeds threshold (5ms).
+11-28 15:59:53.986 E/native  (13669): E0000 00:00:1795852793.986561   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 15:59:55.800 E/native  (13669): E0000 00:00:1795852795.800831   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852795_800822] Camera to IMU clock offset (-5.49784875ms) exceeds threshold (5ms).
+11-28 15:59:57.899 E/native  (13669): E0000 00:00:1795852797.899767   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852797_899758] Camera to IMU clock offset (-5.45764025ms) exceeds threshold (5ms).
+11-28 15:59:58.990 E/native  (13669): E0000 00:00:1795852798.990475   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 15:59:59.899 E/native  (13669): E0000 00:00:1795852799.899777   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852799_899769] Camera to IMU clock offset (-5.4573895ms) exceeds threshold (5ms).
+11-28 16:00:01.903 E/native  (13669): E0000 00:00:1795852801.903829   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852801_903818] Camera to IMU clock offset (-5.4551835ms) exceeds threshold (5ms).
+11-28 16:00:03.913 E/native  (13669): E0000 00:00:1795852803.913202   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852803_913190] Camera to IMU clock offset (-5.451177ms) exceeds threshold (5ms).
+11-28 16:00:03.994 E/native  (13669): E0000 00:00:1795852803.994913   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:05.915 E/native  (13669): E0000 00:00:1795852805.914978   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852805_914970] Camera to IMU clock offset (-5.46236175ms) exceeds threshold (5ms).
+11-28 16:00:07.929 E/native  (13669): E0000 00:00:1795852807.929272   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852807_929263] Camera to IMU clock offset (-5.43869225ms) exceeds threshold (5ms).
+11-28 16:00:09.001 E/native  (13669): E0000 00:00:1795852809.001025   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:10.033 E/native  (13669): E0000 00:00:1795852810.033373   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852810_033366] Camera to IMU clock offset (-5.410168ms) exceeds threshold (5ms).
+11-28 16:00:12.133 E/native  (13669): E0000 00:00:1795852812.133600   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852812_133592] Camera to IMU clock offset (-5.45823225ms) exceeds threshold (5ms).
+11-28 16:00:14.004 E/native  (13669): E0000 00:00:1795852814.004064   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:14.134 E/native  (13669): E0000 00:00:1795852814.134549   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852814_134478] Camera to IMU clock offset (-5.43705825ms) exceeds threshold (5ms).
+11-28 16:00:16.136 E/native  (13669): E0000 00:00:1795852816.136660   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852816_136652] Camera to IMU clock offset (-5.45540675ms) exceeds threshold (5ms).
+11-28 16:00:18.148 E/native  (13669): E0000 00:00:1795852818.148826   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852818_148817] Camera to IMU clock offset (-5.4829ms) exceeds threshold (5ms).
+11-28 16:00:19.007 E/native  (13669): E0000 00:00:1795852819.007460   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:20.252 E/native  (13669): E0000 00:00:1795852820.252609   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852820_252593] Camera to IMU clock offset (-5.4843635ms) exceeds threshold (5ms).
+11-28 16:00:22.253 E/native  (13669): E0000 00:00:1795852822.253016   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852822_253007] Camera to IMU clock offset (-5.4597635ms) exceeds threshold (5ms).
+11-28 16:00:24.012 E/native  (13669): E0000 00:00:1795852824.012379   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:24.262 E/native  (13669): E0000 00:00:1795852824.262005   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852824_261997] Camera to IMU clock offset (-5.4286335ms) exceeds threshold (5ms).
+11-28 16:00:26.368 E/native  (13669): E0000 00:00:1795852826.368133   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852826_368126] Camera to IMU clock offset (-5.376798ms) exceeds threshold (5ms).
+11-28 16:00:28.466 E/native  (13669): E0000 00:00:1795852828.466288   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852828_466277] Camera to IMU clock offset (-5.29005225ms) exceeds threshold (5ms).
+11-28 16:00:29.016 E/native  (13669): E0000 00:00:1795852829.016650   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:30.468 E/native  (13669): E0000 00:00:1795852830.468237   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852830_468229] Camera to IMU clock offset (-5.26240375ms) exceeds threshold (5ms).
+11-28 16:00:32.478 E/native  (13669): E0000 00:00:1795852832.478216   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852832_478204] Camera to IMU clock offset (-5.282874ms) exceeds threshold (5ms).
+11-28 16:00:34.023 E/native  (13669): E0000 00:00:1795852834.023319   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:34.592 E/native  (13669): E0000 00:00:1795852834.592774   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852834_592765] Camera to IMU clock offset (-5.238767ms) exceeds threshold (5ms).
+11-28 16:00:36.686 E/native  (13669): E0000 00:00:1795852836.686752   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852836_686741] Camera to IMU clock offset (-5.2706285ms) exceeds threshold (5ms).
+11-28 16:00:38.713 E/native  (13669): E0000 00:00:1795852838.713756   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852838_713743] Camera to IMU clock offset (-5.3014725ms) exceeds threshold (5ms).
+11-28 16:00:39.025 E/native  (13669): E0000 00:00:1795852839.025376   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:40.726 E/native  (13669): E0000 00:00:1795852840.726005   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852840_725992] Camera to IMU clock offset (-5.16115825ms) exceeds threshold (5ms).
+11-28 16:00:42.738 E/native  (13669): E0000 00:00:1795852842.738212   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852842_738204] Camera to IMU clock offset (-5.14939ms) exceeds threshold (5ms).
+11-28 16:00:44.029 E/native  (13669): E0000 00:00:1795852844.029907   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:44.844 E/native  (13669): E0000 00:00:1795852844.844191   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852844_844183] Camera to IMU clock offset (-5.125541ms) exceeds threshold (5ms).
+11-28 16:00:46.945 E/native  (13669): E0000 00:00:1795852846.945635   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852846_945625] Camera to IMU clock offset (-5.13887425ms) exceeds threshold (5ms).
+11-28 16:00:49.034 E/native  (13669): E0000 00:00:1795852849.034459   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:49.040 E/native  (13669): E0000 00:00:1795852849.040218   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852849_040208] Camera to IMU clock offset (-5.16162875ms) exceeds threshold (5ms).
+11-28 16:00:51.044 E/native  (13669): E0000 00:00:1795852851.044909   29758 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795852851_044901] Camera to IMU clock offset (-5.03394525ms) exceeds threshold (5ms).
+11-28 16:00:54.034 E/native  (13669): E0000 00:00:1795852854.034845   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:00:59.036 E/native  (13669): E0000 00:00:1795852859.036451   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:04.037 E/native  (13669): E0000 00:00:1795852864.037490   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:09.042 E/native  (13669): E0000 00:00:1795852869.042021   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:14.046 E/native  (13669): E0000 00:00:1795852874.046098   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:19.053 E/native  (13669): E0000 00:00:1795852879.053013   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:24.055 E/native  (13669): E0000 00:00:1795852884.055339   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:29.059 E/native  (13669): E0000 00:00:1795852889.059826   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:34.063 E/native  (13669): E0000 00:00:1795852894.063939   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:39.064 E/native  (13669): E0000 00:00:1795852899.064241   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:44.067 E/native  (13669): E0000 00:00:1795852904.067777   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:49.068 E/native  (13669): E0000 00:00:1795852909.068003   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:54.068 E/native  (13669): E0000 00:00:1795852914.068024   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:01:59.071 E/native  (13669): E0000 00:00:1795852919.071688   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:04.076 E/native  (13669): E0000 00:00:1795852924.076907   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:09.080 E/native  (13669): E0000 00:00:1795852929.080644   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:14.085 E/native  (13669): E0000 00:00:1795852934.085512   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:19.089 E/native  (13669): E0000 00:00:1795852939.089752   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:24.095 E/native  (13669): E0000 00:00:1795852944.095269   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:29.099 E/native  (13669): E0000 00:00:1795852949.099632   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:34.104 E/native  (13669): E0000 00:00:1795852954.104183   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:39.104 E/native  (13669): E0000 00:00:1795852959.104699   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:44.108 E/native  (13669): E0000 00:00:1795852964.108886   29963 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:46.720 E/native  (13669): E0000 00:00:1795852966.720581   13669 scheduler.cc:281] INTERNAL: RET_CHECK failure (third_party/mediapipe/framework/scheduler.cc:281) state_ != STATE_NOT_STARTED (0 vs. 0) 
+11-28 16:02:46.720 E/native  (13669): Stack trace:
+11-28 16:02:46.720 E/native  (13669): E0000 00:00:1795852966.720704   13669 normal_detector_cpu.cc:236] Error graph_->WaitUntilIdle():INTERNAL: RET_CHECK failure (third_party/mediapipe/framework/scheduler.cc:281) state_ != STATE_NOT_STARTED (0 vs. 0) 
+11-28 16:02:46.720 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.720 E/native  (13669): third_party/mediapipe/framework/scheduler.cc:281
+11-28 16:02:46.720 E/native  (13669): third_party/mediapipe/framework/calculator_graph.cc:941
+11-28 16:02:46.720 E/native  (13669): E0000 00:00:1795852966.720713   13669 scheduler.cc:281] INTERNAL: RET_CHECK failure (third_party/mediapipe/framework/scheduler.cc:281) state_ != STATE_NOT_STARTED (0 vs. 0) 
+11-28 16:02:46.720 E/native  (13669): Stack trace:
+11-28 16:02:46.720 E/native  (13669): E0000 00:00:1795852966.720725   13669 normal_detector_cpu.cc:236] Error graph_->WaitUntilIdle():INTERNAL: RET_CHECK failure (third_party/mediapipe/framework/scheduler.cc:281) state_ != STATE_NOT_STARTED (0 vs. 0) 
+11-28 16:02:46.720 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.720 E/native  (13669): third_party/mediapipe/framework/scheduler.cc:281
+11-28 16:02:46.720 E/native  (13669): third_party/mediapipe/framework/calculator_graph.cc:941
+11-28 16:02:46.732 E/native  (13669): E0000 00:00:1795852966.732304   29687 error_policy_util.cc:263] 
+11-28 16:02:46.732 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.732 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.732 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.732 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.732 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.732 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.732 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.732 E/native  (13669): 
+11-28 16:02:46.732 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.732 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.732 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.732 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.732 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.732 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.732 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.732 E/native  (13669): 
+11-28 16:02:46.732 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.733 E/native  (13669): E0000 00:00:1795852966.733267   29687 error_policy_util.cc:263] 
+11-28 16:02:46.733 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.733 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.733 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.733 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.733 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.733 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.733 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.733 E/native  (13669): 
+11-28 16:02:46.733 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.733 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.733 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.733 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.733 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.733 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.733 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.733 E/native  (13669): 
+11-28 16:02:46.733 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.739 E/native  (13669): E0000 00:00:1795852966.739039   29687 error_policy_util.cc:263] 
+11-28 16:02:46.739 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.739 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.739 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.739 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.739 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.739 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.739 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.739 E/native  (13669): 
+11-28 16:02:46.739 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.739 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.739 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.739 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.739 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.739 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.739 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.739 E/native  (13669): 
+11-28 16:02:46.739 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.742 E/native  (13669): E0000 00:00:1795852966.742171   29687 error_policy_util.cc:263] 
+11-28 16:02:46.742 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.742 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.742 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.742 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.742 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.742 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.742 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.742 E/native  (13669): 
+11-28 16:02:46.742 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.742 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.742 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.742 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.742 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.742 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.742 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.742 E/native  (13669): 
+11-28 16:02:46.742 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.751 E/native  (13669): E0000 00:00:1795852966.751453   29687 error_policy_util.cc:263] 
+11-28 16:02:46.751 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.751 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.751 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.751 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.751 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.751 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.751 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.751 E/native  (13669): 
+11-28 16:02:46.751 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.751 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.751 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.751 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.751 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.751 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.751 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.751 E/native  (13669): 
+11-28 16:02:46.751 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.764 E/native  (13669): E0000 00:00:1795852966.764963   29687 error_policy_util.cc:263] 
+11-28 16:02:46.764 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.764 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.764 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.764 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.764 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.764 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.764 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.764 E/native  (13669): 
+11-28 16:02:46.764 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.764 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.764 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.764 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.764 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.764 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.764 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.764 E/native  (13669): 
+11-28 16:02:46.764 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.767 E/native  (13669): E0000 00:00:1795852966.767508   29687 error_policy_util.cc:263] 
+11-28 16:02:46.767 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.767 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.767 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.767 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.767 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.767 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.767 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.767 E/native  (13669): 
+11-28 16:02:46.767 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.767 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.767 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.767 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.767 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.767 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.767 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.767 E/native  (13669): 
+11-28 16:02:46.767 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.775 E/native  (13669): E0000 00:00:1795852966.775984   29687 error_policy_util.cc:263] 
+11-28 16:02:46.775 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.775 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.775 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.775 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.775 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.775 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.775 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.775 E/native  (13669): 
+11-28 16:02:46.775 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.775 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.775 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.775 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.775 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.775 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.775 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.775 E/native  (13669): 
+11-28 16:02:46.775 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.785 E/native  (13669): E0000 00:00:1795852966.785061   29687 error_policy_util.cc:263] 
+11-28 16:02:46.785 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.785 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.785 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.785 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.785 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.785 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.785 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.785 E/native  (13669): 
+11-28 16:02:46.785 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.785 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.785 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.785 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.785 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.785 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.785 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.785 E/native  (13669): 
+11-28 16:02:46.785 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.791 E/native  (13669): E0000 00:00:1795852966.791561   29687 error_policy_util.cc:263] 
+11-28 16:02:46.791 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.791 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.791 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.791 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.791 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.791 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.791 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.791 E/native  (13669): 
+11-28 16:02:46.791 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.791 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.791 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.791 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.791 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.791 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.791 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.791 E/native  (13669): 
+11-28 16:02:46.791 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.803 E/native  (13669): E0000 00:00:1795852966.803245   29687 error_policy_util.cc:263] 
+11-28 16:02:46.803 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.803 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.803 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.803 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.803 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.803 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.803 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.803 E/native  (13669): 
+11-28 16:02:46.803 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.803 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.803 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.803 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.803 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.803 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.803 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.803 E/native  (13669): 
+11-28 16:02:46.803 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.808 E/native  (13669): E0000 00:00:1795852966.808706   29687 error_policy_util.cc:263] 
+11-28 16:02:46.808 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.808 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.808 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.808 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.808 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.808 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.808 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.808 E/native  (13669): 
+11-28 16:02:46.808 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.808 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.808 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.808 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.808 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.808 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.808 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.808 E/native  (13669): 
+11-28 16:02:46.808 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.822 E/native  (13669): E0000 00:00:1795852966.822900   29687 error_policy_util.cc:263] 
+11-28 16:02:46.822 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.822 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.822 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.822 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.822 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.822 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.822 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.822 E/native  (13669): 
+11-28 16:02:46.822 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.822 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.822 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.822 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.822 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.822 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.822 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.822 E/native  (13669): 
+11-28 16:02:46.822 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.828 E/native  (13669): E0000 00:00:1795852966.828470   29687 error_policy_util.cc:263] 
+11-28 16:02:46.828 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.828 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.828 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.828 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.828 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.828 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.828 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.828 E/native  (13669): 
+11-28 16:02:46.828 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.828 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.828 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.828 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.828 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.828 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.828 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.828 E/native  (13669): 
+11-28 16:02:46.828 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.841 E/native  (13669): E0000 00:00:1795852966.841608   29687 error_policy_util.cc:263] 
+11-28 16:02:46.841 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.841 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.841 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.841 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.841 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.841 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.841 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.841 E/native  (13669): 
+11-28 16:02:46.841 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.841 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.841 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.841 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.841 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.841 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.841 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.841 E/native  (13669): 
+11-28 16:02:46.841 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.842 E/native  (13669): E0000 00:00:1795852966.842697   29687 error_policy_util.cc:263] 
+11-28 16:02:46.842 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.842 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.842 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.842 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.842 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.842 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.842 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.842 E/native  (13669): 
+11-28 16:02:46.842 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.842 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.842 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.842 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.842 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.842 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.842 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.842 E/native  (13669): 
+11-28 16:02:46.842 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.853 E/native  (13669): E0000 00:00:1795852966.853711   29687 error_policy_util.cc:263] 
+11-28 16:02:46.853 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.853 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.853 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.853 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.853 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.853 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.853 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.853 E/native  (13669): 
+11-28 16:02:46.853 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.853 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.853 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.853 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.853 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.853 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.853 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.853 E/native  (13669): 
+11-28 16:02:46.853 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.859 E/native  (13669): E0000 00:00:1795852966.859845   29687 error_policy_util.cc:263] 
+11-28 16:02:46.859 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.859 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.859 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.859 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.859 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.859 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.859 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.859 E/native  (13669): 
+11-28 16:02:46.859 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.859 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.859 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.859 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.859 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.859 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.859 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.859 E/native  (13669): 
+11-28 16:02:46.859 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:46.866 E/native  (13669): E0000 00:00:1795852966.866546   29687 error_policy_util.cc:263] 
+11-28 16:02:46.866 E/native  (13669): ################ ARCore Native Error ##################
+11-28 16:02:46.866 E/native  (13669): BUILD_CHANGELIST:984956370
+11-28 16:02:46.866 E/native  (13669): BUILD_BASELINE_CHANGELIST:984956370
+11-28 16:02:46.866 E/native  (13669): ################### Stack Trace Begin ################
+11-28 16:02:46.866 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/session.cc?g=0&l=1968
+11-28 16:02:46.866 E/native  (13669): ARCoreError: third_party/arcore/ar/core/c_api/session_lite_c_api.cc:76	https://cs.corp.google.com/piper///depot/google3/third_party/arcore/ar/core/c_api/session_lite_c_api.cc?g=0&l=76
+11-28 16:02:46.866 E/native  (13669): ################### Stack Trace End #################
+11-28 16:02:46.866 E/native  (13669): 
+11-28 16:02:46.866 E/native  (13669): ################### Undecorated Trace Begin  #################
+11-28 16:02:46.866 E/native  (13669): FAILED_PRECONDITION: 
+11-28 16:02:46.866 E/native  (13669): ARCoreError: third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.866 E/native  (13669):  at third_party/arcore/ar/core/session.cc:1970Cannot update frame, session is paused. [type.googleapis.com/util.ErrorSpacePayload='ArStatusErrorSpace::AR_ERROR_SESSION_PAUSED']
+11-28 16:02:46.866 E/native  (13669): === Source Location Trace: === 
+11-28 16:02:46.866 E/native  (13669): third_party/arcore/ar/core/status.cc:167
+11-28 16:02:46.866 E/native  (13669): third_party/arcore/ar/core/session.cc:1968
+11-28 16:02:46.866 E/native  (13669): 
+11-28 16:02:46.866 E/native  (13669): ################### Undecorated Trace End  #################
+11-28 16:02:47.781 F/DEBUG   (25773):       #11 pc 000000000062efe0  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (com.dafeiyu.photodirector.ar.ArSharedCameraController.drawFrame+496)
+11-28 16:02:47.781 F/DEBUG   (25773):       #12 pc 00000000007015d0  [anon_shmem:dalvik-jit-code-cache] (offset 0x2000000) (com.dafeiyu.photodirector.ar.ArSharedCameraController.access$drawFrame+112)
+11-28 16:02:47.781 F/DEBUG   (25773):       #17 pc 0000000000003884  <anonymous:753d780000> (com.dafeiyu.photodirector.ar.ArSharedCameraController$renderer$1.onDrawFrame+0)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): Failed to set runtime properties
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): ahs: 17: API: Phenotype.API is not available on this device. Connection failed with: agl{statusCode=API_UNAVAILABLE, resolution=null, message=null, clientMethodKey=null, errorResolutionInfo=null}
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at sp.R(PG:13)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at aip.f(PG:3)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at akh.u(PG:48)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at akh.g(PG:10)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at akh.j(PG:164)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at akw.run(PG:1329)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at android.os.Handler.handleCallback(Handler.java:1001)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at android.os.Handler.dispatchMessage(Handler.java:109)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at android.os.Looper.loopOnce(Looper.java:306)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at android.os.Looper.loop(Looper.java:416)
+11-28 16:02:50.147 E/ARCore-PhenotypeUtils(18207): 	at android.os.HandlerThread.run(HandlerThread.java:85)
+11-28 16:02:50.211 W/u.photodirector(18103):   at com.dafeiyu.photodirector.ar.ArSharedCameraController.createArSession(ArSharedCameraController.kt:182)
+11-28 16:02:50.211 W/u.photodirector(18103):   at com.dafeiyu.photodirector.ar.ArSharedCameraController.start(ArSharedCameraController.kt:144)
+11-28 16:02:50.915 E/native  (18103): E0000 00:00:1795852970.915338   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:50.915 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:50.915 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:50.915 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:50.915 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:50.915 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:50.949 E/native  (18103): E0000 00:00:1795852970.949245   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:50.949 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:50.949 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:50.949 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:50.949 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:50.949 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:50.984 E/native  (18103): E0000 00:00:1795852970.984211   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:50.984 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:50.984 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:50.984 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:50.984 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:50.984 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.016 E/native  (18103): E0000 00:00:1795852971.016038   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.016 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.016 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.016 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.016 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.016 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.046 E/native  (18103): E0000 00:00:1795852971.046424   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.046 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.046 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.046 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.046 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.046 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.083 E/native  (18103): E0000 00:00:1795852971.083415   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.083 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.083 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.083 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.083 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.083 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.113 E/native  (18103): E0000 00:00:1795852971.113042   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.113 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.113 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.113 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.113 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.113 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.151 E/native  (18103): E0000 00:00:1795852971.151322   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.151 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.151 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.151 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.151 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.151 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.177 E/native  (18103): E0000 00:00:1795852971.177161   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.177 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.177 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.177 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.177 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.177 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.215 E/native  (18103): E0000 00:00:1795852971.215396   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.215 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.215 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.215 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.215 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.215 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.243 E/native  (18103): E0000 00:00:1795852971.243512   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.243 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.243 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.243 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.243 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.243 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.279 E/native  (18103): E0000 00:00:1795852971.279196   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.279 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.279 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.279 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.279 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.279 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.310 E/native  (18103): E0000 00:00:1795852971.310429   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.310 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.310 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.310 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.310 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.310 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.349 E/native  (18103): E0000 00:00:1795852971.349649   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.349 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.349 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.349 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.349 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.349 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.385 E/native  (18103): E0000 00:00:1795852971.385453   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.385 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.385 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.385 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.385 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.385 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.428 E/native  (18103): E0000 00:00:1795852971.428340   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.428 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.428 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.428 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.428 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.428 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.452 E/native  (18103): E0000 00:00:1795852971.452219   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.452 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.452 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.452 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.452 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.452 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.501 E/native  (18103): E0000 00:00:1795852971.501046   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.501 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.501 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.501 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.501 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.501 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.522 E/native  (18103): E0000 00:00:1795852971.522095   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.522 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.522 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.522 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.522 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.522 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.558 E/native  (18103): E0000 00:00:1795852971.558502   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.558 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.558 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.558 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.558 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.558 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.590 E/native  (18103): E0000 00:00:1795852971.590585   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.590 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.590 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.590 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.590 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.590 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.627 E/native  (18103): E0000 00:00:1795852971.627231   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.627 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.627 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.627 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.627 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.627 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.660 E/native  (18103): E0000 00:00:1795852971.660094   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.660 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.660 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.660 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.660 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.660 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.692 E/native  (18103): E0000 00:00:1795852971.692318   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.692 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.692 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.692 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.692 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.692 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.728 E/native  (18103): E0000 00:00:1795852971.728374   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.728 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.728 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.728 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.728 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.728 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.752 E/native  (18103): E0000 00:00:1795852971.752963   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.752 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.752 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.752 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.752 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.752 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.791 E/native  (18103): E0000 00:00:1795852971.791095   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.791 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.791 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.791 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.791 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.791 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.833 E/native  (18103): E0000 00:00:1795852971.833085   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.833 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.833 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.833 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.833 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.833 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.852 E/native  (18103): E0000 00:00:1795852971.852807   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.852 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.852 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.852 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.852 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.852 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.893 E/native  (18103): E0000 00:00:1795852971.893649   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.893 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.893 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.893 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.893 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.893 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.922 E/native  (18103): E0000 00:00:1795852971.922809   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.922 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.922 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.922 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.922 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.922 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.961 E/native  (18103): E0000 00:00:1795852971.961159   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.961 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.961 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.961 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.961 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.961 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.985 E/native  (18103): E0000 00:00:1795852971.985771   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:51.985 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:51.985 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:51.985 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:51.985 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:51.985 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.028 E/native  (18103): E0000 00:00:1795852972.028675   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.028 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.028 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.028 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.028 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.028 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.052 E/native  (18103): E0000 00:00:1795852972.052839   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.052 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.052 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.052 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.052 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.052 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.091 E/native  (18103): E0000 00:00:1795852972.091931   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.091 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.091 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.091 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.091 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.091 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.120 E/native  (18103): E0000 00:00:1795852972.120248   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.120 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.120 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.120 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.120 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.120 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.159 E/native  (18103): E0000 00:00:1795852972.159670   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.159 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.159 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.159 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.159 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.159 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.188 E/native  (18103): E0000 00:00:1795852972.188254   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.188 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.188 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.188 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.188 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.188 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.225 E/native  (18103): E0000 00:00:1795852972.225929   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.225 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.225 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.225 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.225 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.225 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.257 E/native  (18103): E0000 00:00:1795852972.257964   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.257 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.257 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.257 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.257 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.257 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.294 E/native  (18103): E0000 00:00:1795852972.294202   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.294 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.294 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.294 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.294 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.294 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.322 E/native  (18103): E0000 00:00:1795852972.321967   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.322 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.322 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.322 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.322 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.322 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.359 E/native  (18103): E0000 00:00:1795852972.359614   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.359 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.359 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.359 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.359 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.359 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.392 E/native  (18103): E0000 00:00:1795852972.392085   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.392 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.392 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.392 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.392 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.392 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.437 E/native  (18103): E0000 00:00:1795852972.437387   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.437 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.437 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.437 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.437 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.437 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.456 E/native  (18103): E0000 00:00:1795852972.456145   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.456 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.456 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.456 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.456 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.456 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.496 E/native  (18103): E0000 00:00:1795852972.495981   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.496 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.496 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.496 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.496 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.496 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.522 E/native  (18103): E0000 00:00:1795852972.522760   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.522 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.522 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.522 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.522 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.522 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.554 E/native  (18103): E0000 00:00:1795852972.554701   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.554 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.554 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.554 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.554 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.554 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.593 E/native  (18103): E0000 00:00:1795852972.593295   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.593 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.593 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.593 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.593 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.593 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.629 E/native  (18103): E0000 00:00:1795852972.629209   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.629 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.629 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.629 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.629 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.629 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.654 E/native  (18103): E0000 00:00:1795852972.654204   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.654 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.654 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.654 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.654 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.654 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.690 E/native  (18103): E0000 00:00:1795852972.689985   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.690 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.690 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.690 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.690 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.690 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.722 E/native  (18103): E0000 00:00:1795852972.722286   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.722 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.722 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.722 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.722 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.722 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.762 E/native  (18103): E0000 00:00:1795852972.762471   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.762 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.762 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.762 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.762 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.762 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.789 E/native  (18103): E0000 00:00:1795852972.789064   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.789 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.789 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.789 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.789 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.789 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.824 E/native  (18103): E0000 00:00:1795852972.823978   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.824 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.824 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.824 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.824 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.824 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.855 E/native  (18103): E0000 00:00:1795852972.855075   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.855 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.855 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.855 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.855 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.855 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.894 E/native  (18103): E0000 00:00:1795852972.894601   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.894 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.894 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.894 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.894 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.894 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.923 E/native  (18103): E0000 00:00:1795852972.923486   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.923 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.923 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.923 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.923 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.923 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.960 E/native  (18103): E0000 00:00:1795852972.960813   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.960 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.960 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.960 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.960 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.960 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.994 E/native  (18103): E0000 00:00:1795852972.994027   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:52.994 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:52.994 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:52.994 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:52.994 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:52.994 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.036 E/native  (18103): E0000 00:00:1795852973.036209   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.036 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.036 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.036 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.036 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.036 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.055 E/native  (18103): E0000 00:00:1795852973.055456   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.055 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.055 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.055 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.055 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.055 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.098 E/native  (18103): E0000 00:00:1795852973.098195   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.098 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.098 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.098 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.098 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.098 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.120 E/native  (18103): E0000 00:00:1795852973.120336   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.120 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.120 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.120 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.120 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.120 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.162 E/native  (18103): E0000 00:00:1795852973.162400   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.162 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.162 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.162 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.162 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.162 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.190 E/native  (18103): E0000 00:00:1795852973.190069   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.190 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.190 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.190 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.190 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.190 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.235 E/native  (18103): E0000 00:00:1795852973.235357   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.235 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.235 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.235 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.235 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.235 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.256 E/native  (18103): E0000 00:00:1795852973.256055   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.256 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.256 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.256 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.256 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.256 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.301 E/native  (18103): E0000 00:00:1795852973.301587   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.301 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.301 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.301 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.301 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.301 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.328 E/native  (18103): E0000 00:00:1795852973.328713   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.328 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.328 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.328 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.328 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.328 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.364 E/native  (18103): E0000 00:00:1795852973.364684   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.364 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.364 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.364 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.364 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.364 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.387 E/native  (18103): E0000 00:00:1795852973.387770   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.387 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.387 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.387 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.387 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.387 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.430 E/native  (18103): E0000 00:00:1795852973.430052   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.430 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.430 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.430 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.430 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.430 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.455 E/native  (18103): E0000 00:00:1795852973.455825   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.455 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.455 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.455 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.455 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.455 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.490 E/native  (18103): E0000 00:00:1795852973.490083   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.490 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.490 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.490 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.490 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.490 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.525 E/native  (18103): E0000 00:00:1795852973.525729   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.525 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.525 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.525 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.525 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.525 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.562 E/native  (18103): E0000 00:00:1795852973.562494   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.562 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.562 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.562 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.562 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.562 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.588 E/native  (18103): E0000 00:00:1795852973.588542   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.588 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.588 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.588 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.588 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.588 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.624 E/native  (18103): E0000 00:00:1795852973.624215   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.624 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.624 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.624 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.624 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.624 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.654 E/native  (18103): E0000 00:00:1795852973.654926   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.654 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.654 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.654 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.654 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.654 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.692 E/native  (18103): E0000 00:00:1795852973.692292   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.692 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.692 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.692 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.692 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.692 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.729 E/native  (18103): E0000 00:00:1795852973.729561   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.729 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.729 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.729 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.729 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.729 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.764 E/native  (18103): E0000 00:00:1795852973.764765   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.764 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.764 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.764 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.764 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.764 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.793 E/native  (18103): E0000 00:00:1795852973.792980   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.793 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.793 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.793 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.793 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.793 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.822 E/native  (18103): E0000 00:00:1795852973.822021   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.822 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.822 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.822 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.822 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.822 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.856 E/native  (18103): E0000 00:00:1795852973.856573   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.856 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.856 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.856 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.856 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.856 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.899 E/native  (18103): E0000 00:00:1795852973.899645   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.899 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.899 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.899 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.899 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.899 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.923 E/native  (18103): E0000 00:00:1795852973.923939   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.923 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.923 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.923 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.923 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.923 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.972 E/native  (18103): E0000 00:00:1795852973.972665   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:53.972 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:53.972 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:53.972 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:53.972 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:53.972 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.005 E/native  (18103): E0000 00:00:1795852974.005601   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.005 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.005 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.005 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.005 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.005 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.040 E/native  (18103): E0000 00:00:1795852974.040715   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.040 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.040 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.040 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.040 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.040 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.080 E/native  (18103): E0000 00:00:1795852974.080870   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.080 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.080 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.080 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.080 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.080 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.104 E/native  (18103): E0000 00:00:1795852974.104353   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.104 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.104 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.104 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.104 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.104 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.144 E/native  (18103): E0000 00:00:1795852974.144479   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.144 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.144 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.144 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.144 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.144 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.169 E/native  (18103): E0000 00:00:1795852974.169633   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.169 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.169 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.169 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.169 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.169 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.200 E/native  (18103): E0000 00:00:1795852974.200159   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.200 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.200 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.200 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.200 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.200 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.232 E/native  (18103): E0000 00:00:1795852974.232078   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.232 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.232 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.232 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.232 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.232 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.264 E/native  (18103): E0000 00:00:1795852974.264342   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.264 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.264 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.264 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.264 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.264 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.299 E/native  (18103): E0000 00:00:1795852974.299312   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.299 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.299 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.299 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.299 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.299 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.330 E/native  (18103): E0000 00:00:1795852974.330949   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.330 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.330 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.330 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.330 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.330 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.363 E/native  (18103): E0000 00:00:1795852974.363614   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.363 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.363 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.363 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.363 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.363 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.398 E/native  (18103): E0000 00:00:1795852974.398208   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.398 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.398 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.398 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.398 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.398 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.429 E/native  (18103): E0000 00:00:1795852974.429661   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.429 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.429 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.429 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.429 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.429 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.463 E/native  (18103): E0000 00:00:1795852974.463775   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.463 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.463 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.463 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.463 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.463 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.498 E/native  (18103): E0000 00:00:1795852974.498657   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.498 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.498 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.498 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.498 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.498 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.525 E/native  (18103): E0000 00:00:1795852974.525453   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.525 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.525 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.525 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.525 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.525 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.574 E/native  (18103): E0000 00:00:1795852974.574873   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.574 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.574 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.574 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.574 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.574 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.598 E/native  (18103): E0000 00:00:1795852974.598729   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.598 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.598 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.598 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.598 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.598 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.634 E/native  (18103): E0000 00:00:1795852974.634697   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.634 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.634 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.634 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.634 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.634 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.656 E/native  (18103): E0000 00:00:1795852974.656740   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.656 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.656 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.656 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.656 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.656 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.705 E/native  (18103): E0000 00:00:1795852974.705208   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.705 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.705 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.705 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.705 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.705 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.724 E/native  (18103): E0000 00:00:1795852974.724532   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.724 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.724 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.724 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.724 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.724 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.767 E/native  (18103): E0000 00:00:1795852974.767608   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.767 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.767 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.767 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.767 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.767 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.799 E/native  (18103): E0000 00:00:1795852974.799133   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.799 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.799 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.799 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.799 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.799 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.833 E/native  (18103): E0000 00:00:1795852974.833469   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.833 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.833 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.833 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.833 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.833 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.869 E/native  (18103): E0000 00:00:1795852974.869070   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.869 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.869 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.869 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.869 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.869 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.903 E/native  (18103): E0000 00:00:1795852974.903596   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.903 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.903 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.903 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.903 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.903 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.928 E/native  (18103): E0000 00:00:1795852974.928674   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.928 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.928 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.928 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.928 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.928 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.970 E/native  (18103): E0000 00:00:1795852974.970736   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:54.970 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:54.970 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:54.970 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:54.970 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:54.970 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.001 E/native  (18103): E0000 00:00:1795852975.001813   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.001 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.001 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.001 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.001 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.001 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.025 E/native  (18103): E0000 00:00:1795852975.025677   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.025 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.025 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.025 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.025 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.025 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.062 E/native  (18103): E0000 00:00:1795852975.062477   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.062 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.062 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.062 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.062 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.062 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.100 E/native  (18103): E0000 00:00:1795852975.100929   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.100 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.100 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.100 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.100 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.100 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.130 E/native  (18103): E0000 00:00:1795852975.130072   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.130 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.130 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.130 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.130 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.130 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.169 E/native  (18103): E0000 00:00:1795852975.169122   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.169 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.169 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.169 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.169 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.169 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.190 E/native  (18103): E0000 00:00:1795852975.190618   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.190 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.190 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.190 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.190 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.190 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.226 E/native  (18103): E0000 00:00:1795852975.226204   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.226 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.226 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.226 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.226 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.226 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.262 E/native  (18103): E0000 00:00:1795852975.262639   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.262 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.262 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.262 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.262 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.262 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.299 E/native  (18103): E0000 00:00:1795852975.299868   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.299 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.299 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.299 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.299 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.299 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.329 E/native  (18103): E0000 00:00:1795852975.329102   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.329 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.329 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.329 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.329 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.329 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.372 E/native  (18103): E0000 00:00:1795852975.372371   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.372 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.372 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.372 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.372 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.372 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.392 E/native  (18103): E0000 00:00:1795852975.392680   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.392 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.392 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.392 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.392 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.392 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.427 E/native  (18103): E0000 00:00:1795852975.427611   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.427 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.427 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.427 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.427 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.427 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.457 E/native  (18103): E0000 00:00:1795852975.457634   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.457 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.457 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.457 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.457 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.457 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.500 E/native  (18103): E0000 00:00:1795852975.500619   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.500 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.500 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.500 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.500 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.500 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.528 E/native  (18103): E0000 00:00:1795852975.528731   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.528 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.528 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.528 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.528 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.528 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.569 E/native  (18103): E0000 00:00:1795852975.569764   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.569 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.569 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.569 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.569 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.569 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.593 E/native  (18103): E0000 00:00:1795852975.593395   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.593 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.593 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.593 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.593 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.593 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.635 E/native  (18103): E0000 00:00:1795852975.635437   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.635 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.635 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.635 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.635 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.635 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.668 E/native  (18103): E0000 00:00:1795852975.668801   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.668 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.668 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.668 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.668 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.668 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.707 E/native  (18103): E0000 00:00:1795852975.707780   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.707 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.707 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.707 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.707 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.707 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.730 E/native  (18103): E0000 00:00:1795852975.730936   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.730 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.730 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.730 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.730 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.730 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.772 E/native  (18103): E0000 00:00:1795852975.772489   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.772 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.772 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.772 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.772 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.772 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.792 E/native  (18103): E0000 00:00:1795852975.792884   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.792 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.792 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.792 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.792 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.792 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.837 E/native  (18103): E0000 00:00:1795852975.837516   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.837 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.837 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.837 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.837 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.837 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.862 E/native  (18103): E0000 00:00:1795852975.862082   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.862 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.862 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.862 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.862 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.862 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.896 E/native  (18103): E0000 00:00:1795852975.896542   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.896 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.896 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.896 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.896 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.896 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.928 E/native  (18103): E0000 00:00:1795852975.928617   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.928 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.928 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.928 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.928 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.928 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.971 E/native  (18103): E0000 00:00:1795852975.970998   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.971 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.971 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.971 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.971 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.971 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.994 E/native  (18103): E0000 00:00:1795852975.994621   26043 android_data_source.cc:665] [Live DS] Failed to populate image metadata for CPU image. camera_stream_id={0;0}, status=UNAVAILABLE: 
+11-28 16:02:55.994 E/native  (18103): ARCoreError: third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:55.994 E/native  (18103): IMU-camera offset for camera not initialized. camera_id=0
+11-28 16:02:55.994 E/native  (18103): === Source Location Trace: ===
+11-28 16:02:55.994 E/native  (18103): third_party/arcore/ar/infrastructure/camera_timestamp_corrector.cc:313
+11-28 16:02:55.994 E/native  (18103): third_party/arcore/ar/infrastructure/android_data_source.cc:1096
+11-28 16:02:56.005 E/native  (18103): E0000 00:00:1795852976.005573   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:02:56.044 E/native  (18103): E0000 00:00:1795852976.044336   25908 critical_event_logging.cc:312]                    [CELog Instant] [VIO_OUTPUT_NOT_TRACKING] [1795852976_044334] VIO Tracking state is not tracking.
+11-28 16:02:56.130 E/native  (18103): E0000 00:00:1795852976.130523   25909 jni_helper.cc:110] Attempt to get JNIEnv* on thread not attached to JVM
+11-28 16:02:56.563 E/native  (18103): E0000 00:00:1795852976.563457   25908 ralph_kf.cc:433] [Ralph::Initialize] Extended Kalman Filter Correction failed.
+11-28 16:02:56.563 E/native  (18103): E0000 00:00:1795852976.563637   25908 ralph_kf.cc:433] [Ralph::Initialize] Extended Kalman Filter Correction failed.
+11-28 16:02:56.564 E/native  (18103): E0000 00:00:1795852976.564160   25908 ralph_kf.cc:433] [Ralph::Initialize] Extended Kalman Filter Correction failed.
+11-28 16:02:56.564 E/native  (18103): E0000 00:00:1795852976.564387   25908 ralph_kf.cc:433] [Ralph::Initialize] Extended Kalman Filter Correction failed.
+11-28 16:03:01.010 E/native  (18103): E0000 00:00:1795852981.010690   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:06.015 E/native  (18103): E0000 00:00:1795852986.015183   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:11.015 E/native  (18103): E0000 00:00:1795852991.015511   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:16.019 E/native  (18103): E0000 00:00:1795852996.019754   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:21.022 E/native  (18103): E0000 00:00:1795853001.022813   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:26.023 E/native  (18103): E0000 00:00:1795853006.023874   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:31.023 E/native  (18103): E0000 00:00:1795853011.023927   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_GYROSCOPE_UNCALIBRATED at ordinal 0 not found.
+11-28 16:03:36.026 E/native  (18103): E0000 00:00:1795853016.026790   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:41.028 E/native  (18103): E0000 00:00:1795853021.027958   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:46.032 E/native  (18103): E0000 00:00:1795853026.032522   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:51.033 E/native  (18103): E0000 00:00:1795853031.033543   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:03:56.037 E/native  (18103): E0000 00:00:1795853036.037404   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:01.041 E/native  (18103): E0000 00:00:1795853041.041568   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:06.046 E/native  (18103): E0000 00:00:1795853046.046605   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:11.053 E/native  (18103): E0000 00:00:1795853051.053451   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:16.056 E/native  (18103): E0000 00:00:1795853056.056356   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:21.060 E/native  (18103): E0000 00:00:1795853061.060820   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:26.060 E/native  (18103): E0000 00:00:1795853066.060899   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_GYROSCOPE_UNCALIBRATED at ordinal 0 not found.
+11-28 16:04:31.066 E/native  (18103): E0000 00:00:1795853071.066441   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:36.069 E/native  (18103): E0000 00:00:1795853076.069748   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:41.070 E/native  (18103): E0000 00:00:1795853081.070168   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:46.074 E/native  (18103): E0000 00:00:1795853086.074933   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:51.079 E/native  (18103): E0000 00:00:1795853091.079616   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:04:56.083 E/native  (18103): E0000 00:00:1795853096.083838   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:01.083 E/native  (18103): E0000 00:00:1795853101.083869   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_GYROSCOPE_UNCALIBRATED at ordinal 0 not found.
+11-28 16:05:06.083 E/native  (18103): E0000 00:00:1795853106.083916   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:11.089 E/native  (18103): E0000 00:00:1795853111.089463   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:16.095 E/native  (18103): E0000 00:00:1795853116.095127   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:21.098 E/native  (18103): E0000 00:00:1795853121.098686   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:26.103 E/native  (18103): E0000 00:00:1795853126.103358   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:31.108 E/native  (18103): E0000 00:00:1795853131.107986   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:36.112 E/native  (18103): E0000 00:00:1795853136.112255   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:41.113 E/native  (18103): E0000 00:00:1795853141.113011   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:46.117 E/native  (18103): E0000 00:00:1795853146.117171   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:51.122 E/native  (18103): E0000 00:00:1795853151.122218   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:55.686 E/native  (18103): E0000 00:00:1795853155.685709   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853155_685701] Camera to IMU clock offset (-6.21001775ms) exceeds threshold (5ms).
+11-28 16:05:56.122 E/native  (18103): E0000 00:00:1795853156.122965   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:05:57.688 E/native  (18103): E0000 00:00:1795853157.688369   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853157_688360] Camera to IMU clock offset (-9.35558225ms) exceeds threshold (5ms).
+11-28 16:05:59.784 E/native  (18103): E0000 00:00:1795853159.784865   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853159_784856] Camera to IMU clock offset (-9.30603725ms) exceeds threshold (5ms).
+11-28 16:06:01.127 E/native  (18103): E0000 00:00:1795853161.127669   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:01.824 E/native  (18103): E0000 00:00:1795853161.824701   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853161_824692] Camera to IMU clock offset (-9.27001125ms) exceeds threshold (5ms).
+11-28 16:06:03.841 E/native  (18103): E0000 00:00:1795853163.841737   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853163_841728] Camera to IMU clock offset (-9.22273775ms) exceeds threshold (5ms).
+11-28 16:06:05.933 E/native  (18103): E0000 00:00:1795853165.933124   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853165_933110] Camera to IMU clock offset (-9.23131675ms) exceeds threshold (5ms).
+11-28 16:06:06.133 E/native  (18103): E0000 00:00:1795853166.133279   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:07.938 E/native  (18103): E0000 00:00:1795853167.938687   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853167_938676] Camera to IMU clock offset (-9.2075585ms) exceeds threshold (5ms).
+11-28 16:06:09.949 E/native  (18103): E0000 00:00:1795853169.949941   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853169_949935] Camera to IMU clock offset (-9.212247ms) exceeds threshold (5ms).
+11-28 16:06:11.136 E/native  (18103): E0000 00:00:1795853171.136951   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:12.047 E/native  (18103): E0000 00:00:1795853172.047433   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853172_047421] Camera to IMU clock offset (-9.21369975ms) exceeds threshold (5ms).
+11-28 16:06:14.050 E/native  (18103): E0000 00:00:1795853174.050386   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853174_050373] Camera to IMU clock offset (-9.20444425ms) exceeds threshold (5ms).
+11-28 16:06:16.066 E/native  (18103): E0000 00:00:1795853176.066008   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853176_065997] Camera to IMU clock offset (-9.180897ms) exceeds threshold (5ms).
+11-28 16:06:16.137 E/native  (18103): E0000 00:00:1795853176.137228   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:18.167 E/native  (18103): E0000 00:00:1795853178.167967   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853178_167959] Camera to IMU clock offset (-9.122132ms) exceeds threshold (5ms).
+11-28 16:06:20.170 E/native  (18103): E0000 00:00:1795853180.170800   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853180_170791] Camera to IMU clock offset (-9.1849745ms) exceeds threshold (5ms).
+11-28 16:06:21.137 E/native  (18103): E0000 00:00:1795853181.137391   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:22.274 E/native  (18103): E0000 00:00:1795853182.274676   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853182_274667] Camera to IMU clock offset (-9.183243ms) exceeds threshold (5ms).
+11-28 16:06:24.382 E/native  (18103): E0000 00:00:1795853184.381988   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853184_381979] Camera to IMU clock offset (-9.17669675ms) exceeds threshold (5ms).
+11-28 16:06:26.142 E/native  (18103): E0000 00:00:1795853186.142130   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:26.495 E/native  (18103): E0000 00:00:1795853186.495609   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853186_495602] Camera to IMU clock offset (-9.16434825ms) exceeds threshold (5ms).
+11-28 16:06:28.583 E/native  (18103): E0000 00:00:1795853188.582895   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853188_582753] Camera to IMU clock offset (-9.1339715ms) exceeds threshold (5ms).
+11-28 16:06:30.620 E/native  (18103): E0000 00:00:1795853190.620743   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853190_620733] Camera to IMU clock offset (-9.0816545ms) exceeds threshold (5ms).
+11-28 16:06:31.147 E/native  (18103): E0000 00:00:1795853191.147523   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:32.629 E/native  (18103): E0000 00:00:1795853192.629568   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853192_629558] Camera to IMU clock offset (-9.0745425ms) exceeds threshold (5ms).
+11-28 16:06:34.632 E/native  (18103): E0000 00:00:1795853194.632080   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853194_632070] Camera to IMU clock offset (-9.015335ms) exceeds threshold (5ms).
+11-28 16:06:36.151 E/native  (18103): E0000 00:00:1795853196.151921   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:36.635 E/native  (18103): E0000 00:00:1795853196.635647   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853196_635634] Camera to IMU clock offset (-9.02128575ms) exceeds threshold (5ms).
+11-28 16:06:38.638 E/native  (18103): E0000 00:00:1795853198.638956   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853198_638948] Camera to IMU clock offset (-9.017244ms) exceeds threshold (5ms).
+11-28 16:06:40.687 E/native  (18103): E0000 00:00:1795853200.687937   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853200_687927] Camera to IMU clock offset (-9.001404ms) exceeds threshold (5ms).
+11-28 16:06:41.153 E/native  (18103): E0000 00:00:1795853201.153494   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:42.691 E/native  (18103): E0000 00:00:1795853202.691230   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853202_691221] Camera to IMU clock offset (-8.98534525ms) exceeds threshold (5ms).
+11-28 16:06:44.697 E/native  (18103): E0000 00:00:1795853204.697793   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853204_697784] Camera to IMU clock offset (-8.8892655ms) exceeds threshold (5ms).
+11-28 16:06:46.157 E/native  (18103): E0000 00:00:1795853206.157060   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:46.790 E/native  (18103): E0000 00:00:1795853206.790376   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853206_790365] Camera to IMU clock offset (-8.868225ms) exceeds threshold (5ms).
+11-28 16:06:48.800 E/native  (18103): E0000 00:00:1795853208.800580   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853208_800571] Camera to IMU clock offset (-8.8453075ms) exceeds threshold (5ms).
+11-28 16:06:50.802 E/native  (18103): E0000 00:00:1795853210.802167   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853210_802150] Camera to IMU clock offset (-8.84601875ms) exceeds threshold (5ms).
+11-28 16:06:51.161 E/native  (18103): E0000 00:00:1795853211.161899   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:06:52.804 E/native  (18103): E0000 00:00:1795853212.804879   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853212_804869] Camera to IMU clock offset (-8.84606175ms) exceeds threshold (5ms).
+11-28 16:06:54.807 E/native  (18103): E0000 00:00:1795853214.807249   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853214_807241] Camera to IMU clock offset (-8.75768075ms) exceeds threshold (5ms).
+11-28 16:06:56.161 E/native  (18103): E0000 00:00:1795853216.161961   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_GYROSCOPE_UNCALIBRATED at ordinal 0 not found.
+11-28 16:06:56.815 E/native  (18103): E0000 00:00:1795853216.815498   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853216_815487] Camera to IMU clock offset (-8.7525975ms) exceeds threshold (5ms).
+11-28 16:06:58.816 E/native  (18103): E0000 00:00:1795853218.816667   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853218_816658] Camera to IMU clock offset (-8.7119445ms) exceeds threshold (5ms).
+11-28 16:07:00.849 E/native  (18103): E0000 00:00:1795853220.849038   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853220_849030] Camera to IMU clock offset (-8.6721375ms) exceeds threshold (5ms).
+11-28 16:07:01.167 E/native  (18103): E0000 00:00:1795853221.167197   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:02.871 E/native  (18103): E0000 00:00:1795853222.871775   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853222_871767] Camera to IMU clock offset (-8.67222675ms) exceeds threshold (5ms).
+11-28 16:07:04.975 E/native  (18103): E0000 00:00:1795853224.975500   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853224_975492] Camera to IMU clock offset (-8.67381775ms) exceeds threshold (5ms).
+11-28 16:07:06.168 E/native  (18103): E0000 00:00:1795853226.168095   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:07.079 E/native  (18103): E0000 00:00:1795853227.079277   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853227_079269] Camera to IMU clock offset (-8.65551975ms) exceeds threshold (5ms).
+11-28 16:07:09.082 E/native  (18103): E0000 00:00:1795853229.082140   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853229_082132] Camera to IMU clock offset (-8.66046525ms) exceeds threshold (5ms).
+11-28 16:07:11.082 E/native  (18103): E0000 00:00:1795853231.082557   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853231_082542] Camera to IMU clock offset (-8.61701375ms) exceeds threshold (5ms).
+11-28 16:07:11.172 E/native  (18103): E0000 00:00:1795853231.172176   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:13.094 E/native  (18103): E0000 00:00:1795853233.094784   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853233_094773] Camera to IMU clock offset (-8.59241675ms) exceeds threshold (5ms).
+11-28 16:07:15.188 E/native  (18103): E0000 00:00:1795853235.188052   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853235_188040] Camera to IMU clock offset (-8.582609ms) exceeds threshold (5ms).
+11-28 16:07:16.176 E/native  (18103): E0000 00:00:1795853236.176750   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:17.188 E/native  (18103): E0000 00:00:1795853237.188621   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853237_188614] Camera to IMU clock offset (-8.582179ms) exceeds threshold (5ms).
+11-28 16:07:19.191 E/native  (18103): E0000 00:00:1795853239.191070   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853239_191062] Camera to IMU clock offset (-8.581203ms) exceeds threshold (5ms).
+11-28 16:07:21.182 E/native  (18103): E0000 00:00:1795853241.182427   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:21.201 E/native  (18103): E0000 00:00:1795853241.201763   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853241_201754] Camera to IMU clock offset (-8.5762805ms) exceeds threshold (5ms).
+11-28 16:07:23.208 E/native  (18103): E0000 00:00:1795853243.208249   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853243_208240] Camera to IMU clock offset (-8.554241ms) exceeds threshold (5ms).
+11-28 16:07:25.214 E/native  (18103): E0000 00:00:1795853245.214813   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853245_214805] Camera to IMU clock offset (-8.48002225ms) exceeds threshold (5ms).
+11-28 16:07:26.188 E/native  (18103): E0000 00:00:1795853246.188689   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:27.217 E/native  (18103): E0000 00:00:1795853247.217395   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853247_217386] Camera to IMU clock offset (-8.46095775ms) exceeds threshold (5ms).
+11-28 16:07:29.224 E/native  (18103): E0000 00:00:1795853249.224560   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853249_224551] Camera to IMU clock offset (-8.46222875ms) exceeds threshold (5ms).
+11-28 16:07:31.191 E/native  (18103): E0000 00:00:1795853251.191713   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:31.341 E/native  (18103): E0000 00:00:1795853251.341320   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853251_341311] Camera to IMU clock offset (-8.42977225ms) exceeds threshold (5ms).
+11-28 16:07:33.434 E/native  (18103): E0000 00:00:1795853253.434928   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853253_434922] Camera to IMU clock offset (-8.42330275ms) exceeds threshold (5ms).
+11-28 16:07:35.535 E/native  (18103): E0000 00:00:1795853255.535581   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853255_535568] Camera to IMU clock offset (-8.42532225ms) exceeds threshold (5ms).
+11-28 16:07:36.196 E/native  (18103): E0000 00:00:1795853256.196955   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:37.551 E/native  (18103): E0000 00:00:1795853257.551166   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853257_551155] Camera to IMU clock offset (-8.41718725ms) exceeds threshold (5ms).
+11-28 16:07:39.640 E/native  (18103): E0000 00:00:1795853259.640569   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853259_640559] Camera to IMU clock offset (-8.4168765ms) exceeds threshold (5ms).
+11-28 16:07:41.201 E/native  (18103): E0000 00:00:1795853261.201606   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:41.641 E/native  (18103): E0000 00:00:1795853261.641613   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853261_641604] Camera to IMU clock offset (-8.41307625ms) exceeds threshold (5ms).
+11-28 16:07:43.652 E/native  (18103): E0000 00:00:1795853263.652513   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853263_652498] Camera to IMU clock offset (-8.4242785ms) exceeds threshold (5ms).
+11-28 16:07:45.659 E/native  (18103): E0000 00:00:1795853265.658993   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853265_658965] Camera to IMU clock offset (-8.43679625ms) exceeds threshold (5ms).
+11-28 16:07:46.202 E/native  (18103): E0000 00:00:1795853266.201993   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:47.671 E/native  (18103): E0000 00:00:1795853267.671856   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853267_671846] Camera to IMU clock offset (-8.4357485ms) exceeds threshold (5ms).
+11-28 16:07:49.707 E/native  (18103): E0000 00:00:1795853269.707427   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853269_707416] Camera to IMU clock offset (-8.42532025ms) exceeds threshold (5ms).
+11-28 16:07:51.206 E/native  (18103): E0000 00:00:1795853271.206591   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:51.807 E/native  (18103): E0000 00:00:1795853271.807442   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853271_807430] Camera to IMU clock offset (-8.27550525ms) exceeds threshold (5ms).
+11-28 16:07:53.915 E/native  (18103): E0000 00:00:1795853273.915516   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853273_915507] Camera to IMU clock offset (-8.23010325ms) exceeds threshold (5ms).
+11-28 16:07:55.922 E/native  (18103): E0000 00:00:1795853275.922481   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853275_922474] Camera to IMU clock offset (-8.23094325ms) exceeds threshold (5ms).
+11-28 16:07:56.206 E/native  (18103): E0000 00:00:1795853276.206699   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:07:57.925 E/native  (18103): E0000 00:00:1795853277.925829   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853277_925816] Camera to IMU clock offset (-8.2416785ms) exceeds threshold (5ms).
+11-28 16:08:00.038 E/native  (18103): E0000 00:00:1795853280.038168   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853280_038159] Camera to IMU clock offset (-8.24433825ms) exceeds threshold (5ms).
+11-28 16:08:01.211 E/native  (18103): E0000 00:00:1795853281.211539   25985 android_data_source.cc:727] [Live DS] Callback list for SENSOR_TYPE_ACCELEROMETER at ordinal 0 not found.
+11-28 16:08:02.128 E/native  (18103): E0000 00:00:1795853282.128165   25909 critical_event_logging.cc:312]                    [CELog Instant] [FEATURE_DSP_CAM_IMU_DESYNC] [1795853282_128155] Camera to IMU clock offset (-8.2353925ms) exceeds threshold (5ms).
