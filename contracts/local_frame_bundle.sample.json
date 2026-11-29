@@ -1,0 +1,73 @@
+{
+  "frame_id": "ds-7f3a-000042",
+  "device_session_id": "ds-7f3a",
+  "camera_session_epoch_id": "cam-1",
+  "calibration_epoch_id": "cal-1",
+  "ar_session_epoch_id": null,
+  "capture_mode": "CAMERA2_ONLY",
+  "observation_purpose": "ANALYSIS",
+  "observation_request_id": null,
+  "timing": {
+    "sensor_exposure_start": {
+      "ns": "183456789012345",
+      "domain": "CAMERA_REALTIME",
+      "clock_id": "device-a/boot-3f2c"
+    },
+    "image_time": {
+      "ns": "183456789012345",
+      "domain": "CAMERA_REALTIME",
+      "clock_id": "device-a/boot-3f2c"
+    },
+    "ar_frame_time": null,
+    "ar_android_camera_time": null,
+    "pose_reference_time": null,
+    "pose_reference_kind": "UNKNOWN",
+    "exposure_duration_ns": "8333333",
+    "rolling_shutter_skew_ns": null,
+    "output_timestamp_base": "SENSOR",
+    "iso": 320,
+    "ae_state": "CONVERGED",
+    "af_state": "PASSIVE_FOCUSED",
+    "awb_state": "CONVERGED"
+  },
+  "geometry": {
+    "image_id": "img-7f3a-000042",
+    "width": 1920,
+    "height": 1080,
+    "pixel_format": "YUV_420_888",
+    "orientation": 90,
+    "mirrored": false,
+    "crop_rect": { "left": 0, "top": 0, "right": 1920, "bottom": 1080 },
+    "camera_id": "0",
+    "physical_camera_id": null,
+    "calibration_epoch_id": "cal-1",
+    "intrinsics": { "fx": 1432.5, "fy": 1432.5, "cx": 959.5, "cy": 539.5, "ref_width": 1920, "ref_height": 1080 },
+    "distortion_model": null,
+    "distortion_coeffs": [],
+    "mapping_to_canonical": { "kind": "UNAVAILABLE", "mapping_revision": 0, "valid": false },
+    "canonical_width": null,
+    "canonical_height": null,
+    "valid_polygon": null
+  },
+  "image_lease": "memory://local-lease-42（仅本机，不序列化）",
+  "pose": null,
+  "imu_window": null,
+  "depth": null,
+  "associations": {
+    "image": {
+      "method": "SAME_CAPTURE",
+      "source_time": null,
+      "delta_ns": null,
+      "uncertainty_ns": null,
+      "freshness": "FRESH",
+      "valid": true,
+      "reason_code": null
+    },
+    "pose": { "method": "UNAVAILABLE", "valid": false, "freshness": "UNKNOWN", "reason_code": "NO_AR_SESSION" },
+    "imu": { "method": "UNAVAILABLE", "valid": false, "freshness": "UNKNOWN", "reason_code": "W1_NOT_WIRED" },
+    "depth": { "method": "UNAVAILABLE", "valid": false, "freshness": "UNKNOWN", "reason_code": "DEPTH_DISABLED_P0" }
+  },
+  "quality": { "low_light": null, "motion_blur": null, "tracking_state": null },
+  "tracking_state": null,
+  "_contract_note": "本机对象，不序列化 image_lease；网络侧只传 NetworkObservationEnvelope。字段语义以 11 号为准。"
+}

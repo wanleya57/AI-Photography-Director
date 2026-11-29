@@ -1,0 +1,30 @@
+{
+  "schema_version": 2,
+  "device_session_id": "w1-probe-1764300000000",
+  "manufacturer": "Xiaomi",
+  "model": "EXAMPLE-MODEL",
+  "build_fingerprint": "Xiaomi/example/example:14/UKQ1.231003.002/V14.0.6.0:user/release-keys",
+  "android_sdk": 34,
+  "arcore_probe": "NOT_IMPLEMENTED_W1",
+  "depth_enabled": false,
+  "camera_permission": "GRANTED",
+  "supported_modes": ["CAMERA2_ONLY"],
+  "cameras": [
+    {
+      "camera_id": "0",
+      "lens_facing": "BACK",
+      "hardware_level": "LEVEL_3",
+      "sensor_orientation": 90,
+      "timestamp_source": "REALTIME",
+      "flash_available": true,
+      "physical_size_mm": { "w": 6.4, "h": 4.8 },
+      "active_array": { "left": 0, "top": 0, "right": 4000, "bottom": 3000 },
+      "focal_lengths_mm": [4.7],
+      "jpeg_sizes": ["4000x3000", "3840x2160", "1920x1080"],
+      "yuv_sizes": ["1920x1080", "1280x720", "640x480"],
+      "verified_modes": []
+    }
+  ],
+  "probed_at_utc": "2026-11-28T03:00:00Z",
+  "_contract_note": "字段对齐 11 号 CapabilityProfile 本地子集；supported 不等于 verified，verified_modes 只在 13 号 PoC-01 通过后回填。"
+}
