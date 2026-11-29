@@ -43,6 +43,7 @@ class StillWriter(context: Context) {
                     iso = p.iso,
                     cameraId = p.cameraId,
                     capturedAtUtc = utcNow(),
+                    captureMode = p.captureMode,
                     arAndroidCameraTsNs = p.arAndroidCameraTsNs,
                     arFrameTsNs = p.arFrameTsNs,
                     stillMinusArCamNs = p.stillMinusArCamNs,
@@ -74,6 +75,7 @@ class StillWriter(context: Context) {
             .put("iso", r.iso)
             .put("captured_at_utc", r.capturedAtUtc)
             .put("persistence_state", "PERSISTED")
+            .put("capture_mode", r.captureMode)
         if (r.arAndroidCameraTsNs != 0L) {
             obj.put("ar_android_camera_ts_ns", r.arAndroidCameraTsNs.toString())
                 .put("ar_frame_ts_ns", r.arFrameTsNs.toString())

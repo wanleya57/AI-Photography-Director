@@ -30,6 +30,8 @@ import java.util.EnumSet
 import java.util.LinkedHashMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedDeque
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -108,6 +110,9 @@ class ArSharedCameraController(
     private var jpegReader: ImageReader? = null
 
     private var cameraId = "0"
+
+    /** 当前 ARCore 使用的 cameraId，供 handoff 使用。 */
+    val activeCameraId: String get() = cameraId
     private var jpegSize = Size(1920, 1080)
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
@@ -138,6 +143,7 @@ class ArSharedCameraController(
     private var lastArCamTsNs = 0L
     private var lastArTsNs = 0L
     private val arFrameTimes = ConcurrentLinkedDeque<LongArray>()
+    @Volatile private var stopping = false
 
     private val inflight = LinkedHashMap<String, PendingCapture>()
 
@@ -196,6 +202,7 @@ class ArSharedCameraController(
 
     fun start() {
         if (running) return
+        stopping = false
         when (val ar = ArAvailability.check(activity, false)) {
             is ArAvailability.Result.Installed -> {
                 running = true
@@ -212,12 +219,19 @@ class ArSharedCameraController(
 
     fun stop() {
         running = false
-        runCatching { session?.pause() }
-        // 同步释放：避免 Activity 切换时旧 session 未关、新 session 拿不到相机
+        stopping = true
+        val s = session
+        // ARCore 的 pause/close 必须在 GL 线程（与 update 同线程），否则 native 会 SIGSEGV
+        val latch = CountDownLatch(1)
+        glView.queueEvent {
+            runCatching { s?.pause() }
+            runCatching { s?.close() }
+            latch.countDown()
+        }
+        runCatching { latch.await(1500, TimeUnit.MILLISECONDS) }
         runCatching { captureSession?.close() }
         runCatching { cameraDevice?.close() }
         runCatching { jpegReader?.close() }
-        runCatching { session?.close() }
         captureSession = null
         cameraDevice = null
         jpegReader = null
@@ -364,6 +378,7 @@ class ArSharedCameraController(
     // ----------------------------------------------------------------- render
 
     private fun drawFrame() {
+        if (stopping) return
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val s = session ?: return
         if (!cameraConfigured) return
@@ -483,7 +498,8 @@ class ArSharedCameraController(
                 cameraId = cameraId,
                 width = r.width,
                 height = r.height,
-                jpegOrientation = computeJpegOrientation()
+                jpegOrientation = computeJpegOrientation(),
+                captureMode = "SHARED_AR_NO_DEPTH"
             ).apply {
                 requestElapsedNs = android.os.SystemClock.elapsedRealtimeNanos()
                 arAndroidCameraTsNs = lastArCamTsNs

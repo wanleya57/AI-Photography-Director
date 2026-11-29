@@ -51,6 +51,13 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:text="AR 探测" />
+
+            <Button
+                android:id="@+id/btn_mode"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="模式" />
         </LinearLayout>
     </LinearLayout>
 

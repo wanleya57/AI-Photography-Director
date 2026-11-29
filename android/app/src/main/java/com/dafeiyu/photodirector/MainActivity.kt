@@ -13,6 +13,7 @@ import com.dafeiyu.photodirector.ar.ArProbeActivity
 import com.dafeiyu.photodirector.capture.CapabilityProbe
 import com.dafeiyu.photodirector.capture.CaptureController
 import com.dafeiyu.photodirector.capture.StillRecord
+import com.dafeiyu.photodirector.mode.ModeRouterActivity
 import java.util.Locale
 
 /**
@@ -43,6 +44,9 @@ class MainActivity : Activity(), CaptureController.Listener {
         findViewById<Button>(R.id.btn_probe).setOnClickListener { runProbe() }
         findViewById<Button>(R.id.btn_ar).setOnClickListener {
             startActivity(Intent(this, ArProbeActivity::class.java))
+        }
+        findViewById<Button>(R.id.btn_mode).setOnClickListener {
+            startActivity(Intent(this, ModeRouterActivity::class.java))
         }
 
         previewView.holder.addCallback(object : SurfaceHolder.Callback {
