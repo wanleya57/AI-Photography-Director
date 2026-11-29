@@ -1,0 +1,25 @@
+{
+  "capture_id": "3f1c2d8e-9a44-4f0b-8c2e-2f0f7a6d1b11",
+  "event_id": "evt-0007",
+  "tx_state": "SUBMIT_INTENT",
+  "local_sequence": 7,
+  "timepoint": {
+    "ns": "183456789112000",
+    "domain": "DEVICE_MONOTONIC",
+    "clock_id": "device-a/boot-3f2c"
+  },
+  "sensor_exposure_start": null,
+  "error_code": null,
+  "artifact_id": null,
+  "cancellation_state": "NOT_REQUESTED",
+  "evidence": {
+    "plan_revision": 5,
+    "step_id": "step-2",
+    "authority_epoch": 3,
+    "membership_epoch": 2,
+    "user_authorization_id": "auth-9",
+    "ledger_row_written": true,
+    "hardware_call_started": false
+  },
+  "_contract_note": "SUBMIT_INTENT 表示意图已落盘、尚未调用相机；只有落盘成功才允许 hardware_call_started=true。重复同 ID 只回放本条状态。"
+}
