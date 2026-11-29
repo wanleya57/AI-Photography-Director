@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#FF101010"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/mode_status"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:text="模式路由初始化…"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btn_mode_shared"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="进入 SharedAR 探针" />
+
+    <Button
+        android:id="@+id/btn_mode_handoff"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Handoff 拍一张（AR 释放 → Camera2）" />
+
+    <Button
+        android:id="@+id/btn_mode_camera2"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Camera2-only 拍一张" />
+
+    <Button
+        android:id="@+id/btn_mode_export"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="导出 mode_matrix.csv" />
+
+    <Button
+        android:id="@+id/btn_mode_back"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="返回" />
+
+</LinearLayout>
