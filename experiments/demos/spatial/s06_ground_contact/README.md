@@ -22,3 +22,59 @@ python -m pytest tests/test_ground_contact.py tests/test_b_offline_integration.p
 噪声实验固定相机高度 1.5m、角度噪声标准差 0.5°、每档 10000 次、随机种子 20261130。`true_m` 和误差为水平距离，`coverage` 是合成样本通过示例门禁的比例。示例阈值为 incidence sine 0.05、最大位置标准差 0.2m、3 倍标准差裕量，不参与产品验收。实验只传播角度噪声，缺少实际 AR 漂移、平面、关键点与标定误差；真实定位精度和区间覆盖仍为 NOT_RUN。
 
 02 的 metric_valid 只代表人物接地点在配置和证据下可用，不证明路径安全，也不独立授权 04 移动或 06 快门。PoC-02、H1/H2 及 09 权限链仍需分别验证。
+
+## PoC-02 Android 静态实测（Depth 关闭）
+
+使用主仓库的 SharedCamera Debug 探针。它通过人工点击采集相机局部 C_AR 射线与水平平面几何，当前仅用于静态标定。用固定支架保持相机及标记静止，等跟踪和预览稳定后点击；记录 UUID 和终态。移动相机、移动目标、显示方向变化均需单独验证帧关联后才可开展。水平向上平面可能是桌面，地面语义需人工独立核实。
+
+日志区分 GL 已提交的预览帧与实际处理帧（并未确认屏幕呈现时间），检查帧序、视图尺寸、旋转、UV、像素往返及两帧位姿变化。当前 500 ms 等待上限、2 cm 平移差和 2° 旋转差只作为静态采集的诊断筛选参数，尚未标定，也不证明目标静止或像素与曝光严格关联。
+
+### 构建、安装和启动（PowerShell）
+
+启用手机 USB 调试，解锁并授权计算机，确认安装了兼容的 Google Play Services for AR。以下从仓库根目录执行，示例 SDK 路径按本机配置调整：
+
+```powershell
+$adb = 'E:\android_studio_sdk\platform-tools\adb.exe'
+& $adb devices -l
+Push-Location android
+.\gradlew.bat :app:assembleDebug --offline --console=plain
+Pop-Location
+& $adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+& $adb shell am start -n com.dafeiyu.photodirector/.ar.ArProbeActivity --ez poc02 true
+```
+
+仅在 `devices -l` 显示目标设备为 `device` 时继续。多设备时为每个 adb 命令加 `-s <serial>`。允许相机权限，等待跟踪稳定，逐次点击实际地面标记（或负例目标），等采样完成提示再开始下一次。先核对屏幕预览与实际地面标记对应关系，若出现裁剪、旋转或映射异常，记录失败场景并停止用其估计距离。
+
+### 独立真值及数据归档
+
+1. 使用固定支架、卷尺或独立测距设备测量相机光心到标记的斜距，记录手机外壳测量点的光心偏移、测量精度及方法。也可用独立测得的高度和水平偏移计算斜距。`hit_distance_m` 来自 ARCore，仅用于内部交叉检查，禁止作为真值。
+2. 为不同高度、俯角、距离、光照和设备设置预先制定场景；包括桌面、遮挡、未接地、斜面、近平行和跟踪丢失负例。重复点击记录人工像素误差；区分重复点击与独立采集会话，避免把重复样本视为独立观测。
+3. 按独立 AR session 预先划分 dev/test，不能将同一 session 拆到两个集合。记录设备型号、系统版本、ARCore 服务版本、相机配置、摆放方式、场景、测距方法与不确定性、APK 和 Git 版本。测试集阈值锁定后再评估，不用测试集回调。
+4. 复制 `truth_template.csv`，每个日志 UUID 一行，包括拒绝、超时、错误样本。`expected_valid` 表示独立评估标签，`contact_confirmed` 和 `plane_ground_confirmed` 是人工证据输入，三个字段均为 0/1。正样本需填写独立正斜距（米），负样本可以留空。若现场有请求未能写入日志，也须在独立实验记录中标出，不应将日志内分母解释为全部尝试次数。
+
+最后一次点击收到终态后停止探针并导出应用私有日志。使用 Python 二进制写入保留 UTF-8 原始数据，避免 PowerShell 重定向改变编码。下面的实验 ID 应替换为未使用的唯一值，原始样本文件不会被覆盖：
+
+```powershell
+$run = 'data/raw/spatial/poc02/experiment_001'
+$python = 'D:\MINICONDA\envs\spatiallab\python.exe'
+New-Item -ItemType Directory -Path $run -Force
+& $adb shell am force-stop com.dafeiyu.photodirector
+& $python -c 'import subprocess,sys; from pathlib import Path; data=subprocess.check_output([sys.argv[1], "exec-out", "run-as", "com.dafeiyu.photodirector", "cat", "files/poc02.jsonl"]); assert data.strip(); Path(sys.argv[2]).open("xb").write(data)' $adb "$run/samples.jsonl"
+if (-not (Test-Path "$run/truth.csv")) {
+    Copy-Item experiments/demos/spatial/s06_ground_contact/truth_template.csv "$run/truth.csv"
+}
+```
+
+导出后核查 UUID、数量和 JSONL 完整性。日志为追加模式，开始新实验前须先完整归档旧日志；仅在确认归档成功且不再需要手机端旧日志时，才使用 `adb shell run-as com.dafeiyu.photodirector rm files/poc02.jsonl` 清理。原始数据与报告保存在被 Git 忽略的 `data/raw/`，不提交真实人物媒体或私人信息。真实数据缺失时保持 NOT_RUN。
+
+### 离线评估
+
+填写真值 CSV 后运行：
+
+```powershell
+& $python -m experiments.demos.spatial.s06_ground_contact.evaluate_poc02 "$run/samples.jsonl" "$run/truth.csv" --split dev --min-incidence 0.05 --out "$run/dev_report.json"
+```
+
+`0.05` 为示例 incidence sine 阈值，未标定。开发集确定阈值及误差模型后，固定代码版本与阈值，用 `--split test` 输出独立测试报告。报告包含场景分组、原始斜距误差 P50/P90、人工证据与几何门禁条件下的覆盖率、拒绝率及接受后误差。人工确认参与拒绝，因此不能据此宣称自动遮挡、接地或地面识别性能。日志以 ARCore 帧时钟和设备单调时钟分别记录，未建立 ClockMap，接收时间不等价于曝光时间。
+
+该探针只验证 C_AR 局部斜距诊断。A_MAP 三维误差、短轨迹和锚点稳定性、协方差及置信区间覆盖仍须独立实测；只有相应门禁通过后才能确定实际移动步长与引导容差。默认米制定位和 3D 引导门禁继续关闭，V2 验收状态为 NO_GO。

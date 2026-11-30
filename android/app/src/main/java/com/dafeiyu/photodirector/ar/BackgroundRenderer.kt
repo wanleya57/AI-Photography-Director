@@ -42,6 +42,26 @@ class BackgroundRenderer {
 
     /** 最近一次 transform 是否有效（非 NaN）；用于自动探测正确的 display rotation。 */
     var lastUvValid = false
+    private var drawSubmitted = false
+
+    /** Strict evidence check, independent of the preview's fallback behavior. */
+    fun evidenceUv(): FloatArray? {
+        if (!drawSubmitted || !lastUvValid || debugGradient ||
+            quadTexCoords.any { !it.isFinite() || it < -0.001f || it > 1.001f }) return null
+        val ax = quadTexCoords[2] - quadTexCoords[0]
+        val ay = quadTexCoords[3] - quadTexCoords[1]
+        val bx = quadTexCoords[4] - quadTexCoords[0]
+        val by = quadTexCoords[5] - quadTexCoords[1]
+        val cx = quadTexCoords[6] - quadTexCoords[4]
+        val cy = quadTexCoords[7] - quadTexCoords[5]
+        val dx = quadTexCoords[6] - quadTexCoords[2]
+        val dy = quadTexCoords[7] - quadTexCoords[3]
+        val first = ax * by - ay * bx
+        val second = cx * dy - cy * dx
+        if (kotlin.math.abs(first) < 1e-6f || kotlin.math.abs(second) < 1e-6f ||
+            first * second <= 0f) return null
+        return quadTexCoords.copyOf()
+    }
 
     private lateinit var vertexBuffer: FloatBuffer
     private lateinit var texBuffer: FloatBuffer
@@ -103,6 +123,8 @@ class BackgroundRenderer {
     }
 
     fun draw(frame: Frame) {
+        drawSubmitted = false
+        lastUvValid = false
         if (program == 0) return
         if (debugGradient) {
             // 调试路径：不经过 ARCore transform，直接给一组固定 UV
@@ -114,6 +136,8 @@ class BackgroundRenderer {
             // 优先用 ARCore 的 FloatBuffer 重载做 NDC→texture 变换；若仍 NaN 则退回固定 UV
             quadNdcBuf.position(0)
             uvOutBuf.clear()
+            repeat(quadTexCoords.size) { uvOutBuf.put(Float.NaN) }
+            uvOutBuf.rewind()
             frame.transformCoordinates2d(
                 Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
                 quadNdcBuf,
@@ -122,7 +146,7 @@ class BackgroundRenderer {
             )
             uvOutBuf.position(0)
             uvOutBuf.get(quadTexCoords)
-            if (quadTexCoords.any { it.isNaN() }) {
+            if (quadTexCoords.any { !it.isFinite() }) {
                 quadTexCoords[0] = 0f; quadTexCoords[1] = 1f
                 quadTexCoords[2] = 1f; quadTexCoords[3] = 1f
                 quadTexCoords[4] = 0f; quadTexCoords[5] = 0f
@@ -153,6 +177,7 @@ class BackgroundRenderer {
 
         GLES20.glDisableVertexAttribArray(aPosition)
         GLES20.glDisableVertexAttribArray(aTexCoord)
+        drawSubmitted = true
     }
 
     private fun createProgram(vertexSrc: String, fragmentSrc: String): Int {

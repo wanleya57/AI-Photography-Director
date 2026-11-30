@@ -24,14 +24,17 @@ import com.dafeiyu.photodirector.capture.StillWriter
 import com.google.ar.core.CameraConfig
 import com.google.ar.core.CameraConfigFilter
 import com.google.ar.core.Config
+import com.google.ar.core.Frame
 import com.google.ar.core.Session
 import com.google.ar.core.SharedCamera
+import com.google.ar.core.TrackingState
 import java.util.EnumSet
 import java.util.LinkedHashMap
 import java.util.UUID
 import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import android.os.SystemClock
 import kotlin.math.abs
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
@@ -58,7 +61,8 @@ class ArSharedCameraController(
     private val glView: GLSurfaceView,
     private val listener: Listener,
     private val rotationOverride: Int = -1,
-    private val swapDims: Boolean = false
+    private val swapDims: Boolean = false,
+    poc02OptIn: Boolean = false
 ) {
 
     interface Listener {
@@ -72,10 +76,87 @@ class ArSharedCameraController(
     private val cameraHandler = Handler(cameraThread.looper)
     private val cameraManager = activity.getSystemService(Activity.CAMERA_SERVICE) as CameraManager
     private val writer = StillWriter(activity)
+    private val poc02Enabled = poc02OptIn &&
+        (activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private val poc02 = Poc02Sampler(java.io.File(activity.filesDir, "poc02.jsonl"))
+    private val poc02Lock = Any()
+    private val poc02Handler = Handler(activity.mainLooper)
+    private var poc02Pending: Poc02Sampler.Tap? = null
+    private var poc02Displayed: Poc02Sampler.Snapshot? = null
+    private var poc02Epoch = "unstarted"
+    private var poc02CameraId = "unknown"
+    private var poc02Active = false
+    private var poc02ArHighWater = 0L
+    private var poc02CameraHighWater = 0L
+    private var poc02ObservedNs = 0L
+    private var poc02SurfaceRevision = 0L
+
+    fun requestPoc02Sample(x: Float, y: Float, width: Int, height: Int, eventUptimeMs: Long): String? {
+        if (!poc02Enabled) return null
+        val receivedNs = SystemClock.elapsedRealtimeNanos()
+        synchronized(poc02Lock) {
+            val tap = Poc02Sampler.Tap(x, y, width, height, poc02Epoch, poc02CameraId, poc02Displayed,
+                receivedNs, eventUptimeMs)
+            val rejection = when {
+                !poc02Active || stopping -> "SESSION_UNAVAILABLE"
+                poc02Pending != null -> "BUSY"
+                else -> poc02.initialRejection(tap)
+            }
+            if (rejection != null) {
+                recordPoc02(tap, null, null, rejection)
+                return null
+            }
+            poc02Pending = tap
+            poc02Handler.postDelayed({
+                synchronized(poc02Lock) {
+                    if (poc02Pending === tap) finishPoc02(null, null, "TAP_EXPIRED")
+                }
+            }, Poc02Sampler.MAX_WAIT_NS / 1_000_000L)
+            return tap.id
+        }
+    }
+
+    // All request claims and JSONL writes are serialized by poc02Lock.
+    private fun finishPoc02(frame: Frame?, processed: Poc02Sampler.Snapshot?, unavailable: String? = null) {
+        val tap = poc02Pending ?: return
+        poc02Pending = null
+        recordPoc02(tap, frame, processed, unavailable)
+    }
+
+    private fun closePoc02(reason: String) {
+        if (!poc02Enabled) return
+        synchronized(poc02Lock) {
+            poc02Active = false
+            finishPoc02(null, null, reason)
+            poc02Displayed = null
+        }
+    }
+
+    private fun recordPoc02(tap: Poc02Sampler.Tap, frame: Frame?,
+                            processed: Poc02Sampler.Snapshot?, unavailable: String? = null) {
+        try {
+            val result = poc02.record(tap, frame, processed, unavailable)
+            Log.i(TAG, "PoC-02 terminal: $result")
+            activity.runOnUiThread {
+                android.widget.Toast.makeText(activity, result, android.widget.Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "PoC-02 terminal WRITE_FAILED: ${tap.id}", e)
+            activity.runOnUiThread {
+                android.widget.Toast.makeText(activity, "PoC-02 write failed: ${tap.id}",
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+    }
 
     val backgroundRenderer = BackgroundRenderer()
     val renderer = object : GLSurfaceView.Renderer {
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
+            if (poc02Enabled) synchronized(poc02Lock) {
+                poc02SurfaceRevision++
+                poc02Displayed = null
+                finishPoc02(null, null, "SURFACE_CHANGED")
+            }
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             backgroundRenderer.createOnGlThread()
             backgroundRenderer.debugGradient = false
@@ -83,6 +164,11 @@ class ArSharedCameraController(
         }
 
         override fun onSurfaceChanged(gl: GL10?, width: Int, height: Int) {
+            if (poc02Enabled) synchronized(poc02Lock) {
+                poc02SurfaceRevision++
+                poc02Displayed = null
+                finishPoc02(null, null, "SURFACE_CHANGED")
+            }
             GLES20.glViewport(0, 0, width, height)
             viewWidth = width
             viewHeight = height
@@ -94,7 +180,7 @@ class ArSharedCameraController(
             // 尺寸变化后重新探测正确的 display rotation
             rotIdx = 0
             rotLocked = false
-            session?.setDisplayGeometry(displayRotationDegrees(), width, height)
+            if (!poc02Enabled) session?.setDisplayGeometry(surfaceRotation(displayRotationDegrees()), width, height)
         }
 
         override fun onDrawFrame(gl: GL10?) {
@@ -130,7 +216,6 @@ class ArSharedCameraController(
     private var rotLocked = false
 
     private var frameCount = 0
-    private var lastFrameTsNs = 0L
     private var framesAtLastStatus = 0
     private var lastStatusAt = 0L
 
@@ -220,6 +305,7 @@ class ArSharedCameraController(
     fun stop() {
         running = false
         stopping = true
+        closePoc02("SESSION_STOPPED")
         val s = session
         // ARCore 的 pause/close 必须在 GL 线程（与 update 同线程），否则 native 会 SIGSEGV
         val latch = CountDownLatch(1)
@@ -266,6 +352,15 @@ class ArSharedCameraController(
             val chosen = chooseCameraConfig(s)
             s.cameraConfig = chosen
             cameraId = chosen.cameraId
+            if (poc02Enabled) synchronized(poc02Lock) {
+                poc02Epoch = UUID.randomUUID().toString()
+                poc02CameraId = cameraId
+                poc02Active = true
+                poc02Displayed = null
+                poc02ArHighWater = 0L
+                poc02CameraHighWater = 0L
+                poc02ObservedNs = 0L
+            }
 
             val ch = cameraManager.getCameraCharacteristics(cameraId)
             sensorOrientation = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
@@ -286,8 +381,8 @@ class ArSharedCameraController(
             if (backgroundRenderer.textureId != -1) {
                 s.setCameraTextureName(backgroundRenderer.textureId)
             }
-            if (viewWidth > 0 && viewHeight > 0) {
-                s.setDisplayGeometry(displayRotationDegrees(), viewWidth, viewHeight)
+            if (!poc02Enabled && viewWidth > 0 && viewHeight > 0) {
+                s.setDisplayGeometry(surfaceRotation(displayRotationDegrees()), viewWidth, viewHeight)
             }
 
             listener.onStatus(
@@ -382,10 +477,13 @@ class ArSharedCameraController(
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val s = session ?: return
         if (!cameraConfigured) return
+        val physicalRotation = if (poc02Enabled) physicalDisplayRotationDegrees() else -1
+        val rotation = if (poc02Enabled && rotationOverride < 0) physicalRotation else displayRotationDegrees()
+        val epoch = if (poc02Enabled) synchronized(poc02Lock) { poc02Epoch } else null
         if (viewWidth > 0 && viewHeight > 0) {
             val w = if (swapDims) viewHeight else viewWidth
             val h = if (swapDims) viewWidth else viewHeight
-            s.setDisplayGeometry(displayRotationDegrees(), w, h)
+            s.setDisplayGeometry(surfaceRotation(rotation), w, h)
         }
         if (!sessionResumed) {
             try {
@@ -396,14 +494,14 @@ class ArSharedCameraController(
                 return
             }
         }
+        val updateStartedNs = if (poc02Enabled) SystemClock.elapsedRealtimeNanos() else 0L
         val frame = try {
             s.update()
         } catch (e: Exception) {
+            if (poc02Enabled) synchronized(poc02Lock) { poc02Displayed = null }
             return
         }
         frameCount++
-        val ts = frame.timestamp
-        lastFrameTsNs = ts
         lastArTsNs = frame.timestamp
         lastArCamTsNs = frame.androidCameraTimestamp
         val trackingName = frame.camera.trackingState.name
@@ -418,16 +516,32 @@ class ArSharedCameraController(
         arFrameTimes.addLast(longArrayOf(lastArCamTsNs, lastArTsNs))
         while (arFrameTimes.size > 90) arFrameTimes.removeFirst()
 
+        var rendered = false
         try {
             backgroundRenderer.draw(frame)
             val err = GLES20.glGetError()
             if (err != 0) Log.e(TAG, "GL error after background draw: $err")
+            rendered = err == 0
         } catch (t: Throwable) {
             Log.e(TAG, "background draw failed", t)
         }
 
+        if (poc02Enabled) {
+            try {
+                observePoc02(s, frame, epoch, updateStartedNs, rotation, physicalRotation, rendered)
+            } catch (e: Exception) {
+                Log.e(TAG, "PoC-02 frame observation failed", e)
+                synchronized(poc02Lock) {
+                    if (epoch == poc02Epoch) {
+                        poc02Displayed = null
+                        finishPoc02(null, null, "FRAME_OBSERVATION_ERROR")
+                    }
+                }
+            }
+        }
+
         // 自动探测 display rotation：当前候选得到 NaN 就换下一个；成功即锁定
-        if (rotationOverride < 0 && !rotLocked) {
+        if (!poc02Enabled && rotationOverride < 0 && !rotLocked) {
             if (backgroundRenderer.lastUvValid) {
                 rotLocked = true
                 Log.i(TAG, "display rotation locked: ${rotCandidates[rotIdx]}")
@@ -464,7 +578,7 @@ class ArSharedCameraController(
                 java.io.File(activity.filesDir, "ar_diag.txt").writeText(
                     "tracking=$tracking\nframes=$frameCount\nfps=$fps\n" +
                         "texture=${backgroundRenderer.textureId}\n" +
-                        "rot=${displayRotationDegrees()} vw=$viewWidth vh=$viewHeight\n" +
+                        "rot=$rotation vw=$viewWidth vh=$viewHeight\n" +
                         "dispChanged=${frame.hasDisplayGeometryChanged()}\n" +
                         "img=${iiDim[0]}x${iiDim[1]} fx=${iif[0]} fy=${iif[1]} " +
                         "cx=${iip[0]} cy=${iip[1]}\n" +
@@ -475,6 +589,47 @@ class ArSharedCameraController(
                         "uv=${backgroundRenderer.lastUv}\n"
                 )
             }
+        }
+    }
+
+    private fun observePoc02(s: Session, frame: Frame, epoch: String?, updateStartedNs: Long,
+                             rotation: Int, physicalRotation: Int, rendered: Boolean) {
+        synchronized(poc02Lock) {
+            if (!poc02Active || stopping || session !== s || epoch != poc02Epoch) return
+            val arNs = frame.timestamp
+            val cameraNs = frame.androidCameraTimestamp
+            val now = SystemClock.elapsedRealtimeNanos()
+            val strictlyNew = arNs > poc02ArHighWater && cameraNs > poc02CameraHighWater &&
+                arNs > 0L && cameraNs > 0L
+            val repeated = arNs > 0L && cameraNs > 0L &&
+                arNs == poc02ArHighWater && cameraNs == poc02CameraHighWater &&
+                poc02Displayed?.orderValid == true
+            if (strictlyNew) poc02ObservedNs = now
+            poc02ArHighWater = maxOf(arNs, poc02ArHighWater)
+            poc02CameraHighWater = maxOf(cameraNs, poc02CameraHighWater)
+            val camera = frame.camera
+            val tracking = camera.trackingState
+            val geometry = Poc02Sampler.Geometry(viewWidth, viewHeight, rotation, physicalRotation,
+                poc02SurfaceRevision, swapDims)
+            val current = Poc02Sampler.Snapshot(arNs, cameraNs, poc02ObservedNs, now, geometry,
+                tracking.name, if (rendered) backgroundRenderer.evidenceUv() else null,
+                if (tracking == TrackingState.TRACKING) camera.pose else null, strictlyNew || repeated,
+                updateStartedNs, rendered, backgroundRenderer.lastUv)
+            val tap = poc02Pending
+            if (tap != null) {
+                when {
+                    now - tap.queuedNs >= Poc02Sampler.MAX_WAIT_NS ->
+                        finishPoc02(null, current, "TAP_EXPIRED")
+                    geometry != tap.displayed?.geometry ->
+                        finishPoc02(null, current, "VIEW_MAPPING_CHANGED")
+                    updateStartedNs >= tap.queuedNs && !current.orderValid ->
+                        finishPoc02(null, current, "FRAME_ORDER_INVALID")
+                    updateStartedNs >= tap.queuedNs && strictlyNew ->
+                        finishPoc02(frame, current)
+                }
+            }
+            // GL draw has returned; GLSurfaceView swaps buffers outside this callback.
+            poc02Displayed = current
         }
     }
 
@@ -633,11 +788,25 @@ class ArSharedCameraController(
     }
 
     private fun displayRotationDegrees(): Int {
-        if (rotationOverride >= 0) return rotationOverride
+        if (rotationOverride >= 0) return when (rotationOverride) {
+            0, 90, 180, 270 -> rotationOverride
+            Surface.ROTATION_90 -> 90
+            Surface.ROTATION_180 -> 180
+            Surface.ROTATION_270 -> 270
+            else -> -1
+        }
         return rotCandidates[rotIdx]
     }
 
+    private fun surfaceRotation(degrees: Int): Int = when (degrees) {
+        90 -> Surface.ROTATION_90
+        180 -> Surface.ROTATION_180
+        270 -> Surface.ROTATION_270
+        else -> Surface.ROTATION_0
+    }
+
     private fun fail(code: String, message: String) {
+        closePoc02(code)
         listener.onStatus("$code: $message")
         listener.onArError(code, message)
     }

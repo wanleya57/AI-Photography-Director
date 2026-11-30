@@ -1,0 +1,345 @@
+"""PoC-02 wire schema, static association, geometry and reporting regressions."""
+
+import copy
+import csv
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+
+from experiments.demos.spatial.s06_ground_contact import evaluate_poc02 as ev
+
+
+def snapshot(ar, camera, elapsed):
+    return {
+        "ar_frame_ns": str(ar), "android_camera_ns": str(camera),
+        "observed_elapsed_ns": str(elapsed), "submitted_elapsed_ns": str(elapsed),
+        "update_started_elapsed_ns": str(elapsed), "draw_successful": True, "uv_source": "tf",
+        "tracking": "TRACKING", "view_size": [640, 480],
+        "rotation_degrees": 0, "physical_rotation_degrees": 0,
+        "surface_revision": 1, "swap_dims": False, "timestamp_order_valid": True,
+        "texture_uv_quad": [0, 0, 1, 0, 0, 1, 1, 1],
+        "camera_translation_world_m": [0, 0, 0],
+        "camera_quaternion_world_xyzw": [0, 0, 0, 1],
+    }
+
+
+def candidate(key="a", epoch="session-a"):
+    return {
+        "schema_version": 1, "sample_id": key, "ar_session_epoch_id": epoch,
+        "camera_id": "0", "depth_enabled": False, "terminal": True,
+        "status": "CANDIDATE", "view_pixel": [320, 360], "view_size": [640, 480],
+        "tap_received_ns": "1000", "tap_event_uptime_ms": "1", "local_clock": "ELAPSED_REALTIME_NANOS",
+        "received_ns": "1200", "ar_frame_ns": "200",
+        "display_frame": snapshot(100, 9000, 900),
+        "processing_frame": snapshot(200, 9100, 1100),
+        "association_mode": "STATIC_MARKER_NEXT_NEW_FRAME",
+        "display_frame_semantics": "LAST_GL_DRAW_AT_TOUCH_CALLBACK_NOT_PRESENTATION_CONFIRMED",
+        "static_scene_required": True, "max_wait_ns": "500000000",
+        "display_to_processing_ar_delta_ns": "100", "display_to_processing_camera_delta_ns": "100",
+        "pose_delta_translation_m": 0., "pose_delta_rotation_deg": 0.,
+        "static_translation_limit_m": .02, "static_rotation_limit_deg": 2.,
+        "image_pixel": [320, 360], "image_size": [640, 480],
+        "focal_length": [400, 400], "principal_point": [320, 240],
+        "tap_texture_uv": [.5, .25], "drawn_texture_uv": [.5, .25],
+        "view_roundtrip_pixel": [320, 360],
+        "plane_origin_camera_ar_m": [0, -1.5, -5],
+        "plane_normal_camera_ar": [0, 1, 0],
+        "support_vertices_camera_ar_m": [[-1, -1.5, -6], [1, -1.5, -6],
+                                         [1, -1.5, -4], [-1, -1.5, -4]],
+        "hit_candidates": [
+            {"index": 0, "trackable_type": "Point", "tracking": "TRACKING",
+             "plane_type": None, "subsumed": None, "inside_polygon": None,
+             "distance_m": None, "reason": "NON_PLANE"},
+            {"index": 1, "trackable_type": "Plane", "tracking": "TRACKING",
+             "plane_type": "HORIZONTAL_UPWARD_FACING", "subsumed": False,
+             "inside_polygon": True, "distance_m": 5.2, "reason": "ELIGIBLE"},
+        ],
+        "hit_count": 2, "selected_hit_index": 1, "hit_distance_m": 5.2,
+    }
+
+
+def rejected(status, key="r", epoch="session-a"):
+    row = {field: value for field, value in candidate(key, epoch).items()
+           if field in ev.BASE_FIELDS}
+    row.update(status=status, ar_frame_ns=None, processing_frame=None,
+               display_to_processing_ar_delta_ns=None, display_to_processing_camera_delta_ns=None)
+    return row
+
+
+def truth(key, *, split="dev", valid=True, contact=True, ground=True):
+    return {
+        "sample_id": key, "split": split, "scenario": "marker",
+        "expected_valid": valid, "contact_confirmed": contact,
+        "plane_ground_confirmed": ground,
+        "truth_slant_m": math.sqrt(27.25) if valid else None,
+    }
+
+
+def files(tmp_path, rows, labels):
+    sample_path = tmp_path / "samples.jsonl"
+    sample_path.write_text("".join(json.dumps(row) + "\n" for row in rows),
+                           encoding="utf-8")
+    truth_path = tmp_path / "truth.csv"
+    with truth_path.open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(truth("a")))
+        writer.writeheader()
+        for label in labels:
+            writer.writerow({key: int(value) if type(value) is bool else value
+                             for key, value in label.items()})
+    return sample_path, truth_path
+
+
+def evaluate_rows(rows, labels=None, split="dev", threshold=.05):
+    if labels is None:
+        labels = [truth(row["sample_id"]) for row in rows]
+    return ev.evaluate({r["sample_id"]: r for r in rows},
+                       {r["sample_id"]: r for r in labels}, split, threshold)
+
+
+def test_current_wire_and_manual_metrics(tmp_path):
+    rows = [candidate("accepted"), candidate("no-contact"), candidate("false-accept"),
+            rejected("BUSY", "busy"), rejected("TRACKING_UNAVAILABLE", "tracking")]
+    labels = [truth("accepted"), truth("no-contact", valid=False, contact=False),
+              truth("false-accept", valid=False), truth("busy"),
+              truth("tracking", valid=False)]
+    paths = files(tmp_path, rows, labels)
+    report = ev.evaluate(ev.read_samples(paths[0]), ev.read_truth(paths[1]), "dev", .05)
+    overall = report["overall"]
+    assert overall["samples"] == 5
+    assert overall["geometry"]["overall"]["raw_intersection_success_rate"] == .6
+    assert overall["geometry"]["overall"]["geometry_success_rate"] == .6
+    assert overall["manual_assisted"]["overall"]["acceptance_rate"] == .4
+    assert overall["manual_assisted"]["positive_coverage"] == .5
+    assert overall["manual_assisted"]["negative_false_accept_rate"] == pytest.approx(1/3)
+    assert overall["manual_assisted"]["confirmed_evidence"]["overall"]["samples"] == 4
+    assert overall["manual_assisted"]["confirmed_evidence"]["overall"]["acceptance_rate"] == .5
+    assert overall["raw_errors"]["p50_m"] == pytest.approx(0)
+    assert report["automatic_performance"] is None
+    assert report["metric_calibrated"] is False
+    assert report["uncertainty_interval_coverage"] is None
+    assert report["rows"][1]["reason"] == "CONTACT_UNCONFIRMED"
+    assert report["rows"][1]["geometry_passed"]
+    assert report["by_scenario"]["marker"] == overall
+    json.dumps(report, allow_nan=False)
+
+
+@pytest.mark.parametrize("status", sorted(ev.CAPTURE_STATUSES - {"CANDIDATE"}))
+def test_terminal_rejections_retained(status):
+    row = rejected(status)
+    if status in {"DISPLAY_FRAME_UNAVAILABLE", "SESSION_UNAVAILABLE"}:
+        row["display_frame"] = None
+    result = evaluate_rows([row])
+    assert result["rows"][0]["reason"] == status
+    assert result["overall"]["geometry"]["overall"]["geometry_success_rate"] == 0
+    assert result["overall"]["manual_assisted"]["positive_coverage"] == 0
+
+
+def test_invalid_wire_geometry_in_terminal_rows(tmp_path):
+    invalid_tap = rejected("INVALID_TAP", "tap")
+    invalid_tap.update(view_pixel=[None, -5], view_size=[0, -1])
+    mapping = candidate("mapping")
+    mapping.update(status="IMAGE_MAPPING_INVALID", image_pixel=[None, 999],
+                   image_size=[0, -3], focal_length=[None, -1],
+                   view_roundtrip_pixel=[None, None])
+    mapping["processing_frame"]["camera_translation_world_m"] = [None, 0, 0]
+    order = rejected("FRAME_ORDER_INVALID", "order")
+    order.update(processing_frame=snapshot(50, 8000, 1100),
+                 ar_frame_ns="50", display_to_processing_ar_delta_ns="-50",
+                 display_to_processing_camera_delta_ns="-1000")
+    order["processing_frame"]["timestamp_order_valid"] = False
+    error = candidate("error")
+    error.update(status="SAMPLE_ERROR", error_kind="RuntimeException",
+                 hit_candidates=error["hit_candidates"][:1])
+    del error["selected_hit_index"]
+    paths = files(tmp_path, [invalid_tap, mapping, order, error],
+                  [truth(key) for key in ("tap", "mapping", "order", "error")])
+    report = ev.evaluate(ev.read_samples(paths[0]), ev.read_truth(paths[1]), "dev", .05)
+    assert report["overall"]["samples"] == 4
+    assert not any(r["accepted"] for r in report["rows"])
+
+
+@pytest.mark.parametrize("field,value", [
+    ("schema_version", True), ("schema_version", 1.0), ("depth_enabled", 0),
+    ("terminal", False), ("status", "UNRECOGNIZED"), ("sample_id", " "),
+    ("camera_id", 0), ("ar_session_epoch_id", "a b"), ("tap_received_ns", 1000),
+    ("tap_received_ns", "01"), ("tap_received_ns", str(2**63)),
+    ("received_ns", "999"), ("ar_frame_ns", "201"), ("view_size", [640., 480]),
+    ("image_pixel", [True, 360]), ("image_pixel", ["320", 360]),
+    ("image_pixel", [None, 360]), ("hit_distance_m", float("inf")),
+    ("display_frame", None), ("selected_hit_index", True),
+    ("selected_hit_index", 2), ("hit_count", 3), ("max_wait_ns", "499999999"),
+    ("static_scene_required", False), ("association_mode", "unrecognized"),
+    ("unexpected_field", 1),
+])
+def test_bad_sample_schema(field, value):
+    row = candidate()
+    row[field] = value
+    with pytest.raises(ValueError):
+        evaluate_rows([row])
+
+
+def test_schema_missing_and_nested_extensions():
+    row = candidate()
+    row["x_diagnostic"] = {"example": True}
+    row["display_frame"]["x_extension"] = 1
+    assert evaluate_rows([row])["rows"][0]["accepted"]
+    row["display_frame"]["typo"] = 1
+    with pytest.raises(ValueError, match="unknown fields"):
+        evaluate_rows([row])
+    row = candidate()
+    del row["processing_frame"]
+    with pytest.raises(ValueError, match="missing fields"):
+        evaluate_rows([row])
+    row = candidate()
+    del row["hit_candidates"]
+    with pytest.raises(ValueError, match="missing fields"):
+        evaluate_rows([row])
+
+
+@pytest.mark.parametrize("field,value", [
+    ("timestamp_order_valid", False), ("tracking", "PAUSED"),
+    ("surface_revision", 2), ("swap_dims", True), ("rotation_degrees", 90),
+    ("android_camera_ns", "8999"), ("ar_frame_ns", "50"),
+    ("submitted_elapsed_ns", "999"), ("observed_elapsed_ns", "999"),
+    ("update_started_elapsed_ns", "999"), ("draw_successful", False),
+    ("uv_source", "fixed-flip"),
+    ("texture_uv_quad", [0, 0, 0, 0, 0, 0, 0, 0]),
+    ("camera_translation_world_m", [.1, 0, 0]),
+    ("camera_quaternion_world_xyzw", [0, 0, 0, 2]),
+])
+def test_candidate_association_rechecks(field, value):
+    row = candidate()
+    row["processing_frame"][field] = value
+    if field == "ar_frame_ns":
+        row["ar_frame_ns"] = value
+    result = evaluate_rows([row])["rows"][0]
+    assert result["reason"] == "ASSOCIATION_INVALID"
+    assert not result["raw_intersection_succeeded"]
+
+
+@pytest.mark.parametrize("field,value,reason", [
+    ("display_to_processing_ar_delta_ns", "99", "ASSOCIATION_INVALID"),
+    ("display_to_processing_camera_delta_ns", "99", "ASSOCIATION_INVALID"),
+    ("pose_delta_rotation_deg", 3, "ASSOCIATION_INVALID"),
+    ("static_translation_limit_m", .5, "ASSOCIATION_INVALID"),
+    ("view_roundtrip_pixel", [322, 360], "IMAGE_MAPPING_INVALID"),
+    ("drawn_texture_uv", [.4, .25], "IMAGE_MAPPING_INVALID"),
+    ("tap_texture_uv", [.5, .35], "IMAGE_MAPPING_INVALID"),
+    ("selected_hit_index", 0, "HIT_SELECTION_INVALID"),
+    ("hit_distance_m", 4, "HIT_SELECTION_INVALID"),
+    ("focal_length", [0, 400], "GEOMETRY_INVALID"),
+    ("plane_normal_camera_ar", [0, 2, 0], "GEOMETRY_INVALID"),
+])
+def test_candidate_rechecks(field, value, reason):
+    row = candidate()
+    row[field] = value
+    assert evaluate_rows([row])["rows"][0]["reason"] == reason
+
+
+def test_convex_support_and_raw_intersection():
+    row = candidate()
+    vertices = row["support_vertices_camera_ar_m"]
+    assert evaluate_rows([row])["rows"][0]["accepted"]
+    row["support_vertices_camera_ar_m"] = vertices[::-1]
+    assert evaluate_rows([row])["rows"][0]["accepted"]
+    for bad in ([vertices[i] for i in [0, 2, 1, 3]], vertices + [vertices[0]],
+                [vertices[0], [0, -1.5, -6], *vertices[1:]],
+                [vertices[0], vertices[1], [0, -1.5, -5], *vertices[2:]],
+                [*vertices[:3], [-1, -1.4, -4]]):
+        row["support_vertices_camera_ar_m"] = bad
+        result = evaluate_rows([row])["rows"][0]
+        assert result["reason"] == "GEOMETRY_INVALID"
+        assert result["raw_intersection_succeeded"]
+    row["support_vertices_camera_ar_m"] = [[x+3, y, z] for x, y, z in vertices]
+    assert evaluate_rows([row])["rows"][0]["reason"] == "OUTSIDE_SUPPORT"
+    row["support_vertices_camera_ar_m"] = vertices
+    result = evaluate_rows([row], threshold=.9)["rows"][0]
+    assert result["raw_intersection_succeeded"]
+    assert result["reason"] == "RAY_NEAR_PARALLEL"
+
+
+def test_split_isolation_and_exact_ids():
+    a, b = candidate("a"), rejected("BUSY", "b")
+    labels = [truth("a"), truth("b", split="test")]
+    with pytest.raises(ValueError, match="overlaps"):
+        evaluate_rows([a, b], labels)
+    b["ar_session_epoch_id"] = "session-b"
+    assert evaluate_rows([a, b], labels)["overall"]["samples"] == 1
+    assert evaluate_rows([a, b], labels, split="test")["rows"][0]["reason"] == "BUSY"
+    with pytest.raises(ValueError, match="match exactly"):
+        evaluate_rows([a, b], labels[:1])
+    with pytest.raises(ValueError, match="No samples"):
+        evaluate_rows([a], labels[:1], split="test")
+    with pytest.raises(ValueError, match="dictionary key"):
+        ev.evaluate({"bad": a}, {"bad": labels[0]}, "dev", .05)
+
+
+@pytest.mark.parametrize("threshold", [True, 0, -1, 1.01, "0.05", float("nan")])
+def test_bad_threshold(threshold):
+    with pytest.raises(ValueError):
+        evaluate_rows([candidate()], threshold=threshold)
+
+
+@pytest.mark.parametrize("payload", [
+    '{"sample_id":"a","sample_id":"b"}',
+    '{"x":{"a":1,"a":2}}', '{"x":NaN}', '{"x":Infinity}', '{"x":1e999}',
+    "[]", "null",
+])
+def test_invalid_jsonl(tmp_path, payload):
+    path = tmp_path / "bad.jsonl"
+    path.write_text(payload, encoding="utf-8")
+    with pytest.raises(ValueError, match="line 1"):
+        ev.read_samples(path)
+
+
+def test_duplicate_sample_id(tmp_path):
+    path, _ = files(tmp_path, [candidate(), candidate()], [truth("a")])
+    with pytest.raises(ValueError, match="Duplicate sample ID"):
+        ev.read_samples(path)
+
+
+@pytest.mark.parametrize("line", [
+    "a,dev,marker,1,1,1,", "a,dev,marker,1,1,1,NaN",
+    "a,dev,marker,0,1,1,-1", "a,dev,marker,0,1,1,1e999",
+    "a,dev,marker,true,1,1,5", "a,train,marker,1,1,1,5",
+    "a,dev,marker,1,1,1,5,extra", "a,dev,marker,1,1,1",
+    " a,dev,marker,1,1,1,5", "a,dev,,1,1,1,5",
+    "a,dev,marker,1,1,1, 5",
+])
+def test_invalid_truth_csv(tmp_path, line):
+    path = tmp_path / "bad.csv"
+    path.write_text(",".join(truth("a")) + "\n" + line + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        ev.read_truth(path)
+
+
+def test_truth_csv_header_duplicate_and_empty(tmp_path):
+    path = tmp_path / "bad.csv"
+    header = ",".join(truth("a"))
+    for content in ("", header + "\n", header + ",sample_id\n",
+                    header + "\na,dev,m,1,1,1,5\na,test,m,1,1,1,5\n"):
+        path.write_text(content, encoding="utf-8")
+        with pytest.raises(ValueError):
+            ev.read_truth(path)
+
+
+def test_cli_strict_json(tmp_path):
+    sample_path, truth_path = files(tmp_path, [rejected("SESSION_STOPPED")], [truth("r")])
+    output = tmp_path / "report.json"
+    command = [sys.executable, "-m", ev.__name__, str(sample_path), str(truth_path),
+               "--split", "dev", "--min-incidence", ".05", "--out", str(output)]
+    result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                            capture_output=True, text=True, check=True)
+    report = json.loads(output.read_text(encoding="utf-8"), parse_constant=ev._reject_constant)
+    assert json.loads(result.stdout, parse_constant=ev._reject_constant) == report["overall"]
+    assert report["overall"]["raw_errors"]["p90_m"] is None
+    old = output.read_bytes()
+    command[command.index(".05")] = "nan"
+    result = subprocess.run(command, cwd=Path(__file__).resolve().parents[1],
+                            capture_output=True, text=True)
+    assert result.returncode == 2
+    assert output.read_bytes() == old

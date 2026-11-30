@@ -6,6 +6,8 @@ import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.opengl.GLSurfaceView
 import android.os.Bundle
+import android.view.MotionEvent
+import android.widget.Toast
 import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.R
@@ -14,7 +16,7 @@ import com.dafeiyu.photodirector.capture.StillRecord
 
 /**
  * A02 探针界面：GLSurfaceView 显示 ARCore 背景，SharedCamera 拍 JPEG。
- * 该页面只用于 PoC-01 取证，不是最终产品 UI。
+ * 该页面用于 PoC-01 及显式启用的 PoC-02 取证。
  */
 class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
 
@@ -41,9 +43,26 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         // 调试参数：adb shell am start ... --ei rot 0 --ez swap true
         val rot = intent?.getIntExtra("rot", -1) ?: -1
         val swap = intent?.getBooleanExtra("swap", false) ?: false
-        controller = ArSharedCameraController(this, glView, this, rot, swap)
+        val poc02OptIn = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
+            intent?.getBooleanExtra("poc02", false) == true
+        controller = ArSharedCameraController(this, glView, this, rot, swap, poc02OptIn)
         glView.setRenderer(controller.renderer)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+
+        // Debug-only manual marker annotation. Hold the camera still between tap and next frame.
+        if (poc02OptIn) {
+            Toast.makeText(this, "PoC-02: hold camera and marker still before and after tap.",
+                Toast.LENGTH_LONG).show()
+            glView.setOnTouchListener { view, event ->
+                if (event.action == MotionEvent.ACTION_UP) {
+                    val id = controller.requestPoc02Sample(event.x, event.y, view.width, view.height,
+                        event.eventTime)
+                    if (id != null) Toast.makeText(this, "PoC-02 queued: $id", Toast.LENGTH_SHORT).show()
+                    view.performClick()
+                }
+                true
+            }
+        }
 
         findViewById<Button>(R.id.btn_ar_capture).setOnClickListener { controller.captureStill() }
         findViewById<Button>(R.id.btn_ar_handoff).setOnClickListener {
