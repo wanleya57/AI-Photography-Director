@@ -141,7 +141,7 @@ class ArSharedCameraController(
     private fun recordPoc02(tap: Poc02Sampler.Tap, frame: Frame?,
                             processed: Poc02Sampler.Snapshot?, unavailable: String? = null) {
         try {
-            val result = poc02.record(tap, frame, processed, unavailable)
+            val result = poc02.record(tap, frame, processed, unavailable, if (frame != null) session else null)
             Log.i(TAG, "PoC-02 terminal: $result")
             activity.runOnUiThread {
                 android.widget.Toast.makeText(activity, result, android.widget.Toast.LENGTH_LONG).show()
@@ -316,6 +316,7 @@ class ArSharedCameraController(
         // ARCore 的 pause/close 必须在 GL 线程（与 update 同线程），否则 native 会 SIGSEGV
         val latch = CountDownLatch(1)
         glView.queueEvent {
+            if (poc02Enabled) runCatching { poc02.closeSpatial() }
             runCatching { s?.pause() }
             runCatching { s?.close() }
             latch.countDown()
@@ -517,7 +518,10 @@ class ArSharedCameraController(
         val frame = try {
             s.update()
         } catch (e: Exception) {
-            if (poc02Enabled) synchronized(poc02Lock) { poc02Displayed = null }
+            if (poc02Enabled) synchronized(poc02Lock) {
+                poc02Displayed = null
+                poc02.breakSpatialContinuity(lastArTsNs, "SESSION_UPDATE_ERROR")
+            }
             return
         }
         frameCount++
@@ -643,6 +647,14 @@ class ArSharedCameraController(
             poc02CameraHighWater = maxOf(cameraNs, poc02CameraHighWater)
             val camera = frame.camera
             val tracking = camera.trackingState
+            // Diagnostic errors must not interrupt the original sampling path.
+            runCatching {
+                if (strictlyNew) poc02.observeSpatial(frame, poc02Epoch)
+                else if (!repeated) poc02.breakSpatialContinuity(arNs)
+            }.onFailure {
+                poc02.breakSpatialContinuity(arNs, "SPATIAL_OBSERVATION_ERROR")
+                Log.e(TAG, "PoC-02 spatial observation failed", it)
+            }
             val geometry = Poc02Sampler.Geometry(viewWidth, viewHeight, rotation, physicalRotation,
                 poc02SurfaceRevision, swapDims)
             val current = Poc02Sampler.Snapshot(arNs, cameraNs, poc02ObservedNs, now, geometry,

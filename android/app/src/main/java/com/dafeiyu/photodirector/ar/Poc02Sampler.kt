@@ -5,6 +5,7 @@ import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Frame
 import com.google.ar.core.Plane
 import com.google.ar.core.Pose
+import com.google.ar.core.Session
 import com.google.ar.core.TrackingState
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,6 +17,11 @@ import kotlin.math.sqrt
 
 /** Static-marker evidence only. ARCore Frame and Trackable objects never leave the GL thread. */
 internal class Poc02Sampler(private val file: File) {
+    private val spatial = Poc02SpatialDiagnostics()
+
+    fun observeSpatial(frame: Frame, epoch: String) = spatial.observe(frame, epoch)
+    fun breakSpatialContinuity(ns: Long, kind: String = "FRAME_ORDER_DISCONTINUITY") = spatial.discontinuity(ns, kind)
+    fun closeSpatial() = spatial.close()
     data class Geometry(val width: Int, val height: Int, val rotation: Int,
                         val physicalRotation: Int, val revision: Long, val swapped: Boolean)
 
@@ -71,7 +77,8 @@ internal class Poc02Sampler(private val file: File) {
         return null
     }
 
-    fun record(tap: Tap, frame: Frame?, processed: Snapshot?, unavailable: String? = null): String {
+    fun record(tap: Tap, frame: Frame?, processed: Snapshot?, unavailable: String? = null,
+               session: Session? = null): String {
         val shown = tap.displayed
         val row = JSONObject().apply {
             put("schema_version", 1)
@@ -130,8 +137,16 @@ internal class Poc02Sampler(private val file: File) {
             "SAMPLE_ERROR"
         }
         row.put("status", status)
+        if (session != null && frame != null) {
+            try {
+                row.put("x_spatial_diagnostic", spatial.snapshot(session, frame, row.has("selected_hit_index")))
+            } catch (e: Exception) {
+                row.put("x_spatial_diagnostic_error", e.javaClass.simpleName)
+            }
+        }
         row.put("terminal", true)
         file.appendText(row.toString() + "\n", Charsets.UTF_8)
+        if (row.has("x_spatial_diagnostic")) spatial.snapshotWritten()
         return "${tap.id} $status"
     }
 
@@ -199,12 +214,18 @@ internal class Poc02Sampler(private val file: File) {
                 put("inside_polygon", inside ?: JSONObject.NULL)
                 put("distance_m", if (hit.distance.isFinite()) hit.distance.toDouble() else JSONObject.NULL)
                 put("reason", reason)
+                put("x_plane_id", p?.let(spatial::planeId) ?: JSONObject.NULL)
             })
             if (selectedIndex == null && reason == "ELIGIBLE") selectedIndex = index
         }
         row.put("selected_hit_index", selectedIndex ?: JSONObject.NULL)
-        val hit = hits.getOrNull(selectedIndex ?: return "PLANE_UNAVAILABLE") ?: return "PLANE_UNAVAILABLE"
+        if (selectedIndex == null) {
+            spatial.select(null, null, frame)
+            return "PLANE_UNAVAILABLE"
+        }
+        val hit = hits[selectedIndex]
         val plane = hit.trackable as Plane
+        spatial.select(plane, null, frame)
         val cameraFromPlane = frame.camera.pose.inverse().compose(plane.centerPose)
         val origin = cameraFromPlane.translation
         val normal = cameraFromPlane.rotateVector(floatArrayOf(0f, 1f, 0f))
@@ -222,6 +243,7 @@ internal class Poc02Sampler(private val file: File) {
         row.put("plane_normal_camera_ar", vector(normal))
         row.put("support_vertices_camera_ar_m", vertices)
         row.put("hit_distance_m", hit.distance.toDouble())
+        spatial.select(plane, hit, frame)
         // Optional same-frame diagnostic; never changes candidate eligibility.
         val comparison = JSONObject()
         row.put("x_hit_distance_comparison", comparison)

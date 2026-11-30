@@ -62,6 +62,62 @@ def candidate(key="a", epoch="session-a"):
     }
 
 
+def test_spatial_diagnostic_extension_and_relative_pose_audit(tmp_path):
+    from experiments.demos.spatial.s06_ground_contact.audit_spatial_diagnostics import audit
+
+    def pose(x):
+        return {'translation_m': [x, 0, 0], 'quaternion_xyzw': [0, 0, 0, 1]}
+
+    rows = [candidate('old'), candidate('first'), candidate('second')]
+    for i, row in enumerate(rows[1:]):
+        row['ar_frame_ns'] = str(200 + i)
+        row['processing_frame']['ar_frame_ns'] = row['ar_frame_ns']
+        row['processing_frame']['camera_translation_world_m'] = [i + 1, 0, 0]
+        pid = f'plane-{i + 1}'
+        row['hit_candidates'][1]['x_plane_id'] = pid
+        row['x_spatial_diagnostic'] = {
+            'version': 1, 'ar_frame_ns': row['ar_frame_ns'], 'selection_observed': True,
+            'selected_plane_id': pid, 'planes': [{'id': pid, 'distance_camera_m': 1.5}],
+            'anchor_id': 'anchor-1', 'map_epoch_id': 'map-1', 'anchor_tracking': 'TRACKING',
+            'camera_tracking': 'TRACKING', 'anchor_world': pose(i), 'camera_anchor': pose(1),
+            'event_counts_since_previous_snapshot': {'SELECTED_PLANE_CHANGED': 1},
+        }
+    path = tmp_path / 'samples.jsonl'
+    path.write_text(''.join(json.dumps(row) + '\n' for row in rows), encoding='utf-8')
+    report = audit(ev.read_samples(path).values())['session-a']
+    assert report['diagnostic_samples'] == 2
+    assert report['valid_diagnostic_samples'] == 2
+    assert report['selected_plane_counts'] == {'plane-1': 1, 'plane-2': 1}
+    assert report['event_counts']['SELECTED_PLANE_CHANGED'] == 2
+    assert report['max_relative_translation_residual_m'] == 0
+    assert report['max_relative_rotation_residual_rad'] == 0
+    assert report['errors'] == []
+    assert report['metric_calibrated'] is False
+
+    # Common world rotation and translation leave the anchor-relative pose invariant.
+    from copy import deepcopy
+    from math import sqrt
+    moved = deepcopy(rows[2])
+    diagnostic = moved['x_spatial_diagnostic']
+    q = [0, 0, sqrt(0.5), sqrt(0.5)]
+    diagnostic['anchor_world'] = {'translation_m': [3, 4, 0], 'quaternion_xyzw': q}
+    moved['processing_frame']['camera_translation_world_m'] = [3, 5, 0]
+    moved['processing_frame']['camera_quaternion_world_xyzw'] = [-v for v in q]
+    diagnostic['anchor_reference_continuity_confirmed'] = True
+    report = audit([moved])['session-a']
+    assert report['anchor_reference_continuous_samples'] == 1
+    assert report['max_relative_translation_residual_m'] < 1e-12
+    assert report['max_relative_rotation_residual_rad'] < 1e-12
+
+    diagnostic['anchor_tracking_interrupted'] = True
+    report = audit([moved])['session-a']
+    assert report['valid_diagnostic_samples'] == 0
+    assert report['anchor_relative_samples'] == 0
+    assert report['selected_plane_counts'] == {}
+    assert report['event_counts'] == {}
+    assert len(report['errors']) == 1
+
+
 def rejected(status, key="r", epoch="session-a"):
     row = {field: value for field, value in candidate(key, epoch).items()
            if field in ev.BASE_FIELDS}

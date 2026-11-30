@@ -79,6 +79,27 @@ if (-not (Test-Path "$run/truth.csv")) {
 
 ### 离线评估
 
+#### 跨帧空间诊断（Debug-only）
+
+`x_spatial_diagnostic` 记录同帧 Plane 清单（Session 内稳定 ID、tracking、合并父 ID、世界/相机/Anchor 坐标中的几何）、选中 Plane、诊断 Anchor ID、map epoch、相机与 Anchor tracking 和事件。每个 HitTest 候选的 `x_plane_id` 可与清单关联。Plane ID 仅在同一 Session 内有效；合并后的几何仍需按父 ID 追踪。保留首个可用命中的 Plane-attached Anchor，直到 Session 关闭时 detach；其源平面可能是桌面，不能视为独立确认的地面。
+
+相对位姿使用同一 ARCore 帧的 `T_anchor_from_camera = inverse(T_world_from_anchor) · T_world_from_camera`，四元数顺序为 `[x,y,z,w]`。`anchor_reference_delta` 的 `translation_anchor_xyz_m` 是相对首次可用位姿在 Anchor 坐标中的有符号位移。跟踪中断、帧间隔过长、时序错误或观察异常会取消参考连续性确认，停止输出跨中断参考位移；仍可记录当前同帧相对位姿供分析。`map_epoch_id` 为该诊断 Anchor 的身份范围，不能据此确认 ARCore 内部地图连续性。
+
+事件包含相机/Anchor tracking 变化、Plane 切换、Anchor 创建/失败、帧时序和间隔异常、世界/相对位姿跳变及观察错误。2 cm、2° 和 250 ms 为未标定的诊断阈值，真实运动亦可能触发跳变。事件计数随下一次成功写入的采样保存，单个采样最多附 64 条详情；最后一次点击后的尾部事件可能未落盘。该扩展不改变候选选择、采样终态或米制门禁。
+
+```powershell
+& $python -m experiments.demos.spatial.s06_ground_contact.audit_spatial_diagnostics "$run/samples.jsonl" --out "$run/spatial_audit.json"
+```
+
+审计按 Session 统计 Plane 切换与距离范围、Anchor 身份、事件、结构有效样本及同帧 SE(3) 重算残差。旧日志缺少扩展仍可读取。残差反映坐标变换的一致性，实际定位精度须使用独立真值验证。已知位移实验须先在同一 Session 中确认目标平面和 Anchor 可用，再记录基准与移动后样本。
+
+实现参考（两个项目的源码均为 Apache-2.0）：
+
+- [Google ARCore HelloArRenderer.kt](https://github.com/google-ar/arcore-android-sdk/blob/204ddfd1715eb0cb775bf7528c9aee9d93cd4d4a/samples/hello_ar_kotlin/app/src/main/java/com/google/ar/core/examples/kotlin/helloar/HelloArRenderer.kt) 使用 tracking、平面多边形判断、HitResult 创建附着 Anchor、限制 Anchor 数量并 detach；`PlaneRenderer.java` 跳过未跟踪和已合并平面。探针保留一个参考 Anchor 并记录所有平面的合并关系供审计。
+- [SceneView AnchorNode.kt](https://github.com/SceneView/sceneview-android/blob/53fdfc76804bd4c6fc953e4e5c329a7f5e3a29d2/arsceneview/src/main/java/io/github/sceneview/ar/node/AnchorNode.kt) 在 TRACKING 时更新 Anchor pose，处理 detach 和 Session 关闭，并沿 `subsumedBy` 追踪父平面。本探针显式记录 tracking 中断与合并关系，禁止静默替换参考 Anchor。未引入 SceneView 依赖或复制其代码。
+
+#### 独立真值评估
+
 填写真值 CSV 后运行：
 
 ```powershell
