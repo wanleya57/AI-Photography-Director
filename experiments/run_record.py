@@ -31,7 +31,11 @@ class RunRecord(BaseModel):
     raw_log_ref: str | None = None
     sample_count: int | None = None
     results: dict | None = None
-    failure_cases: list[str] = Field(default_factory=list)
+    failure_cases: list[dict | str] = Field(default_factory=list)
+    # 13 号模板只写 failure_cases: []，未限定元素形态。
+    # 允许结构化记录（case/file/observed/cause/impact/disposition），
+    # 因为"可复现的失败"比一句话更接近 13 号对证据的要求；
+    # 旧的纯字符串写法仍然合法。
     decision: Decision = "PENDING"
     rollback: str | None = None
 
