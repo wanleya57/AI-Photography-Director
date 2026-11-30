@@ -132,25 +132,111 @@ class GeometryUnavailable(ValueError):
 
 
 @dataclass(frozen=True)
+class Intrinsics:
+    """对应 11 号 intrinsics；ref_* 是 K 的定义域，width/height 是当前缓冲区尺寸（A 的 Q6）。"""
+
+    fx: float
+    fy: float
+    cx: float
+    cy: float
+    ref_width: int
+    ref_height: int
+
+    def scaled_for(self, width: int, height: int, tolerance: float = 0.005) -> "Intrinsics":
+        """按比例把 K 缩放到当前图像尺寸。
+
+        宽高比与 ref_* 不一致（超出 tolerance）时**拒绝**：那不是缩放，必须走
+        crop_rect + mapping_to_canonical，否则等于伪造内参。
+        """
+        if self.ref_width <= 0 or self.ref_height <= 0:
+            raise GeometryUnavailable("intrinsics.ref_* missing or non-positive; K is invalid")
+        if width <= 0 or height <= 0:
+            raise GeometryUnavailable("image width/height missing; cannot scale intrinsics")
+
+        sx = width / self.ref_width
+        sy = height / self.ref_height
+        if abs(sx - sy) / max(sx, sy) > tolerance:
+            raise GeometryUnavailable(
+                f"aspect ratio changed ({self.ref_width}x{self.ref_height} -> {width}x{height}); "
+                "proportional scaling is invalid, crop_rect + mapping_to_canonical is required"
+            )
+        return Intrinsics(
+            fx=self.fx * sx,
+            fy=self.fy * sy,
+            cx=self.cx * sx,
+            cy=self.cy * sy,
+            ref_width=width,
+            ref_height=height,
+        )
+
+    def scale_factors(self, width: int, height: int) -> tuple[float, float]:
+        return width / self.ref_width, height / self.ref_height
+
+    @classmethod
+    def from_contract(cls, payload: dict | None) -> "Intrinsics | None":
+        if not payload:
+            return None
+        required = ("fx", "fy", "cx", "cy")
+        if any(payload.get(k) is None for k in required):
+            return None
+        try:
+            return cls(
+                fx=float(payload["fx"]),
+                fy=float(payload["fy"]),
+                cx=float(payload["cx"]),
+                cy=float(payload["cy"]),
+                ref_width=int(payload.get("ref_width") or 0),
+                ref_height=int(payload.get("ref_height") or 0),
+            )
+        except (TypeError, ValueError):
+            return None
+
+
+def point_in_polygon(u: float, v: float, polygon: Sequence[Sequence[float]]) -> bool:
+    """射线法判断点是否在多边形内；polygon 为 [[u,v], ...]。"""
+    if not polygon or len(polygon) < 3:
+        return True
+    inside = False
+    n = len(polygon)
+    j = n - 1
+    for i in range(n):
+        yi = float(polygon[i][1])
+        yj = float(polygon[j][1])
+        xi = float(polygon[i][0])
+        xj = float(polygon[j][0])
+        if (yi > v) != (yj > v):
+            x_cross = xi + (v - yi) * (xj - xi) / (yj - yi)
+            if u < x_cross:
+                inside = not inside
+        j = i
+    return inside
+
+
+@dataclass(frozen=True)
 class CanonicalMapping:
     """对应 11 号 ImageGeometry.mapping_to_canonical。
 
-    语义（与 A 侧对齐后确认）：
-      - kind=UNAVAILABLE：**没有** canonical 映射可用，等价于"不需要映射"，按恒等处理；
-        11 号把该字段标为可选，A 侧满幅帧都长这样，若当成错误会让所有真实帧不可用。
-      - kind=ARCORE_RUNTIME / CALIBRATED_NONLINEAR：映射存在但 C 侧拿不到数值形式，
-        **必须拒绝**，不能猜。
-      - kind=HOMOGRAPHY：必须给 9 个有限系数，否则拒绝。
+    语义（与 A 的 Q4 对齐后确认）：
+      - kind=UNAVAILABLE：没有 canonical 映射，等价于"不需要映射"，按恒等处理；
+      - kind=HOMOGRAPHY：必须给 9 个有限系数；
+      - kind=ARCORE_RUNTIME / CALIBRATED_NONLINEAR：A 给的是投影参数/畸变参数，
+        **不给 H**。C 侧目前只支持 H，按 A 的建议**拒绝整帧映射**，不拟合近似 H。
     """
 
     kind: str = "UNAVAILABLE"  # HOMOGRAPHY | ARCORE_RUNTIME | CALIBRATED_NONLINEAR | UNAVAILABLE
     H: Sequence[float] | None = None  # 3x3 row-major
     mapping_revision: int = 0
     valid: bool = False
+    projection: dict | None = None  # ARCORE_RUNTIME 时的针孔参数，仅留存与溯源
+    valid_polygon: Sequence[Sequence[float]] | None = None
 
     @property
     def is_identity(self) -> bool:
         return self.kind in (None, "", "UNAVAILABLE")
+
+    @property
+    def needs_projection(self) -> bool:
+        return self.kind == "ARCORE_RUNTIME"
 
     def require_numeric(self) -> None:
         """只有在确实需要套用数值映射时才调用。"""
@@ -162,8 +248,9 @@ class CanonicalMapping:
             )
         if self.kind in ("ARCORE_RUNTIME", "CALIBRATED_NONLINEAR"):
             raise GeometryUnavailable(
-                f"mapping kind {self.kind} has no numeric form for the C side; "
-                "refusing to guess coordinates"
+                f"mapping kind {self.kind} provides projection parameters, not H; "
+                "the C side currently supports HOMOGRAPHY only, so this frame's "
+                "geometry is rejected instead of approximated (per A-side Q4)"
             )
         if self.kind == "HOMOGRAPHY":
             if self.H is None or len(self.H) != 9:
@@ -192,18 +279,48 @@ class ImageGeometryLike:
     mirrored: bool = False
     crop_rect: tuple[float, float, float, float] | dict | None = None
     mapping: CanonicalMapping | None = None
+    # 以下字段只做溯源/校验，不参与坐标换算（A 的字段口径速查表）
+    display_rotation: int | None = None
+    sensor_orientation: int | None = None
+    mirror_source: str | None = None
+    stream_kind: str | None = None
+    canonical_width: int | None = None
+    canonical_height: int | None = None
+    canonical_source: str | None = None
+    valid_polygon: Sequence[Sequence[float]] | None = None
+    intrinsics: Intrinsics | None = None
 
     @classmethod
     def from_contract(cls, geometry: dict) -> "ImageGeometryLike":
-        """按 contracts/local_frame_bundle.sample.json 的 geometry 段构造。"""
+        """按 contracts/local_frame_bundle.sample.json 的 geometry 段构造。
+
+        对 A 明确声明了语义的字段做校验，声明与实现不一致时**报错而不是猜**：
+          - orientation_definition 必须是 CLOCKWISE_DEGREES_TO_UPRIGHT
+          - crop_rect.bounds 必须是 HALF_OPEN
+        """
+        orientation_definition = geometry.get("orientation_definition")
+        if orientation_definition not in (None, "CLOCKWISE_DEGREES_TO_UPRIGHT"):
+            raise GeometryUnavailable(
+                f"unsupported orientation_definition: {orientation_definition!r}; "
+                "expected CLOCKWISE_DEGREES_TO_UPRIGHT"
+            )
+
+        crop = geometry.get("crop_rect")
+        if isinstance(crop, dict) and crop.get("bounds") not in (None, "HALF_OPEN"):
+            raise GeometryUnavailable(
+                f"unsupported crop_rect.bounds: {crop.get('bounds')!r}; expected HALF_OPEN"
+            )
+
         mapping_payload = geometry.get("mapping_to_canonical") or {}
         mapping = CanonicalMapping(
             kind=mapping_payload.get("kind", "UNAVAILABLE"),
             H=mapping_payload.get("H"),
             mapping_revision=int(mapping_payload.get("mapping_revision", 0) or 0),
             valid=bool(mapping_payload.get("valid", False)),
+            projection=mapping_payload.get("projection"),
+            valid_polygon=mapping_payload.get("valid_polygon"),
         )
-        crop = geometry.get("crop_rect")
+
         return cls(
             image_id=geometry["image_id"],
             width=int(geometry["width"]),
@@ -213,6 +330,15 @@ class ImageGeometryLike:
             mirrored=bool(geometry.get("mirrored", False)),
             crop_rect=crop,
             mapping=mapping,
+            display_rotation=geometry.get("display_rotation"),
+            sensor_orientation=geometry.get("sensor_orientation"),
+            mirror_source=geometry.get("mirror_source"),
+            stream_kind=geometry.get("stream_kind"),
+            canonical_width=geometry.get("canonical_width"),
+            canonical_height=geometry.get("canonical_height"),
+            canonical_source=geometry.get("canonical_source"),
+            valid_polygon=geometry.get("valid_polygon") or mapping.valid_polygon,
+            intrinsics=Intrinsics.from_contract(geometry.get("intrinsics")),
         )
 
     def to_contract(self) -> dict:
@@ -295,6 +421,11 @@ def map_point(
         mapping.require_numeric()
         if mapping.kind == "HOMOGRAPHY" and mapping.H is not None:
             u2, v2 = _apply_h(u2, v2, mapping.H)
+
+    # A 的 Q3/Q4：valid_polygon 之外的像素不是有效观测，不允许外推
+    polygon = geometry.valid_polygon
+    if polygon and not point_in_polygon(u2, v2, polygon):
+        raise GeometryUnavailable("point outside valid_polygon")
     return u2, v2
 
 
