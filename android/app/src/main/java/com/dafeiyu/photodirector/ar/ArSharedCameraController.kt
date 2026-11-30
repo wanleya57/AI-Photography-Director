@@ -56,9 +56,7 @@ private const val TAG = "ArSharedCamera"
 class ArSharedCameraController(
     private val activity: Activity,
     private val glView: GLSurfaceView,
-    private val listener: Listener,
-    private val rotationOverride: Int = -1,
-    private val swapDims: Boolean = false
+    private val listener: Listener
 ) {
 
     interface Listener {
@@ -78,7 +76,6 @@ class ArSharedCameraController(
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             backgroundRenderer.createOnGlThread()
-            backgroundRenderer.debugGradient = false
             session?.setCameraTextureName(backgroundRenderer.textureId)
         }
 
@@ -91,10 +88,8 @@ class ArSharedCameraController(
                     "${System.currentTimeMillis()} SURFACE ${width}x$height\n"
                 )
             }
-            // 尺寸变化后重新探测正确的 display rotation
-            rotIdx = 0
-            rotLocked = false
-            session?.setDisplayGeometry(displayRotationDegrees(), width, height)
+            // ARCore 的 setDisplayGeometry 要 Surface.ROTATION_* 常量（0..3），不是角度
+            session?.setDisplayGeometry(displayRotationConstant(), width, height)
         }
 
         override fun onDrawFrame(gl: GL10?) {
@@ -125,10 +120,6 @@ class ArSharedCameraController(
 
     // 部分国产 ROM（本机即如此）的 defaultDisplay.rotation 与 ARCore 需要的 display rotation 不一致，
     // 会导致 transformCoordinates2d 返回 NaN。这里自动尝试候选值，选第一个能得到有限 UV 的。
-    private val rotCandidates = intArrayOf(0, 90, 270, 180)
-    private var rotIdx = 0
-    private var rotLocked = false
-
     private var frameCount = 0
     private var lastFrameTsNs = 0L
     private var framesAtLastStatus = 0
@@ -138,6 +129,9 @@ class ArSharedCameraController(
     private var imagesAcquired = 0
     private var maxInflight = 0
     private var lastTrackingName = ""
+    private var lastRotConst = -1
+    private var rotationChanged = false
+    private var lastUvOk = true
 
     // 最近一帧 ARCore 时间，用于 still 与 AR frame 的近似关联
     private var lastArCamTsNs = 0L
@@ -287,7 +281,7 @@ class ArSharedCameraController(
                 s.setCameraTextureName(backgroundRenderer.textureId)
             }
             if (viewWidth > 0 && viewHeight > 0) {
-                s.setDisplayGeometry(displayRotationDegrees(), viewWidth, viewHeight)
+                s.setDisplayGeometry(displayRotationConstant(), viewWidth, viewHeight)
             }
 
             listener.onStatus(
@@ -383,9 +377,7 @@ class ArSharedCameraController(
         val s = session ?: return
         if (!cameraConfigured) return
         if (viewWidth > 0 && viewHeight > 0) {
-            val w = if (swapDims) viewHeight else viewWidth
-            val h = if (swapDims) viewWidth else viewHeight
-            s.setDisplayGeometry(displayRotationDegrees(), w, h)
+            s.setDisplayGeometry(displayRotationConstant(), viewWidth, viewHeight)
         }
         if (!sessionResumed) {
             try {
@@ -406,6 +398,11 @@ class ArSharedCameraController(
         lastFrameTsNs = ts
         lastArTsNs = frame.timestamp
         lastArCamTsNs = frame.androidCameraTimestamp
+        val rcNow = displayRotationConstant()
+        if (rcNow != lastRotConst) {
+            lastRotConst = rcNow
+            rotationChanged = true
+        }
         val trackingName = frame.camera.trackingState.name
         if (trackingName != lastTrackingName) {
             lastTrackingName = trackingName
@@ -426,18 +423,28 @@ class ArSharedCameraController(
             Log.e(TAG, "background draw failed", t)
         }
 
-        // 自动探测 display rotation：当前候选得到 NaN 就换下一个；成功即锁定
-        if (rotationOverride < 0 && !rotLocked) {
-            if (backgroundRenderer.lastUvValid) {
-                rotLocked = true
-                Log.i(TAG, "display rotation locked: ${rotCandidates[rotIdx]}")
-            } else if (rotIdx < rotCandidates.lastIndex) {
-                rotIdx++
-                Log.i(TAG, "try display rotation: ${rotCandidates[rotIdx]}")
-            } else {
-                rotLocked = true
-                Log.w(TAG, "no valid display rotation; keep fixed UV fallback")
+        val uvOk = backgroundRenderer.lastUvValid
+        if (rotationChanged) {
+            rotationChanged = false
+            runCatching {
+                java.io.File(activity.filesDir, "ar_events.log").appendText(
+                    "${System.currentTimeMillis()} ROTATION const=${displayRotationConstant()} " +
+                        "deg=${displayRotationConstant() * 90} surface=${viewWidth}x$viewHeight " +
+                        "uvOk=$uvOk uv=${backgroundRenderer.lastUv.take(120)}\n"
+                )
             }
+        }
+        if (uvOk != lastUvOk) {
+            lastUvOk = uvOk
+            runCatching {
+                java.io.File(activity.filesDir, "ar_events.log").appendText(
+                    "${System.currentTimeMillis()} UV_OK=$uvOk const=${displayRotationConstant()} " +
+                        "surface=${viewWidth}x$viewHeight uv=${backgroundRenderer.lastUv.take(120)}\n"
+                )
+            }
+        }
+        if (!uvOk) {
+            listener.onStatus("GEOMETRY_UNAVAILABLE：ARCore UV 变换无效，暂停 AR overlay/hit-test")
         }
 
         val now = System.currentTimeMillis()
@@ -464,7 +471,8 @@ class ArSharedCameraController(
                 java.io.File(activity.filesDir, "ar_diag.txt").writeText(
                     "tracking=$tracking\nframes=$frameCount\nfps=$fps\n" +
                         "texture=${backgroundRenderer.textureId}\n" +
-                        "rot=${displayRotationDegrees()} vw=$viewWidth vh=$viewHeight\n" +
+                        "rotConst=${displayRotationConstant()} rotDeg=${displayRotationDegrees()} " +
+                        "vw=$viewWidth vh=$viewHeight\n" +
                         "dispChanged=${frame.hasDisplayGeometryChanged()}\n" +
                         "img=${iiDim[0]}x${iiDim[1]} fx=${iif[0]} fy=${iif[1]} " +
                         "cx=${iip[0]} cy=${iip[1]}\n" +
@@ -632,9 +640,12 @@ class ArSharedCameraController(
         }
     }
 
-    private fun displayRotationDegrees(): Int {
-        if (rotationOverride >= 0) return rotationOverride
-        return rotCandidates[rotIdx]
+    private fun displayRotationDegrees(): Int = displayRotationConstant() * 90
+
+    @Suppress("DEPRECATION")
+    private fun displayRotationConstant(): Int {
+        val wm = activity.getSystemService(Activity.WINDOW_SERVICE) as WindowManager
+        return wm.defaultDisplay.rotation // Surface.ROTATION_0/90/180/270 = 0..3
     }
 
     private fun fail(code: String, message: String) {
