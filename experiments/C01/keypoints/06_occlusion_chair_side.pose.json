@@ -1,0 +1,273 @@
+{
+  "topology": "MEDIAPIPE_33",
+  "image_id": "06_occlusion_chair_side",
+  "coord_frame": "P_CANONICAL_NORM",
+  "points": [
+    {
+      "index": 0,
+      "visibility": 0.9999,
+      "presence": 1.0,
+      "valid": true,
+      "u": 0.480998,
+      "v": 0.245433
+    },
+    {
+      "index": 1,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.490878,
+      "v": 0.22527
+    },
+    {
+      "index": 2,
+      "visibility": 0.9997,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.498993,
+      "v": 0.225469
+    },
+    {
+      "index": 3,
+      "visibility": 0.9997,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.508423,
+      "v": 0.225767
+    },
+    {
+      "index": 4,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.46223,
+      "v": 0.225512
+    },
+    {
+      "index": 5,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.450098,
+      "v": 0.226421
+    },
+    {
+      "index": 6,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.438956,
+      "v": 0.227878
+    },
+    {
+      "index": 7,
+      "visibility": 0.9995,
+      "presence": 0.9998,
+      "valid": true,
+      "u": 0.518255,
+      "v": 0.233879
+    },
+    {
+      "index": 8,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.41956,
+      "v": 0.238653
+    },
+    {
+      "index": 9,
+      "visibility": 0.9998,
+      "presence": 0.9999,
+      "valid": true,
+      "u": 0.495831,
+      "v": 0.265973
+    },
+    {
+      "index": 10,
+      "visibility": 0.9999,
+      "presence": 1.0,
+      "valid": true,
+      "u": 0.458699,
+      "v": 0.267283
+    },
+    {
+      "index": 11,
+      "visibility": 0.9995,
+      "presence": 0.9995,
+      "valid": true,
+      "u": 0.591622,
+      "v": 0.337398
+    },
+    {
+      "index": 12,
+      "visibility": 0.9998,
+      "presence": 0.9994,
+      "valid": true,
+      "u": 0.355699,
+      "v": 0.347387
+    },
+    {
+      "index": 13,
+      "visibility": 0.9531,
+      "presence": 0.9963,
+      "valid": true,
+      "u": 0.610146,
+      "v": 0.448903
+    },
+    {
+      "index": 14,
+      "visibility": 0.9898,
+      "presence": 0.9969,
+      "valid": true,
+      "u": 0.360837,
+      "v": 0.465261
+    },
+    {
+      "index": 15,
+      "visibility": 0.8821,
+      "presence": 0.9976,
+      "valid": true,
+      "u": 0.410692,
+      "v": 0.41789
+    },
+    {
+      "index": 16,
+      "visibility": 0.9385,
+      "presence": 0.9992,
+      "valid": true,
+      "u": 0.55292,
+      "v": 0.431509
+    },
+    {
+      "index": 17,
+      "visibility": 0.7921,
+      "presence": 0.9947,
+      "valid": true,
+      "u": 0.368141,
+      "v": 0.414482
+    },
+    {
+      "index": 18,
+      "visibility": 0.8522,
+      "presence": 0.9986,
+      "valid": true,
+      "u": 0.59726,
+      "v": 0.422306
+    },
+    {
+      "index": 19,
+      "visibility": 0.7798,
+      "presence": 0.996,
+      "valid": true,
+      "u": 0.369008,
+      "v": 0.395407
+    },
+    {
+      "index": 20,
+      "visibility": 0.8338,
+      "presence": 0.9989,
+      "valid": true,
+      "u": 0.59854,
+      "v": 0.407062
+    },
+    {
+      "index": 21,
+      "visibility": 0.7747,
+      "presence": 0.9969,
+      "valid": true,
+      "u": 0.38072,
+      "v": 0.395225
+    },
+    {
+      "index": 22,
+      "visibility": 0.8175,
+      "presence": 0.9991,
+      "valid": true,
+      "u": 0.586112,
+      "v": 0.409031
+    },
+    {
+      "index": 23,
+      "visibility": 0.997,
+      "presence": 0.9998,
+      "valid": true,
+      "u": 0.573244,
+      "v": 0.600326
+    },
+    {
+      "index": 24,
+      "visibility": 0.9966,
+      "presence": 0.9997,
+      "valid": true,
+      "u": 0.41445,
+      "v": 0.597402
+    },
+    {
+      "index": 25,
+      "visibility": 0.1598,
+      "presence": 0.9853,
+      "valid": false,
+      "u": 0.598374,
+      "v": 0.768224
+    },
+    {
+      "index": 26,
+      "visibility": 0.2759,
+      "presence": 0.9893,
+      "valid": false,
+      "u": 0.416887,
+      "v": 0.764138
+    },
+    {
+      "index": 27,
+      "visibility": 0.0752,
+      "presence": 0.8412,
+      "valid": false,
+      "u": 0.596324,
+      "v": 0.909962
+    },
+    {
+      "index": 28,
+      "visibility": 0.1404,
+      "presence": 0.9101,
+      "valid": false,
+      "u": 0.443285,
+      "v": 0.921309
+    },
+    {
+      "index": 29,
+      "visibility": 0.1459,
+      "presence": 0.7687,
+      "valid": false,
+      "u": 0.586979,
+      "v": 0.930049
+    },
+    {
+      "index": 30,
+      "visibility": 0.154,
+      "presence": 0.854,
+      "valid": false,
+      "u": 0.461787,
+      "v": 0.93922
+    },
+    {
+      "index": 31,
+      "visibility": 0.0716,
+      "presence": 0.5386,
+      "valid": false,
+      "u": 0.638294,
+      "v": 0.974044
+    },
+    {
+      "index": 32,
+      "visibility": 0.1275,
+      "presence": 0.6291,
+      "valid": false,
+      "u": null,
+      "v": null
+    }
+  ],
+  "required_visible": [],
+  "view_condition": null
+}
