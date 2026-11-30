@@ -62,7 +62,8 @@ class ArSharedCameraController(
     private val listener: Listener,
     private val rotationOverride: Int = -1,
     private val swapDims: Boolean = false,
-    poc02OptIn: Boolean = false
+    poc02OptIn: Boolean = false,
+    poc02ExclusiveOptIn: Boolean = false
 ) {
 
     interface Listener {
@@ -78,6 +79,8 @@ class ArSharedCameraController(
     private val writer = StillWriter(activity)
     private val poc02Enabled = poc02OptIn &&
         (activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private val poc02Exclusive = poc02Enabled && poc02ExclusiveOptIn
+    private val poc02CameraMode = if (poc02Exclusive) "ARCORE_EXCLUSIVE" else "SHARED_CAMERA"
     private val poc02 = Poc02Sampler(java.io.File(activity.filesDir, "poc02.jsonl"))
     private val poc02Lock = Any()
     private val poc02Handler = Handler(activity.mainLooper)
@@ -89,6 +92,9 @@ class ArSharedCameraController(
     private var poc02ArHighWater = 0L
     private var poc02CameraHighWater = 0L
     private var poc02ObservedNs = 0L
+    private var poc02NewFrames = 0L
+    private var poc02RepeatedFrames = 0L
+    private var poc02InvalidOrderFrames = 0L
     private var poc02SurfaceRevision = 0L
 
     fun requestPoc02Sample(x: Float, y: Float, width: Int, height: Int, eventUptimeMs: Long): String? {
@@ -96,7 +102,7 @@ class ArSharedCameraController(
         val receivedNs = SystemClock.elapsedRealtimeNanos()
         synchronized(poc02Lock) {
             val tap = Poc02Sampler.Tap(x, y, width, height, poc02Epoch, poc02CameraId, poc02Displayed,
-                receivedNs, eventUptimeMs)
+                receivedNs, eventUptimeMs, cameraMode = poc02CameraMode)
             val rejection = when {
                 !poc02Active || stopping -> "SESSION_UNAVAILABLE"
                 poc02Pending != null -> "BUSY"
@@ -337,7 +343,8 @@ class ArSharedCameraController(
 
     private fun createArSession() {
         try {
-            val s = Session(activity, EnumSet.of(Session.Feature.SHARED_CAMERA))
+            val s = if (poc02Exclusive) Session(activity)
+                else Session(activity, EnumSet.of(Session.Feature.SHARED_CAMERA))
             session = s
             s.configure(
                 Config(s).apply {
@@ -360,6 +367,18 @@ class ArSharedCameraController(
                 poc02ArHighWater = 0L
                 poc02CameraHighWater = 0L
                 poc02ObservedNs = 0L
+                poc02NewFrames = 0L
+                poc02RepeatedFrames = 0L
+                poc02InvalidOrderFrames = 0L
+            }
+
+            if (poc02Exclusive) {
+                if (backgroundRenderer.textureId != -1) {
+                    s.setCameraTextureName(backgroundRenderer.textureId)
+                }
+                cameraConfigured = true
+                listener.onStatus("PoC-02 ARCore exclusive: camera=$cameraId depth=DISABLED")
+                return
             }
 
             val ch = cameraManager.getCameraCharacteristics(cameraId)
@@ -563,7 +582,7 @@ class ArSharedCameraController(
             val tracking = frame.camera.trackingState
             listener.onStatus(
                 "AR ${tracking} | ${"%.1f".format(fps)} fps | frames=$frameCount | " +
-                    "jpeg=${jpegSize.width}x${jpegSize.height}"
+                    if (poc02Exclusive) "PoC-02 exclusive" else "jpeg=${jpegSize.width}x${jpegSize.height}"
             )
             runCatching {
                 val cam = frame.camera
@@ -575,6 +594,14 @@ class ArSharedCameraController(
                 val tif = ti.focalLength
                 val iip = ii.principalPoint
                 val tip = ti.principalPoint
+                val poc02Diagnostics = if (poc02Enabled) synchronized(poc02Lock) {
+                    "trackingFailureReason=${cam.trackingFailureReason}\n" +
+                        "poc02CameraMode=$poc02CameraMode\n" +
+                        "poc02NewFrames=$poc02NewFrames repeated=$poc02RepeatedFrames " +
+                        "invalidOrder=$poc02InvalidOrderFrames\n" +
+                        "poc02ArHighWater=$poc02ArHighWater cameraHighWater=$poc02CameraHighWater\n" +
+                        "poc02LastNewFrameAgeMs=${if (poc02ObservedNs > 0L) (SystemClock.elapsedRealtimeNanos() - poc02ObservedNs) / 1_000_000L else -1L}\n"
+                } else ""
                 java.io.File(activity.filesDir, "ar_diag.txt").writeText(
                     "tracking=$tracking\nframes=$frameCount\nfps=$fps\n" +
                         "texture=${backgroundRenderer.textureId}\n" +
@@ -586,7 +613,7 @@ class ArSharedCameraController(
                         "cx=${tip[0]} cy=${tip[1]}\n" +
                         "arTs=${frame.timestamp} camTs=${frame.androidCameraTimestamp}\n" +
                         "images=$imagesAcquired maxInflight=$maxInflight\n" +
-                        "uv=${backgroundRenderer.lastUv}\n"
+                        "uv=${backgroundRenderer.lastUv}\n" + poc02Diagnostics
                 )
             }
         }
@@ -604,7 +631,14 @@ class ArSharedCameraController(
             val repeated = arNs > 0L && cameraNs > 0L &&
                 arNs == poc02ArHighWater && cameraNs == poc02CameraHighWater &&
                 poc02Displayed?.orderValid == true
-            if (strictlyNew) poc02ObservedNs = now
+            when {
+                strictlyNew -> {
+                    poc02ObservedNs = now
+                    poc02NewFrames++
+                }
+                repeated -> poc02RepeatedFrames++
+                else -> poc02InvalidOrderFrames++
+            }
             poc02ArHighWater = maxOf(arNs, poc02ArHighWater)
             poc02CameraHighWater = maxOf(cameraNs, poc02CameraHighWater)
             val camera = frame.camera
@@ -636,6 +670,7 @@ class ArSharedCameraController(
     // ---------------------------------------------------------------- capture
 
     fun captureStill() {
+        if (poc02Exclusive) return
         cameraHandler.post {
             val s = captureSession
             val d = cameraDevice

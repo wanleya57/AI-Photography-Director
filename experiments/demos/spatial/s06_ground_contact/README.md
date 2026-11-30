@@ -45,6 +45,14 @@ Pop-Location
 
 仅在 `devices -l` 显示目标设备为 `device` 时继续。多设备时为每个 adb 命令加 `-s <serial>`。允许相机权限，等待跟踪稳定，逐次点击实际地面标记（或负例目标），等采样完成提示再开始下一次。先核对屏幕预览与实际地面标记对应关系，若出现裁剪、旋转或映射异常，记录失败场景并停止用其估计距离。
 
+若 SharedCamera 探针无法获得持续更新的相机帧，可显式开启 Debug-only 独占 ARCore 对照实验（禁用 JPEG 拍摄及 handoff）：
+
+```powershell
+& $adb shell am start -n com.dafeiyu.photodirector/.ar.ArProbeActivity --ez poc02 true --ez poc02Exclusive true
+```
+
+通过 `adb shell run-as com.dafeiyu.photodirector cat files/ar_diag.txt` 查看 `trackingFailureReason`、`poc02CameraMode`、有效新帧数、重复帧数、无效时序帧数及最近有效新帧年龄。日志扩展字段 `x_camera_session_mode` 标记 `SHARED_CAMERA` 或 `ARCORE_EXCLUSIVE`（旧记录无此字段）。两种模式应按独立会话归档和分别评估，独占模式的几何结果不能作为 SharedCamera 兼容性验收证据。
+
 ### 独立真值及数据归档
 
 1. 使用固定支架、卷尺或独立测距设备测量相机光心到标记的斜距，记录手机外壳测量点的光心偏移、测量精度及方法。也可用独立测得的高度和水平偏移计算斜距。`hit_distance_m` 来自 ARCore，仅用于内部交叉检查，禁止作为真值。

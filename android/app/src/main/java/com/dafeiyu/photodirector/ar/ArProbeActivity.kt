@@ -45,7 +45,8 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         val swap = intent?.getBooleanExtra("swap", false) ?: false
         val poc02OptIn = (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
             intent?.getBooleanExtra("poc02", false) == true
-        controller = ArSharedCameraController(this, glView, this, rot, swap, poc02OptIn)
+        val poc02Exclusive = poc02OptIn && intent?.getBooleanExtra("poc02Exclusive", false) == true
+        controller = ArSharedCameraController(this, glView, this, rot, swap, poc02OptIn, poc02Exclusive)
         glView.setRenderer(controller.renderer)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
 
@@ -69,13 +70,17 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
             android.util.Log.i("ArProbe", "handoff button clicked")
             startHandoff()
         }
+        if (poc02Exclusive) {
+            findViewById<Button>(R.id.btn_ar_capture).isEnabled = false
+            findViewById<Button>(R.id.btn_ar_handoff).isEnabled = false
+        }
         findViewById<Button>(R.id.btn_ar_back).setOnClickListener {
             android.util.Log.i("ArProbe", "back button clicked")
             finish()
         }
 
         // 调试/自动化：--ez autoHandoff true，进入 6 秒后自动执行一次 handoff
-        if (intent?.getBooleanExtra("autoHandoff", false) == true) {
+        if (!poc02Exclusive && intent?.getBooleanExtra("autoHandoff", false) == true) {
             android.os.Handler(mainLooper).postDelayed({ startHandoff() }, 6000L)
         }
 

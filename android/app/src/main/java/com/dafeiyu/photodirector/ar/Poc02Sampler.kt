@@ -27,7 +27,8 @@ internal class Poc02Sampler(private val file: File) {
     data class Tap(val x: Float, val y: Float, val width: Int, val height: Int,
                    val epoch: String, val cameraId: String, val displayed: Snapshot?,
                    val queuedNs: Long, val eventUptimeMs: Long,
-                   val id: String = UUID.randomUUID().toString())
+                   val id: String = UUID.randomUUID().toString(),
+                   val cameraMode: String = "SHARED_CAMERA")
 
     private fun vector(values: FloatArray): JSONArray = JSONArray().apply {
         values.forEach { put(if (it.isFinite()) it.toDouble() else JSONObject.NULL) }
@@ -77,6 +78,7 @@ internal class Poc02Sampler(private val file: File) {
             put("sample_id", tap.id)
             put("ar_session_epoch_id", tap.epoch)
             put("camera_id", tap.cameraId)
+            put("x_camera_session_mode", tap.cameraMode)
             put("depth_enabled", false)
             put("view_pixel", vector(floatArrayOf(tap.x, tap.y)))
             put("view_size", JSONArray(listOf(tap.width, tap.height)))
