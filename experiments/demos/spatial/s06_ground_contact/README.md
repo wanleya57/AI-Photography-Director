@@ -93,6 +93,10 @@ if (-not (Test-Path "$run/truth.csv")) {
 
 审计按 Session 统计 Plane 切换与距离范围、Anchor 身份、事件、结构有效样本及同帧 SE(3) 重算残差。旧日志缺少扩展仍可读取。残差反映坐标变换的一致性，实际定位精度须使用独立真值验证。已知位移实验须先在同一 Session 中确认目标平面和 Anchor 可用，再记录基准与移动后样本。
 
+新增 `reference_plane_policy` 为并行诊断策略，以首个诊断 Anchor 的源平面为参考，沿 `subsumed_by` 解析当前根平面，并仅使用本帧 ELIGIBLE 命中。策略状态为 REFERENCE_MATCH、AMBIGUOUS_REFERENCE_HIT、REFERENCE_NOT_IN_HIT、REFERENCE_UNAVAILABLE、REFERENCE_CONTINUITY_LOST、UNRESOLVED_CANDIDATE 或 NO_REFERENCE。只有 REFERENCE_MATCH 表示单一参考平面命中；其他状态保留拒绝原因，不静默替换参考。reference_hit_index 是诊断证据，即使非 MATCH 状态也可能存在，不代表接受。原采样仍按旧协议选首个合格命中，便于对照。离线审计可重放旧版诊断日志，并核对新版设备策略结果；同时报告独立水平根平面的世界 Y 高度跨度（全清单和当前合格候选）。这只是多平面冲突证据，不证明哪个平面是真实地面。
+
+新增 ANCHOR_WORLD_POSE_JUMP 与 JOINT_POSE_JUMP 事件，后者在世界相机、Anchor 世界位姿和 Anchor-relative 位姿均有相邻有效帧时记录三者的阈值判定。共同变化可能来自地图修正，单一跳变也可能是实际运动，故事件不直接判定定位失败，不启用米制门禁。
+
 实现参考（两个项目的源码均为 Apache-2.0）：
 
 - [Google ARCore HelloArRenderer.kt](https://github.com/google-ar/arcore-android-sdk/blob/204ddfd1715eb0cb775bf7528c9aee9d93cd4d4a/samples/hello_ar_kotlin/app/src/main/java/com/google/ar/core/examples/kotlin/helloar/HelloArRenderer.kt) 使用 tracking、平面多边形判断、HitResult 创建附着 Anchor、限制 Anchor 数量并 detach；`PlaneRenderer.java` 跳过未跟踪和已合并平面。探针保留一个参考 Anchor 并记录所有平面的合并关系供审计。

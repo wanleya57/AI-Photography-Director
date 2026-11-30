@@ -139,7 +139,8 @@ internal class Poc02Sampler(private val file: File) {
         row.put("status", status)
         if (session != null && frame != null) {
             try {
-                row.put("x_spatial_diagnostic", spatial.snapshot(session, frame, row.has("selected_hit_index")))
+                row.put("x_spatial_diagnostic", spatial.snapshot(session, frame, row.has("selected_hit_index"),
+                    row.optJSONArray("hit_candidates")))
             } catch (e: Exception) {
                 row.put("x_spatial_diagnostic_error", e.javaClass.simpleName)
             }

@@ -15,6 +15,45 @@ def _transform(pose):
     return make_transform(quaternion_to_rotation(pose['quaternion_xyzw']), pose['translation_m'])
 
 
+def _plane_root(pid, planes):
+    visited = set()
+    while pid is not None and pid not in visited and pid in planes:
+        visited.add(pid)
+        parent = planes[pid].get('subsumed_by')
+        if parent is None:
+            return pid
+        pid = parent
+    return None
+
+
+def reference_plane_policy(row, diagnostic, planes):
+    """Replay the fixed reference-plane policy using only same-frame evidence."""
+    reference = diagnostic.get('anchor_source_plane_id')
+    root = _plane_root(reference, planes)
+    state = planes.get(root, {})
+    hits = [(hit['index'], _plane_root(hit.get('x_plane_id'), planes))
+            for hit in row['hit_candidates'] if hit['reason'] == 'ELIGIBLE']
+    roots = sorted({pid for _, pid in hits if pid is not None})
+    match = next((index for index, pid in hits if pid is not None and pid == root), None)
+    if reference is None:
+        status = 'NO_REFERENCE'
+    elif not diagnostic.get('anchor_reference_continuity_confirmed', False):
+        status = 'REFERENCE_CONTINUITY_LOST'
+    elif state.get('tracking') != 'TRACKING' or state.get('type') != 'HORIZONTAL_UPWARD_FACING':
+        status = 'REFERENCE_UNAVAILABLE'
+    elif any(pid is None or planes[pid].get('tracking') != 'TRACKING' or
+             planes[pid].get('type') != 'HORIZONTAL_UPWARD_FACING' for _, pid in hits):
+        status = 'UNRESOLVED_CANDIDATE'
+    elif match is None:
+        status = 'REFERENCE_NOT_IN_HIT'
+    elif len(roots) > 1:
+        status = 'AMBIGUOUS_REFERENCE_HIT'
+    else:
+        status = 'REFERENCE_MATCH'
+    return {'status': status, 'reference_root_id': root,
+            'eligible_root_ids': roots, 'reference_hit_index': match}
+
+
 def audit(rows):
     sessions = defaultdict(list)
     for row in rows:
@@ -25,6 +64,7 @@ def audit(rows):
         selected = Counter()
         heights = defaultdict(list)
         anchors = set()
+        anchor_sources = set()
         errors = []
         translation_errors = []
         rotation_errors = []
@@ -32,6 +72,10 @@ def audit(rows):
         valid = 0
         anchor_available = 0
         reference_continuous = 0
+        policy_counts = Counter()
+        policy_verified = 0
+        eligible_height_spreads = []
+        inventory_height_spreads = []
         for row in samples:
             d = row.get('x_spatial_diagnostic')
             if d is None:
@@ -68,12 +112,48 @@ def audit(rows):
                     raise ValueError('Incomplete anchor identity')
                 if anchors and anchor_key not in anchors:
                     raise ValueError('Anchor identity changed within session')
+                source = d.get('anchor_source_plane_id')
+                if 'anchor_source_plane_id' in d:
+                    if (source is None) != (anchor_key[1] is None):
+                        raise ValueError('Incomplete anchor source identity')
+                    if source is not None and (not isinstance(source, str) or not source):
+                        raise ValueError('Invalid anchor source identity')
+                    if anchor_sources and source not in anchor_sources:
+                        raise ValueError('Anchor source plane changed within session')
                 continuous = d.get('anchor_reference_continuity_confirmed', False)
                 if continuous and (d.get('anchor_tracking_interrupted') or d['camera_anchor'] is None):
                     raise ValueError('Invalid anchor reference continuity')
                 if not continuous and d.get('anchor_reference_delta') is not None:
                     raise ValueError('Reference delta without confirmed continuity')
                 residual = None
+                policy = None
+                eligible_spread = None
+                inventory_spread = None
+                if 'reference_plane_policy' in d and not (
+                        d['selection_observed'] and 'anchor_source_plane_id' in d):
+                    raise ValueError('Reference plane policy without selection evidence')
+                if d['selection_observed'] and 'anchor_source_plane_id' in d:
+                    policy = reference_plane_policy(row, d, planes)
+                    if ('reference_plane_policy' in d and
+                            json.dumps(d['reference_plane_policy'], sort_keys=True) !=
+                            json.dumps(policy, sort_keys=True)):
+                        raise ValueError('Reference plane policy mismatch')
+                    # Signed world Y of independent upward planes, deduplicated by root.
+                    root_heights = {
+                        pid: float(plane['center_world']['translation_m'][1])
+                        for pid, plane in planes.items()
+                        if _plane_root(pid, planes) == pid and
+                        plane.get('tracking') == 'TRACKING' and
+                        plane.get('type') == 'HORIZONTAL_UPWARD_FACING' and 'center_world' in plane
+                    }
+                    if not np.isfinite(list(root_heights.values())).all():
+                        raise ValueError('Invalid plane world height')
+                    if len(root_heights) > 1:
+                        inventory_spread = max(root_heights.values()) - min(root_heights.values())
+                    eligible_heights = [root_heights[pid] for pid in policy['eligible_root_ids']
+                                        if pid in root_heights]
+                    if len(eligible_heights) > 1:
+                        eligible_spread = max(eligible_heights) - min(eligible_heights)
                 if d['camera_anchor'] is not None:
                     if (anchor_key[1] is None or d['anchor_tracking'] != 'TRACKING' or
                             d['camera_tracking'] != 'TRACKING'):
@@ -100,11 +180,20 @@ def audit(rows):
                 events.update(counts)
                 if anchor_key[1] is not None:
                     anchors.add(anchor_key)
+                    if source is not None:
+                        anchor_sources.add(source)
                 if residual is not None:
                     anchor_available += 1
                     translation_errors.append(residual[0])
                     rotation_errors.append(residual[1])
                 reference_continuous += int(continuous)
+                if policy is not None:
+                    policy_counts[policy['status']] += 1
+                    policy_verified += int('reference_plane_policy' in d)
+                    if eligible_spread is not None:
+                        eligible_height_spreads.append(eligible_spread)
+                    if inventory_spread is not None:
+                        inventory_height_spreads.append(inventory_spread)
             except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
                 errors.append({'sample_id': row['sample_id'], 'reason': str(exc)})
         result[epoch] = {
@@ -112,6 +201,10 @@ def audit(rows):
             'valid_diagnostic_samples': valid,
             'anchor_relative_samples': anchor_available,
             'anchor_reference_continuous_samples': reference_continuous,
+            'reference_plane_policy_counts': dict(policy_counts),
+            'device_policy_verified_samples': policy_verified,
+            'max_eligible_plane_height_spread_m': max(eligible_height_spreads, default=None),
+            'max_inventory_plane_height_spread_m': max(inventory_height_spreads, default=None),
             'anchor_ids': sorted(anchors), 'selected_plane_counts': dict(selected),
             'plane_distance_m': {pid: {'count': len(v), 'min': min(v), 'max': max(v)}
                                  for pid, v in heights.items()},

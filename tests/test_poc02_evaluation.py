@@ -118,6 +118,67 @@ def test_spatial_diagnostic_extension_and_relative_pose_audit(tmp_path):
     assert len(report['errors']) == 1
 
 
+def test_reference_plane_policy_replay():
+    from experiments.demos.spatial.s06_ground_contact.audit_spatial_diagnostics import reference_plane_policy
+
+    root = {'subsumed_by': None, 'tracking': 'TRACKING', 'type': 'HORIZONTAL_UPWARD_FACING'}
+    planes = {'old': dict(root, subsumed_by='mid'), 'mid': dict(root, subsumed_by='floor'),
+              'floor': root, 'other': root}
+    diagnostic = {'anchor_source_plane_id': 'old', 'anchor_reference_continuity_confirmed': True}
+    row = {'hit_candidates': [{'index': 0, 'reason': 'ELIGIBLE', 'x_plane_id': 'other'},
+                              {'index': 1, 'reason': 'ELIGIBLE', 'x_plane_id': 'floor'}]}
+    assert reference_plane_policy(row, diagnostic, planes) == {
+        'status': 'AMBIGUOUS_REFERENCE_HIT', 'reference_root_id': 'floor',
+        'eligible_root_ids': ['floor', 'other'], 'reference_hit_index': 1}
+    row['hit_candidates'][1]['reason'] = 'OUTSIDE_POLYGON'
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'REFERENCE_NOT_IN_HIT'
+    row['hit_candidates'][1]['reason'] = 'ELIGIBLE'
+    row['hit_candidates'][0]['reason'] = 'OUTSIDE_POLYGON'
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'REFERENCE_MATCH'
+    row['hit_candidates'][0]['reason'] = 'ELIGIBLE'
+    planes['other'] = dict(root, tracking='PAUSED')
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'UNRESOLVED_CANDIDATE'
+    planes['other'] = dict(root, type='VERTICAL')
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'UNRESOLVED_CANDIDATE'
+    diagnostic['anchor_reference_continuity_confirmed'] = False
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'REFERENCE_CONTINUITY_LOST'
+    diagnostic['anchor_reference_continuity_confirmed'] = True
+    planes['mid'] = dict(root, subsumed_by='old')
+    assert reference_plane_policy(row, diagnostic, planes)['status'] == 'REFERENCE_UNAVAILABLE'
+
+
+def test_reference_plane_audit_rejects_inconsistent_source_and_policy():
+    from experiments.demos.spatial.s06_ground_contact.audit_spatial_diagnostics import audit
+
+    first = candidate('first')
+    first['hit_candidates'][1]['x_plane_id'] = 'floor'
+    pose = {'translation_m': [0, 0, 0], 'quaternion_xyzw': [0, 0, 0, 1]}
+    first['x_spatial_diagnostic'] = {
+        'version': 1, 'ar_frame_ns': first['ar_frame_ns'], 'selection_observed': True,
+        'selected_plane_id': 'floor', 'planes': [
+            {'id': 'floor', 'subsumed_by': None, 'tracking': 'TRACKING',
+             'type': 'HORIZONTAL_UPWARD_FACING', 'center_world': pose}],
+        'anchor_id': 'anchor-1', 'map_epoch_id': 'map-1', 'anchor_source_plane_id': 'floor',
+        'anchor_tracking': 'TRACKING', 'camera_tracking': 'TRACKING',
+        'anchor_world': pose, 'camera_anchor': pose, 'anchor_reference_continuity_confirmed': True,
+        'event_counts_since_previous_snapshot': {},
+        'reference_plane_policy': {'status': 'REFERENCE_MATCH', 'reference_root_id': 'floor',
+                                   'eligible_root_ids': ['floor'], 'reference_hit_index': 1},
+    }
+    changed = copy.deepcopy(first)
+    changed['sample_id'] = 'changed'
+    changed['x_spatial_diagnostic']['anchor_source_plane_id'] = 'other'
+    malformed = copy.deepcopy(first)
+    malformed['sample_id'] = 'malformed'
+    malformed['x_spatial_diagnostic']['reference_plane_policy']['reference_hit_index'] = True
+    report = audit([first, changed, malformed])['session-a']
+    assert report['valid_diagnostic_samples'] == 1
+    assert report['device_policy_verified_samples'] == 1
+    assert report['reference_plane_policy_counts'] == {'REFERENCE_MATCH': 1}
+    assert [error['reason'] for error in report['errors']] == [
+        'Anchor source plane changed within session', 'Reference plane policy mismatch']
+
+
 def rejected(status, key="r", epoch="session-a"):
     row = {field: value for field, value in candidate(key, epoch).items()
            if field in ev.BASE_FIELDS}

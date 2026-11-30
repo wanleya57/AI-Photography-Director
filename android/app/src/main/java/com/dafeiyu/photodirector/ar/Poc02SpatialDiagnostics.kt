@@ -25,6 +25,7 @@ internal class Poc02SpatialDiagnostics {
     private var mapEpoch: String? = null
     private var previousWorld: Pose? = null
     private var previousRelative: Pose? = null
+    private var previousAnchorWorld: Pose? = null
     private var firstRelative: Pose? = null
     private var previousNs = 0L
     private var previousSelected: String? = null
@@ -48,6 +49,7 @@ internal class Poc02SpatialDiagnostics {
             planeIds.clear()
             previousWorld = null
             previousRelative = null
+            previousAnchorWorld = null
             firstRelative = null
             previousNs = 0L
             previousSelected = null
@@ -72,6 +74,7 @@ internal class Poc02SpatialDiagnostics {
         previousNs = 0L
         previousWorld = null
         previousRelative = null
+        previousAnchorWorld = null
     }
 
     fun observe(frame: Frame, sessionEpoch: String) {
@@ -99,34 +102,45 @@ internal class Poc02SpatialDiagnostics {
         if (camera.trackingState != TrackingState.TRACKING) {
             previousWorld = null
             previousRelative = null
+            previousAnchorWorld = null
             previousNs = 0L
             return
         }
         val world = camera.pose
-        val relative = anchor?.takeIf { it.trackingState == TrackingState.TRACKING }
-            ?.pose?.inverse()?.compose(world)
+        val anchorWorld = anchor?.takeIf { it.trackingState == TrackingState.TRACKING }?.pose
+        val relative = anchorWorld?.inverse()?.compose(world)
         if (previousNs > 0L) {
             val dt = ns - previousNs
             if (dt !in 1..MAX_ADJACENT_NS) {
                 event("FRAME_GAP", ns, JSONObject().put("delta_ns", dt.toString()))
                 if (anchor != null) referenceContinuityConfirmed = false
             } else {
-                checkJump("WORLD_POSE_JUMP", ns, dt, previousWorld, world)
-                checkJump("ANCHOR_RELATIVE_POSE_JUMP", ns, dt, previousRelative, relative)
+                val worldJump = checkJump("WORLD_POSE_JUMP", ns, dt, previousWorld, world)
+                val relativeJump = checkJump("ANCHOR_RELATIVE_POSE_JUMP", ns, dt, previousRelative, relative)
+                val anchorJump = checkJump("ANCHOR_WORLD_POSE_JUMP", ns, dt, previousAnchorWorld, anchorWorld)
+                if (worldJump != null && relativeJump != null && anchorJump != null &&
+                    (worldJump || relativeJump || anchorJump)) {
+                    event("JOINT_POSE_JUMP", ns, JSONObject().put("world_jump", worldJump)
+                        .put("relative_jump", relativeJump).put("anchor_world_jump", anchorJump)
+                        .put("delta_ns", dt.toString()))
+                }
             }
         }
         previousWorld = world
         previousRelative = relative
+        previousAnchorWorld = anchorWorld
         previousNs = ns
     }
 
-    private fun checkJump(kind: String, ns: Long, dt: Long, before: Pose?, after: Pose?) {
-        if (before == null || after == null) return
+    private fun checkJump(kind: String, ns: Long, dt: Long, before: Pose?, after: Pose?): Boolean? {
+        if (before == null || after == null) return null
         val delta = poseDelta(before, after)
         if (delta.getDouble("translation_m") > JUMP_TRANSLATION_M ||
             delta.getDouble("rotation_deg") > JUMP_ROTATION_DEG) {
             event(kind, ns, delta.put("delta_ns", dt.toString()))
+            return true
         }
+        return false
     }
 
     fun select(plane: Plane?, hit: HitResult?, frame: Frame) {
@@ -152,7 +166,7 @@ internal class Poc02SpatialDiagnostics {
         }
     }
 
-    fun snapshot(session: Session, frame: Frame, selectionObserved: Boolean): JSONObject {
+    fun snapshot(session: Session, frame: Frame, selectionObserved: Boolean, hits: JSONArray?): JSONObject {
         val camera = frame.camera
         val world = if (camera.trackingState == TrackingState.TRACKING) camera.pose else null
         val a = anchor
@@ -160,10 +174,15 @@ internal class Poc02SpatialDiagnostics {
         val relative = if (anchorWorld != null && world != null) anchorWorld.inverse().compose(world) else null
         if (firstRelative == null && relative != null) firstRelative = relative
         val planes = JSONArray()
+        val planeStates = linkedMapOf<String, Poc02PlaneContinuity.PlaneState>()
         for (plane in session.getAllTrackables(Plane::class.java)) {
             val tracking = plane.trackingState
-            val item = JSONObject().put("id", planeId(plane)).put("tracking", tracking.name)
-                .put("type", plane.type.name).put("subsumed_by", plane.subsumedBy?.let(::planeId) ?: JSONObject.NULL)
+            val id = planeId(plane)
+            val parent = plane.subsumedBy?.let(::planeId)
+            planeStates[id] = Poc02PlaneContinuity.PlaneState(parent, tracking == TrackingState.TRACKING,
+                plane.type == Plane.Type.HORIZONTAL_UPWARD_FACING)
+            val item = JSONObject().put("id", id).put("tracking", tracking.name)
+                .put("type", plane.type.name).put("subsumed_by", parent ?: JSONObject.NULL)
             if (tracking == TrackingState.TRACKING) {
                 val pose = plane.centerPose
                 val normal = pose.rotateVector(floatArrayOf(0f, 1f, 0f))
@@ -201,6 +220,18 @@ internal class Poc02SpatialDiagnostics {
             .put("event_counts_since_previous_snapshot", JSONObject(counts.toMap())).put("events", events)
             .put("jump_translation_m", JUMP_TRANSLATION_M).put("jump_rotation_deg", JUMP_ROTATION_DEG)
             .put("max_adjacent_ns", MAX_ADJACENT_NS.toString()).put("metric_calibrated", false)
+        if (selectionObserved && hits != null) {
+            val eligible = (0 until hits.length()).map { hits.getJSONObject(it) }
+                .filter { it.getString("reason") == "ELIGIBLE" }
+                .map { Poc02PlaneContinuity.Hit(it.getInt("index"), it.getString("x_plane_id")) }
+            val decision = Poc02PlaneContinuity.decide(anchorPlaneId, planeStates, eligible,
+                referenceContinuityConfirmed && relative != null)
+            result.put("reference_plane_policy", JSONObject()
+                .put("status", decision.status)
+                .put("reference_root_id", decision.referenceRoot ?: JSONObject.NULL)
+                .put("eligible_root_ids", JSONArray(decision.eligibleRoots))
+                .put("reference_hit_index", decision.referenceHitIndex ?: JSONObject.NULL))
+        }
         return result
     }
 
