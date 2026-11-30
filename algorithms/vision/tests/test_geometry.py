@@ -98,8 +98,22 @@ def test_homography_scale():
     assert map_point(0.4, 0.8, g) == pytest.approx((0.2, 0.4))
 
 
-def test_unavailable_mapping_blocks_remap():
+def test_unavailable_mapping_is_identity_not_error():
+    """A 侧满幅帧的 mapping 恒为 UNAVAILABLE；它表示"不需要映射"，不是错误。"""
     g = geometry(mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
+    assert map_point(0.25, 0.75, g) == pytest.approx((0.25, 0.75))
+
+
+def test_nonnumeric_mapping_kind_is_rejected():
+    """ARCORE_RUNTIME / CALIBRATED_NONLINEAR 有映射但 C 侧无数值形式，必须拒绝。"""
+    for kind in ("ARCORE_RUNTIME", "CALIBRATED_NONLINEAR"):
+        g = geometry(mapping=CanonicalMapping(kind=kind, valid=True))
+        with pytest.raises(GeometryUnavailable):
+            map_point(0.5, 0.5, g)
+
+
+def test_declared_kind_but_invalid_is_rejected():
+    g = geometry(mapping=CanonicalMapping(kind="HOMOGRAPHY", H=[1, 0, 0, 0, 1, 0, 0, 0, 1], valid=False))
     with pytest.raises(GeometryUnavailable):
         map_point(0.5, 0.5, g)
 

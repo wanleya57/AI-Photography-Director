@@ -79,7 +79,7 @@ def _antitranspose(u: float, v: float) -> tuple[float, float]:
     return 1.0 - v, 1.0 - u
 
 
-# 单步完成"镜像 + 旋转"，避免两段式实现里的顺序错误
+# EXIF orientation -> 单步完成"镜像 + 旋转"的函数
 ORIENTATION_TRANSFORM = {
     1: _rotate_identity,
     2: _mirror_h,
@@ -91,6 +91,41 @@ ORIENTATION_TRANSFORM = {
     8: _rotate_270cw,
 }
 
+# A 侧（android/ 与 contracts/local_frame_bundle.sample.json）使用的**度数**编码：
+# orientation = 把图像转正所需的顺时针角度，取值 0/90/180/270。
+# 与 EXIF 的对应关系：6 <-> 90、8 <-> 270、3 <-> 180、1 <-> 0。
+# 两套取值域不相交（1..8 vs 0/90/180/270），因此可无歧义共存。
+ORIENTATION_DEGREES_CW = {
+    0: _rotate_identity,
+    90: _rotate_90cw,
+    180: _rotate_180,
+    270: _rotate_270cw,
+}
+
+# 兼容性别名：A 侧字段名不同，语义相同
+ORIENTATION_ALIASES = {"EXIF": "EXIF", "DEGREES_CW": "DEGREES_CW", "DEGREE": "DEGREES_CW"}
+
+
+def resolve_orientation(value: int, kind: str = "AUTO") -> tuple[str, object, bool]:
+    """把 orientation 解析成 (编码种类, 变换函数, 是否镜像)。
+
+    kind="AUTO" 时按取值域判断；调用方若明确知道来源，应显式传 "EXIF" 或 "DEGREES_CW"，
+    避免"1 到底是 EXIF 1 还是 1 度"这类歧义。
+    """
+    normalized = str(kind or "AUTO").strip().upper()
+    normalized = ORIENTATION_ALIASES.get(normalized, normalized)
+    if normalized not in ("AUTO", "EXIF", "DEGREES_CW"):
+        raise GeometryUnavailable(f"unknown orientation kind: {kind!r}")
+
+    if normalized in ("AUTO", "EXIF") and value in ORIENTATION_TRANSFORM:
+        return "EXIF", ORIENTATION_TRANSFORM[value], value in MIRRORED_ORIENTATIONS
+    if normalized in ("AUTO", "DEGREES_CW") and value in ORIENTATION_DEGREES_CW:
+        return "DEGREES_CW", ORIENTATION_DEGREES_CW[value], False
+    raise GeometryUnavailable(
+        f"unknown orientation: {value!r} (kind={normalized}); "
+        f"expected EXIF 1..8 or clockwise degrees 0/90/180/270"
+    )
+
 
 class GeometryUnavailable(ValueError):
     """坐标映射不可用（缺失 H、无效标定等）。禁止用兜底坐标继续。"""
@@ -98,17 +133,37 @@ class GeometryUnavailable(ValueError):
 
 @dataclass(frozen=True)
 class CanonicalMapping:
-    """对应 11 号 ImageGeometry.mapping_to_canonical。"""
+    """对应 11 号 ImageGeometry.mapping_to_canonical。
+
+    语义（与 A 侧对齐后确认）：
+      - kind=UNAVAILABLE：**没有** canonical 映射可用，等价于"不需要映射"，按恒等处理；
+        11 号把该字段标为可选，A 侧满幅帧都长这样，若当成错误会让所有真实帧不可用。
+      - kind=ARCORE_RUNTIME / CALIBRATED_NONLINEAR：映射存在但 C 侧拿不到数值形式，
+        **必须拒绝**，不能猜。
+      - kind=HOMOGRAPHY：必须给 9 个有限系数，否则拒绝。
+    """
 
     kind: str = "UNAVAILABLE"  # HOMOGRAPHY | ARCORE_RUNTIME | CALIBRATED_NONLINEAR | UNAVAILABLE
     H: Sequence[float] | None = None  # 3x3 row-major
     mapping_revision: int = 0
     valid: bool = False
 
-    def require_usable(self) -> None:
-        if not self.valid or self.kind == "UNAVAILABLE":
+    @property
+    def is_identity(self) -> bool:
+        return self.kind in (None, "", "UNAVAILABLE")
+
+    def require_numeric(self) -> None:
+        """只有在确实需要套用数值映射时才调用。"""
+        if self.is_identity:
+            return
+        if not self.valid:
             raise GeometryUnavailable(
-                f"mapping_to_canonical unavailable (kind={self.kind}, valid={self.valid})"
+                f"mapping_to_canonical marked {self.kind} but valid=false"
+            )
+        if self.kind in ("ARCORE_RUNTIME", "CALIBRATED_NONLINEAR"):
+            raise GeometryUnavailable(
+                f"mapping kind {self.kind} has no numeric form for the C side; "
+                "refusing to guess coordinates"
             )
         if self.kind == "HOMOGRAPHY":
             if self.H is None or len(self.H) != 9:
@@ -119,20 +174,91 @@ class CanonicalMapping:
 
 @dataclass(frozen=True)
 class ImageGeometryLike:
-    """对应 11 号 ImageGeometry 的 C 侧最小子集。"""
+    """11 号 ImageGeometry 的 C 侧最小子集。
+
+    orientation 兼容两套编码（见 resolve_orientation）：
+      - EXIF 1..8（Pillow/JPEG 元数据常用）
+      - 顺时针度数 0/90/180/270（A 侧 contracts/local_frame_bundle.sample.json 使用）
+    crop_rect 兼容两种写法：
+      - (x, y, w, h) 元组（像素）
+      - {"left","top","right","bottom"}（像素边界，A 侧写法）
+    """
 
     image_id: str
     width: int
     height: int
     orientation: int = 1
+    orientation_kind: str = "AUTO"
     mirrored: bool = False
-    crop_rect: tuple[float, float, float, float] | None = None  # x, y, w, h（像素，源图坐标）
+    crop_rect: tuple[float, float, float, float] | dict | None = None
     mapping: CanonicalMapping | None = None
+
+    @classmethod
+    def from_contract(cls, geometry: dict) -> "ImageGeometryLike":
+        """按 contracts/local_frame_bundle.sample.json 的 geometry 段构造。"""
+        mapping_payload = geometry.get("mapping_to_canonical") or {}
+        mapping = CanonicalMapping(
+            kind=mapping_payload.get("kind", "UNAVAILABLE"),
+            H=mapping_payload.get("H"),
+            mapping_revision=int(mapping_payload.get("mapping_revision", 0) or 0),
+            valid=bool(mapping_payload.get("valid", False)),
+        )
+        crop = geometry.get("crop_rect")
+        return cls(
+            image_id=geometry["image_id"],
+            width=int(geometry["width"]),
+            height=int(geometry["height"]),
+            orientation=int(geometry.get("orientation", 0) or 0),
+            orientation_kind="DEGREES_CW",
+            mirrored=bool(geometry.get("mirrored", False)),
+            crop_rect=crop,
+            mapping=mapping,
+        )
+
+    def to_contract(self) -> dict:
+        """反向输出，便于在日志里回写同一结构。"""
+        crop = self.crop_rect
+        if crop is None:
+            crop_payload = None
+        elif isinstance(crop, dict):
+            crop_payload = dict(crop)
+        else:
+            x, y, w, h = crop
+            crop_payload = {"left": x, "top": y, "right": x + w, "bottom": y + h}
+        kind = "EXIF" if resolve_orientation(self.orientation, self.orientation_kind)[0] == "EXIF" else "DEGREES_CW"
+        mapping = self.mapping or CanonicalMapping()
+        payload = {
+            "image_id": self.image_id,
+            "width": self.width,
+            "height": self.height,
+            "orientation": self.orientation,
+            "orientation_kind": kind,
+            "mirrored": self.mirrored,
+            "crop_rect": crop_payload,
+            "mapping_to_canonical": {
+                "kind": mapping.kind,
+                "mapping_revision": mapping.mapping_revision,
+                "valid": mapping.valid,
+            },
+        }
+        if mapping.H is not None:
+            payload["mapping_to_canonical"]["H"] = list(mapping.H)
+        return payload
 
 
 def _apply_crop(u: float, v: float, crop_rect, width: int, height: int) -> tuple[float, float]:
     if crop_rect is None:
         return u, v
+    if isinstance(crop_rect, dict):
+        left = float(crop_rect.get("left", 0))
+        top = float(crop_rect.get("top", 0))
+        right = float(crop_rect.get("right", width))
+        bottom = float(crop_rect.get("bottom", height))
+        cw, ch = right - left, bottom - top
+        if cw <= 0 or ch <= 0:
+            raise GeometryUnavailable("crop_rect has non-positive size")
+        return (u - left / width) * (width / cw), (v - top / height) * (height / ch)
+
     cx, cy, cw, ch = crop_rect
     if cw <= 0 or ch <= 0:
         raise GeometryUnavailable("crop_rect has non-positive size")
@@ -156,25 +282,29 @@ def map_point(
     orientation_transform=None,
 ) -> tuple[float, float]:
     """源图归一化坐标 -> P_CANONICAL_NORM。越界由调用方判定，这里只做换算。"""
-    orientation = geometry.orientation
-    if orientation not in VALID_ORIENTATIONS:
-        raise GeometryUnavailable(f"unknown EXIF orientation: {orientation}")
     if not (math.isfinite(u) and math.isfinite(v)):
         raise GeometryUnavailable("non-finite source coordinate")
 
+    kind, transform, _mirrored = resolve_orientation(geometry.orientation, geometry.orientation_kind)
+
     u1, v1 = _apply_crop(u, v, geometry.crop_rect, geometry.width, geometry.height)
-    transform = orientation_transform or ORIENTATION_TRANSFORM[orientation]
+    transform = orientation_transform or transform
     u2, v2 = transform(u1, v1)
-    if geometry.mapping is not None:
+    if geometry.mapping is not None and not geometry.mapping.is_identity:
         mapping = geometry.mapping
-        mapping.require_usable()
+        mapping.require_numeric()
         if mapping.kind == "HOMOGRAPHY" and mapping.H is not None:
             u2, v2 = _apply_h(u2, v2, mapping.H)
     return u2, v2
 
 
 def is_mirrored(geometry: ImageGeometryLike) -> bool:
-    return bool(geometry.mirrored) or geometry.orientation in MIRRORED_ORIENTATIONS
+    if bool(geometry.mirrored):
+        return True
+    _kind, _transform, mirrored_by_orientation = resolve_orientation(
+        geometry.orientation, geometry.orientation_kind
+    )
+    return mirrored_by_orientation
 
 
 def remap_pose(
