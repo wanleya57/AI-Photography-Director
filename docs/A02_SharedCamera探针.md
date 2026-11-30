@@ -1,8 +1,8 @@
 # A02：ARCore SharedCamera 探针
 
-> 状态：**A02 完成（真机 PASS）**。ARCore 1.57 下 SharedCamera + 3840×2880 JPEG：50 张烟测、物理旋转、遮挡 tracking 恢复、10 分钟长跑、UV/时间关联全部通过。
+> 状态：**A02 核心能力真机 PASS；F03 旋转修正已复测（部分）**。SharedCamera + 3840×2880 JPEG 的 50 张烟测、遮挡恢复、10 分钟长跑已通过；2026-11-30 修正 `setDisplayGeometry` 的常量为 0..3 后，横屏/反向横屏 UV 均有限、预览方向正确；物理竖屏/反向竖屏可视复测仍待补。见 `out/a03/rotation_fix/rotation_fix_report.md`。
 > 依据：`01` 第 2/3 节、`13` PoC-01、`11` CapabilityProfile/FrameTiming
-> APK：`out/app-debug-a02-complete.apk`，sha256 `35d0d9ca…824096cb`，versionName `0.2.3-a02`
+> APK：`out/app-debug-a03.apk`（`0.3.0-a03`，A03 之后另有一次旋转修正，未重新打包）
 > 真机证据：`out/a02_runtime/`、`out/a02_ar_smoke50/`、`out/a02_rotation_assoc/`、`out/a02_physical/`、`out/a02_longrun/`
 
 ---
@@ -62,37 +62,26 @@ Session(context, {SHARED_CAMERA})
 
 **结论：A02 的核心问题「SharedCamera + 高分辨率 JPEG 能否共存」在这台机器上答案是能**：50 张连续、8.2 分钟、无 session 失败、无丢图。预览 UV 已修复；剩余是旋转与 AR frame 时间关联。
 
-### 2.1 预览 UV NaN 的根因与修复（已解决）
+### 2.1 预览 UV NaN 的根因与修复（2026-11-30 更正）
 
 现象：`transformCoordinates2d` / `transformDisplayUvCoords` 在本机返回全 NaN，纹理采样被 clamp 到边缘，预览黑/暗。
 
-定位：
+**根因（已更正）**：`Session.setDisplayGeometry(rotation, w, h)` 的 `rotation` 参数要求 `Surface.ROTATION_*` **常量 0/1/2/3**，不是 0/90/180/270 角度。此前把 90°/270° 直接传进去，属于 API 误用，导致变换矩阵退化；传 0 恰好是合法常量才碰巧得到有限 UV。**这不是 ROM 的 display rotation 异常**，此前 §2.1 的 ROM 结论作废。
 
-| 观察 | 含义 |
-|---|---|
-| `imageIntrinsics = 640×480, fx≈441`，`textureIntrinsics = 1920×1080, fx≈1323` | 内参有效，不是缺数据 |
-| `setDisplayGeometry(90, 2800, 1280)` → NaN | 不是宽高问题 |
-| `setDisplayGeometry(0, 2800, 1280)` → **UV 有限**，且 `hasDisplayGeometryChanged=true` | **本机 ARCore 需要的 rotation 是 0** |
-| `WindowManager.defaultDisplay.rotation = 90` | 该 ROM 的 display rotation 与 ARCore 期望不一致 |
+修复（`ArSharedCameraController`）：
 
-结论：这台 realme 的窗口是横屏（2800×1280），但 ARCore 的 shared-camera 组合要求 display rotation 传 **0**；传 90/270 时变换矩阵退化，输出 NaN。
+- `displayRotationConstant()` 返回 `wm.defaultDisplay.rotation`（0..3），直接传给 `setDisplayGeometry`；
+- JPEG EXIF 的 `orientation` 另用 `physicalDisplayRotationDegrees() = constant*90` 计算，两者分开命名；
+- 删除“按 [0,90,270,180] 猜 rotation / 固定 UV 兜底”的逻辑；`transformCoordinates2d` 结果必须全部 `isFinite()`，否则只报 `GEOMETRY_UNAVAILABLE`、不绘制 overlay。
 
-修复（`ArSharedCameraController`）：启动/尺寸变化后按 `[0, 90, 270, 180]` 依次尝试 `setDisplayGeometry`，用 `BackgroundRenderer.lastUvValid` 判断是否得到有限 UV；第一个有效的锁定，全部无效才回退固定 UV。这样不依赖具体 ROM 的 `defaultDisplay.rotation`。
-
-验证：`ar_diag.txt` 显示 `rot=0 … uv=tf`，截图与同场景 still 方向一致；随后 5 张连拍 5/5 成功。
+状态（2026-11-30 复测）：正常横屏 `const=1`、反向横屏 `const=3`、竖屏事件 `const=0` 均得到有限 UV；横屏截图正立、反向横屏截图上下颠倒（符合窗口方向），修复后 SharedCamera 成片 3840×2880、`orientation=0`。物理竖屏与反向竖屏的可视截图仍 **NOT_RUN**，见 `out/a03/rotation_fix/rotation_fix_report.md`。此前 `rot=0 … uv=tf` 的证据按新口径作废。
 
 ### 2.2 旋转恢复与 AR frame ↔ still 时间关联（2026-11-28 补）
 
-**旋转**：用 debug 参数强制 Activity 朝向（`--es orient portrait|landscape`），验证 `onSurfaceChanged` 后的重建：
+**旋转**：早期“强制朝向 + 自动锁定 rotation=0”的测试基于错误的角度传参，**结论作废**。2026-11-30 已改为传 `Surface.ROTATION_*` 常量，横/竖/反向横屏的几何复测当前 **NOT_RUN**（设备断开）。
 
-| 场景 | view | 锁定 rotation | UV |
-|---|---|---|---|
-| landscape | 2800×1280 | 0 | tf |
-| portrait | 1280×2800 | 0 | tf |
-| 往返切换 | 每次重建 | 重新探测 | tf |
-
-- JPEG EXIF orientation 单独用**真实** `defaultDisplay.rotation` 计算（横屏 0、竖屏 90），不能用 ARCore 探测出的 rotation；
-- 物理旋转在 §2.3 补做（横↔竖两次，PASS）。
+- JPEG EXIF `orientation` 用真实 `defaultDisplay.rotation` 的度数单独计算，与 ARCore 的 rotation 常量分开命名，不能混用；
+- 物理旋转（§2.3）只证明生命周期能恢复，不证明几何/标定通过。
 
 **时间关联**：GL 线程保留最近 90 帧 `(androidCameraTimestamp, frame.timestamp)`；still 完成后按 `SENSOR_TIMESTAMP` 找最近的 AR frame，写入：
 
@@ -102,7 +91,7 @@ Session(context, {SHARED_CAMERA})
 
 ### 2.3 物理旋转、遮挡恢复与 10 分钟长跑（2026-11-29 补）
 
-**物理旋转**：用户手动横↔竖两次，`ar_events.log` 记录 `SURFACE 1280x2800 ↔ 2800x1280`，每次 `TRACKING PAUSED → TRACKING`（约 3–5s），恢复后 `rot=0/uv=tf`，拍照正常。见 `out/a02_physical/`。
+**物理旋转**：用户手动横↔竖两次，`ar_events.log` 记录 `SURFACE 1280x2800 ↔ 2800x1280`，每次 `TRACKING PAUSED → TRACKING`（约 3–5s），拍照正常。该测试只证明生命周期恢复；当时的 `rot=0/uv=tf` 基于错误的角度传参，不能作为几何通过证据。见 `out/a02_physical/`。
 
 **遮挡 tracking**：手掌遮住后摄 10 秒，`PAUSED` 持续约 11.4s 后自动 `TRACKING`，无 crash、无 session 关闭，恢复后拍照成功。
 
@@ -132,17 +121,17 @@ Session(context, {SHARED_CAMERA})
 - [x] 前后台恢复（Home → 重进 AR）
 - [x] 50 张 AR 连续烟测：489s、50/50、无失败（`out/a02_ar_smoke50/烟测报告.md`）
 - [x] `sensor_timestamp` 与 AR frame 时间关联落盘（nearest frame，±33.3ms，8/8 有效）
-- [x] 窗口方向变化后的旋转恢复（landscape↔portrait 自动重探测）
+- [x] 窗口方向变化后的旋转恢复（生命周期层面）
 - [x] 物理旋转手机（横↔竖两次，PAUSED→TRACKING，见 §2.3）
 - [x] 遮挡导致 tracking 丢失并恢复（约 11.4s，见 §2.3）
-- [x] 修复预览 UV NaN（自动探测 display rotation，本机锁定 0）
+- [x] 预览 UV 修正：横屏/反向横屏/竖屏事件均有限 UV；物理竖屏与反向竖屏可视截图待补（§2.1）
 - [x] 10 分钟长跑：温升 27.5→32.3°C、PSS 稳定、`maxInflight=1`、无错误（见 §2.3）
 
 ## 5. 已知的框架风险（部分已被真机推翻）
 
 1. ~~`session.capture()` 与 ARCore 的兼容性~~：**已确认可用**。
 2. ~~高分辨率 JPEG + SharedCamera~~：**已确认可用**（3840×2880，50 张）。
-3. ~~预览 UV NaN~~：**已修复**（display rotation 自动探测；根因是该 ROM 的 `defaultDisplay.rotation` 与 ARCore 期望不一致）。
+3. **预览 UV**：此前把角度当 `Surface.ROTATION_*` 常量传给 `setDisplayGeometry`，是 API 误用；2026-11-30 已修正并移除固定 UV 兜底，真机复测待做（§2.1）。
 4. **app surface 持续出图新发现**：`setAppSurfaces(JPEG)` 会让 ARCore 以约 30fps 持续送帧（10 分钟约 1.9 万张），即使不拍照。
    已用 `acquireLatestImage` + `image.timestamp` 匹配缓解；Beta 需评估编码/发热成本，或改为拍照时重建会话 / handoff。
 5. **线程模型**：`resume()`/`update()` 在 GL 线程，`pause()`/`close()` 在 UI/相机线程；10 分钟未见异常。

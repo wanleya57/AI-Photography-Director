@@ -30,6 +30,8 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         when (intent?.getStringExtra("orient")) {
             "portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            "reverseLandscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            "reversePortrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
         }
         setContentView(R.layout.activity_ar_probe)
 
@@ -38,10 +40,7 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
 
         glView.setEGLContextClientVersion(2)
         glView.setPreserveEGLContextOnPause(true)
-        // 调试参数：adb shell am start ... --ei rot 0 --ez swap true
-        val rot = intent?.getIntExtra("rot", -1) ?: -1
-        val swap = intent?.getBooleanExtra("swap", false) ?: false
-        controller = ArSharedCameraController(this, glView, this, rot, swap)
+        controller = ArSharedCameraController(this, glView, this)
         glView.setRenderer(controller.renderer)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
 
