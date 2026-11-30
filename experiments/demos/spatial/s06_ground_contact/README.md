@@ -97,6 +97,10 @@ if (-not (Test-Path "$run/truth.csv")) {
 
 新增 ANCHOR_WORLD_POSE_JUMP 与 JOINT_POSE_JUMP 事件，后者在世界相机、Anchor 世界位姿和 Anchor-relative 位姿均有相邻有效帧时记录三者的阈值判定。共同变化可能来自地图修正，单一跳变也可能是实际运动，故事件不直接判定定位失败，不启用米制门禁。
 
+`equation_anchor` 记录 Anchor 坐标中的有向平面方程 `n·x + d = 0`（单位法向 `normal_xyz`、偏置 `offset_m = -n·p`）以及相机中心有符号距离 `camera_signed_distance_m`。离线审计独立由世界位姿重建方程并核对设备字段；历史日志也可重建。`anchor_root_plane_stability` 仅聚合同一 Session 中参考连续性确认时的独立水平根平面，按根 ID 分别报告偏置范围、相对首次法向的最大夹角及相机有符号距离范围。合并后的新根单独统计，重复帧不重复计数。偏置受法向变化影响，相机距离也受真实相机运动影响，均不可直接解释为物理漂移精度。设备方程比对的 1e-4 数值容差用于序列化与重算一致性检查。
+
+JOINT_POSE_JUMP 进一步记录相机和 Anchor 世界位姿增量、固定上一帧 Anchor-relative 相机位姿时的预测相机增量及实际相机与预测相机的位姿残差。预测公式为 `T_world_from_anchor(t) · T_anchor_from_camera(t-1)`，适用于平移及旋转的共同坐标变化。离线 `sampled_pose_change` 对连续性确认且时间递增的相邻有效采样记录独立重算同样的量，报告配对数、最大采样时间间隔及各增量的最大值；它使用点击采样间隔，无法替代相邻 ARCore 帧事件。残差小只表示共同变换假设与观测一致，无法单独证明地图修正或真实相机静止。
+
 实现参考（两个项目的源码均为 Apache-2.0）：
 
 - [Google ARCore HelloArRenderer.kt](https://github.com/google-ar/arcore-android-sdk/blob/204ddfd1715eb0cb775bf7528c9aee9d93cd4d4a/samples/hello_ar_kotlin/app/src/main/java/com/google/ar/core/examples/kotlin/helloar/HelloArRenderer.kt) 使用 tracking、平面多边形判断、HitResult 创建附着 Anchor、限制 Anchor 数量并 detach；`PlaneRenderer.java` 跳过未跟踪和已合并平面。探针保留一个参考 Anchor 并记录所有平面的合并关系供审计。

@@ -15,6 +15,80 @@ def _transform(pose):
     return make_transform(quaternion_to_rotation(pose['quaternion_xyzw']), pose['translation_m'])
 
 
+def _rotation_angle(rotation):
+    skew = np.array([rotation[2, 1] - rotation[1, 2], rotation[0, 2] - rotation[2, 0],
+                     rotation[1, 0] - rotation[0, 1]])
+    return float(np.arctan2(np.linalg.norm(skew) / 2, (np.trace(rotation) - 1) / 2))
+
+
+def _pose_delta(before, after):
+    delta = relative_transform(before, after)
+    return {'translation_m': float(np.linalg.norm(delta[:3, 3])),
+            'rotation_deg': float(np.degrees(_rotation_angle(delta[:3, :3])))}
+
+
+def common_mode_pose_change(previous_camera, previous_anchor, camera, anchor):
+    """Compare two sampled poses under a fixed previous Anchor-relative camera pose."""
+    predicted = anchor @ relative_transform(previous_anchor, previous_camera)
+    return {'camera_world_delta': _pose_delta(previous_camera, camera),
+            'anchor_world_delta': _pose_delta(previous_anchor, anchor),
+            'anchor_predicted_camera_delta': _pose_delta(previous_camera, predicted),
+            'camera_prediction_residual': _pose_delta(predicted, camera)}
+
+
+def _anchor_plane_equations(planes, anchor, camera):
+    """Reconstruct oriented plane equations from world poses, independently of device-local poses."""
+    equations = {}
+    verified = 0
+    for pid, plane in planes.items():
+        recorded = 'equation_anchor' in plane
+        if anchor is None or plane.get('tracking') != 'TRACKING' or 'center_world' not in plane:
+            if recorded:
+                raise ValueError('Anchor plane equation without tracking geometry')
+            continue
+        local = relative_transform(anchor, _transform(plane['center_world']))
+        normal = local[:3, 1]
+        offset = -float(normal @ local[:3, 3])
+        signed = None if camera is None else float(normal @ camera[:3, 3]) + offset
+        equation = {'normal_xyz': normal.tolist(), 'offset_m': offset, 'camera_signed_distance_m': signed}
+        if 'center_anchor' in plane:
+            device_local = _transform(plane['center_anchor'])
+            if (np.linalg.norm(local[:3, 3] - device_local[:3, 3]) > 1e-4 or
+                    _rotation_angle(local[:3, :3].T @ device_local[:3, :3]) > 1e-4):
+                raise ValueError('Anchor plane center transform mismatch')
+        if recorded:
+            device = plane['equation_anchor']
+            if not isinstance(device, dict) or device.keys() != equation.keys():
+                raise ValueError('Malformed anchor plane equation')
+            for key, expected in equation.items():
+                value = device[key]
+                if expected is None:
+                    if value is not None:
+                        raise ValueError('Anchor plane equation mismatch')
+                    continue
+                values = value if key == 'normal_xyz' else [value]
+                target = expected if key == 'normal_xyz' else [expected]
+                if (not isinstance(values, list) or len(values) != len(target) or
+                        any(type(v) not in (int, float) for v in values) or
+                        not np.allclose(values, target, atol=1e-4, rtol=0)):
+                    raise ValueError('Anchor plane equation mismatch')
+            verified += 1
+        if plane.get('type') == 'HORIZONTAL_UPWARD_FACING' and _plane_root(pid, planes) == pid:
+            equations[pid] = equation
+    return equations, verified
+
+
+def _plane_stability(observations):
+    first = np.asarray(observations[0]['normal_xyz'])
+    offsets = [eq['offset_m'] for eq in observations]
+    signed = [eq['camera_signed_distance_m'] for eq in observations if eq['camera_signed_distance_m'] is not None]
+    angles = [np.degrees(np.arctan2(np.linalg.norm(np.cross(first, eq['normal_xyz'])),
+                                    first @ eq['normal_xyz'])) for eq in observations]
+    return {'observations': len(observations), 'offset_min_m': min(offsets), 'offset_max_m': max(offsets),
+            'offset_span_m': max(offsets) - min(offsets), 'max_normal_change_from_first_deg': float(max(angles)),
+            'camera_signed_distance_span_m': max(signed) - min(signed) if signed else None}
+
+
 def _plane_root(pid, planes):
     visited = set()
     while pid is not None and pid not in visited and pid in planes:
@@ -76,9 +150,15 @@ def audit(rows):
         policy_verified = 0
         eligible_height_spreads = []
         inventory_height_spreads = []
+        plane_observations = defaultdict(list)
+        plane_frames = set()
+        equations_verified = 0
+        pose_pairs = []
+        previous_pose_sample = None
         for row in samples:
             d = row.get('x_spatial_diagnostic')
             if d is None:
+                previous_pose_sample = None
                 if 'x_spatial_diagnostic_error' in row:
                     errors.append({'sample_id': row['sample_id'], 'reason': row['x_spatial_diagnostic_error']})
                 continue
@@ -126,6 +206,9 @@ def audit(rows):
                 if not continuous and d.get('anchor_reference_delta') is not None:
                     raise ValueError('Reference delta without confirmed continuity')
                 residual = None
+                camera = None
+                anchor = None
+                predicted = None
                 policy = None
                 eligible_spread = None
                 inventory_spread = None
@@ -161,16 +244,26 @@ def audit(rows):
                     f = row['processing_frame']
                     camera = _transform({'translation_m': f['camera_translation_world_m'],
                                          'quaternion_xyzw': f['camera_quaternion_world_xyzw']})
-                    predicted = relative_transform(_transform(d['anchor_world']), camera)
+                    anchor = _transform(d['anchor_world'])
+                    predicted = relative_transform(anchor, camera)
                     actual = _transform(d['camera_anchor'])
                     translation_error = float(np.linalg.norm(predicted[:3, 3] - actual[:3, 3]))
                     rotation = predicted[:3, :3].T @ actual[:3, :3]
-                    skew = np.array([rotation[2, 1] - rotation[1, 2], rotation[0, 2] - rotation[2, 0],
-                                     rotation[1, 0] - rotation[0, 1]])
-                    rotation_error = float(np.arctan2(np.linalg.norm(skew) / 2, (np.trace(rotation) - 1) / 2))
+                    rotation_error = _rotation_angle(rotation)
                     if not np.isfinite([translation_error, rotation_error]).all():
                         raise ValueError('Non-finite SE(3) residual')
                     residual = (translation_error, rotation_error)
+                elif d.get('anchor_tracking') == 'TRACKING' and d.get('anchor_world') is not None:
+                    anchor = _transform(d['anchor_world'])
+                equations, verified = _anchor_plane_equations(planes, anchor, predicted)
+                current_pose_sample = None
+                pair = None
+                if continuous and camera is not None:
+                    ns = int(d['ar_frame_ns'])
+                    current_pose_sample = (ns, camera, anchor)
+                    if previous_pose_sample is not None and ns > previous_pose_sample[0]:
+                        pair = common_mode_pose_change(*previous_pose_sample[1:], camera, anchor)
+                        pair['delta_ns'] = ns - previous_pose_sample[0]
                 # Only aggregate a record after all of its evidence has been validated.
                 valid += 1
                 if d['selection_observed']:
@@ -187,6 +280,14 @@ def audit(rows):
                     translation_errors.append(residual[0])
                     rotation_errors.append(residual[1])
                 reference_continuous += int(continuous)
+                equations_verified += verified
+                if current_pose_sample is not None and current_pose_sample[0] not in plane_frames:
+                    plane_frames.add(current_pose_sample[0])
+                    for pid, equation in equations.items():
+                        plane_observations[pid].append(equation)
+                if pair is not None:
+                    pose_pairs.append(pair)
+                previous_pose_sample = current_pose_sample
                 if policy is not None:
                     policy_counts[policy['status']] += 1
                     policy_verified += int('reference_plane_policy' in d)
@@ -195,6 +296,7 @@ def audit(rows):
                     if inventory_spread is not None:
                         inventory_height_spreads.append(inventory_spread)
             except (ValueError, TypeError, KeyError, IndexError, AttributeError) as exc:
+                previous_pose_sample = None
                 errors.append({'sample_id': row['sample_id'], 'reason': str(exc)})
         result[epoch] = {
             'total_samples': len(samples), 'diagnostic_samples': covered,
@@ -205,6 +307,16 @@ def audit(rows):
             'device_policy_verified_samples': policy_verified,
             'max_eligible_plane_height_spread_m': max(eligible_height_spreads, default=None),
             'max_inventory_plane_height_spread_m': max(inventory_height_spreads, default=None),
+            'device_anchor_plane_equations_verified': equations_verified,
+            'anchor_root_plane_stability': {pid: _plane_stability(observations)
+                                            for pid, observations in plane_observations.items()},
+            'sampled_pose_change': {'pairs': len(pose_pairs),
+                                    'max_delta_ns': max((p['delta_ns'] for p in pose_pairs), default=None),
+                                    'maxima': {key: {unit: max(p[key][unit] for p in pose_pairs)
+                                                     for unit in ('translation_m', 'rotation_deg')}
+                                               for key in ('camera_world_delta', 'anchor_world_delta',
+                                                           'anchor_predicted_camera_delta', 'camera_prediction_residual')}
+                                    if pose_pairs else {}},
             'anchor_ids': sorted(anchors), 'selected_plane_counts': dict(selected),
             'plane_distance_m': {pid: {'count': len(v), 'min': min(v), 'max': max(v)}
                                  for pid, v in heights.items()},

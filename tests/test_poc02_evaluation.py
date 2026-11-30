@@ -179,6 +179,76 @@ def test_reference_plane_audit_rejects_inconsistent_source_and_policy():
         'Anchor source plane changed within session', 'Reference plane policy mismatch']
 
 
+def test_anchor_plane_stability_and_common_mode_replay():
+    from experiments.demos.spatial.s06_ground_contact.audit_spatial_diagnostics import audit
+
+    identity = [0, 0, 0, 1]
+    rotated = [0, 0, math.sqrt(.5), math.sqrt(.5)]
+
+    def pose(t, q=identity):
+        return {'translation_m': t, 'quaternion_xyzw': q}
+
+    def sample(key, ns, anchor, camera, plane, relative_y, continuous=True):
+        row = candidate(key)
+        row['ar_frame_ns'] = str(ns)
+        row['processing_frame'].update(ar_frame_ns=str(ns),
+            camera_translation_world_m=camera['translation_m'],
+            camera_quaternion_world_xyzw=camera['quaternion_xyzw'])
+        row['hit_candidates'][1]['x_plane_id'] = 'floor'
+        floor = {'id': 'floor', 'subsumed_by': None, 'tracking': 'TRACKING',
+                 'type': 'HORIZONTAL_UPWARD_FACING', 'center_world': plane,
+                 'center_anchor': pose([0, -.3, 0]),
+                 'equation_anchor': {'normal_xyz': [0, 1, 0], 'offset_m': .3,
+                                     'camera_signed_distance_m': relative_y + .3}}
+        row['x_spatial_diagnostic'] = {
+            'version': 1, 'ar_frame_ns': str(ns), 'selection_observed': True,
+            'selected_plane_id': 'floor', 'planes': [floor, dict(floor, id='merged', subsumed_by='floor')],
+            'anchor_id': 'a', 'map_epoch_id': 'm', 'anchor_source_plane_id': 'floor',
+            'anchor_tracking': 'TRACKING', 'camera_tracking': 'TRACKING',
+            'anchor_world': anchor, 'camera_anchor': pose([1, relative_y, 0]),
+            'anchor_reference_continuity_confirmed': continuous,
+            'event_counts_since_previous_snapshot': {},
+        }
+        return row
+
+    first = sample('first', 200, pose([0, 0, 0]), pose([1, 2, 0]), pose([0, -.3, 0]), 2)
+    second = sample('second', 300, pose([3, 4, 0], rotated), pose([1, 5, 0], rotated),
+                    pose([3.3, 4, 0], rotated), 2)
+    third = sample('third', 400, pose([3, 4, 0], rotated), pose([.9, 5, 0], rotated),
+                   pose([3.3, 4, 0], rotated), 2.1)
+    report = audit([first, second])['session-a']
+    assert report['errors'] == []
+    assert report['device_anchor_plane_equations_verified'] == 4
+    assert set(report['anchor_root_plane_stability']) == {'floor'}
+    stability = report['anchor_root_plane_stability']['floor']
+    assert stability['observations'] == 2
+    assert stability['offset_span_m'] < 1e-12
+    assert stability['max_normal_change_from_first_deg'] < 1e-10
+    changes = report['sampled_pose_change']
+    assert changes['pairs'] == 1
+    assert changes['maxima']['camera_world_delta']['translation_m'] == pytest.approx(3)
+    assert changes['maxima']['anchor_predicted_camera_delta']['rotation_deg'] == pytest.approx(90)
+    assert changes['maxima']['camera_prediction_residual']['translation_m'] < 1e-12
+
+    report = audit([first, second, third])['session-a']
+    assert report['sampled_pose_change']['pairs'] == 2
+    assert report['sampled_pose_change']['maxima']['camera_prediction_residual']['translation_m'] == pytest.approx(.1)
+    assert report['anchor_root_plane_stability']['floor']['camera_signed_distance_span_m'] == pytest.approx(.1)
+
+    # Malformed device evidence must not contribute to stability or bridge pose pairs.
+    malformed = copy.deepcopy(second)
+    malformed['x_spatial_diagnostic']['planes'][0]['equation_anchor']['offset_m'] = -.3
+    report = audit([first, malformed, third])['session-a']
+    assert report['valid_diagnostic_samples'] == 2
+    assert report['device_anchor_plane_equations_verified'] == 4
+    assert report['sampled_pose_change']['pairs'] == 0
+    assert report['errors'][0]['reason'] == 'Anchor plane equation mismatch'
+    second['x_spatial_diagnostic']['anchor_reference_continuity_confirmed'] = False
+    report = audit([first, second])['session-a']
+    assert report['sampled_pose_change']['pairs'] == 0
+    assert report['anchor_root_plane_stability']['floor']['observations'] == 1
+
+
 def rejected(status, key="r", epoch="session-a"):
     row = {field: value for field, value in candidate(key, epoch).items()
            if field in ev.BASE_FIELDS}

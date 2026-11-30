@@ -120,8 +120,14 @@ internal class Poc02SpatialDiagnostics {
                 val anchorJump = checkJump("ANCHOR_WORLD_POSE_JUMP", ns, dt, previousAnchorWorld, anchorWorld)
                 if (worldJump != null && relativeJump != null && anchorJump != null &&
                     (worldJump || relativeJump || anchorJump)) {
+                    // Predict the current camera pose if its previous Anchor-relative pose were unchanged.
+                    val predicted = anchorWorld!!.compose(previousRelative!!)
                     event("JOINT_POSE_JUMP", ns, JSONObject().put("world_jump", worldJump)
                         .put("relative_jump", relativeJump).put("anchor_world_jump", anchorJump)
+                        .put("camera_world_delta", poseDelta(previousWorld!!, world))
+                        .put("anchor_world_delta", poseDelta(previousAnchorWorld!!, anchorWorld))
+                        .put("anchor_predicted_camera_delta", poseDelta(previousWorld!!, predicted))
+                        .put("camera_prediction_residual", poseDelta(predicted, world))
                         .put("delta_ns", dt.toString()))
                 }
             }
@@ -199,7 +205,18 @@ internal class Poc02SpatialDiagnostics {
                     item.put("center_camera", poseJson(local)).put("normal_camera", vector(n))
                         .put("distance_camera_m", abs(n.indices.sumOf { (n[it] * t[it]).toDouble() }) / norm(n))
                 }
-                if (anchorWorld != null) item.put("center_anchor", poseJson(anchorWorld.inverse().compose(pose)))
+                if (anchorWorld != null) {
+                    val local = anchorWorld.inverse().compose(pose)
+                    item.put("center_anchor", poseJson(local))
+                    val rawNormal = local.rotateVector(floatArrayOf(0f, 1f, 0f))
+                    val length = norm(rawNormal)
+                    val n = DoubleArray(3) { rawNormal[it] / length }
+                    val t = local.translation
+                    val offset = -n.indices.sumOf { n[it] * t[it] }
+                    val signedDistance = relative?.translation?.let { c -> n.indices.sumOf { n[it] * c[it] } + offset }
+                    item.put("equation_anchor", JSONObject().put("normal_xyz", JSONArray(n.toList()))
+                        .put("offset_m", offset).put("camera_signed_distance_m", signedDistance ?: JSONObject.NULL))
+                }
             }
             planes.put(item)
         }
