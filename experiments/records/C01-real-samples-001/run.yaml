@@ -20,9 +20,11 @@ results:
   data_kind: TEAM_AUTHORIZED_PHOTOGRAPH
   device_and_setting: 同一台手机、同一间宿舍、自然光+室内灯；非棚拍
   consent: >-
-    样张由项目成员提供，2026-11-30 口头确认"已授权"用于本项目研发。
-    授权范围（内部研发 / 演示 / 对外发布）尚未书面明确，默认按"内部研发"处理：
-    未经书面确认不得用于演示视频、宣传材料或对外交付包。
+    样张由项目成员提供；2026-11-30 明确同意可用于**内部研发、演示视频与初赛交付包**
+    （consent_scope=INTERNAL_AND_DEMO_AND_SUBMISSION，记录于
+    experiments/manifests/C01_authorized_samples.csv）。授权可撤回：撤回后删除
+    data/authorized/ 与 experiments/C01/keypoints/，台账保留哈希以说明曾使用过什么。
+    仍需注意：对外发布前应由团队再次确认被摄者是否接受公开露面，本记录只覆盖团队内部授权链。
   scenes:
     FULL_BODY: 2
     HALF_BODY: 1
@@ -118,5 +120,5 @@ decision: GO
   # 仅指 C01 任务完成（四类场景样张 + 每张真实输出 + 失败原因齐全）。
   # 不代表 H1/H2 通过，也不代表视觉精度达标。
 rollback: >-
-  若书面授权范围不包含演示/对外，则该批样张仅用于内部研发；
-  授权撤回时删除 data/authorized/ 与 experiments/C01/keypoints/，台账保留哈希以说明曾使用过什么
+  授权撤回时删除 data/authorized/ 与 experiments/C01/keypoints/，台账保留哈希；
+  演示与交付包中使用该组照片前，须确认被摄者接受公开露面（本条不替代该确认）
