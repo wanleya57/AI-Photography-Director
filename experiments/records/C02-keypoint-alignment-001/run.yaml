@@ -1,0 +1,74 @@
+run_id: C02-keypoint-alignment-001
+status: DONE
+hypothesis: >-
+  Pose2D 的关键点坐标确实落在人体上（无系统性偏移），
+  且未观测的关节不会被画成"有点"，人工核对能区分"已观测/仅诊断"
+owner: C
+commit: null   # 与 algorithms/vision/viz.py 同一次提交
+model_hashes:
+  - 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+device_config: Windows 11 本机 CPU；mediapipe 0.10.20；Python 3.10.4；无 GPU
+protocol_version: 2
+seed: null
+pre_registered_thresholds:
+  min_visibility: 0.5
+  min_presence: 0.5
+  calibrated: false
+raw_log_ref: data/C02/viz/*.overlay.png（含人像像素，受控目录，不入库）
+sample_count: 9
+results:
+  method: >-
+    用 algorithms/vision/viz.py 把 Pose2D 画回源图：有效点=实心红点+青色骨架；
+    valid=false 但有诊断坐标的点=空心黄圈；无坐标=不画。
+  inspected:
+    - file: 01_fullbody_front_a.jpg
+      valid_points: 33
+      verdict: 点全部落在人体上，无系统性平移/缩放偏移；踝落在拖鞋处
+    - file: 02_fullbody_front_b.jpg
+      valid_points: 30
+      verdict: 同机位重拍，缺失 3 点未画，其余对齐良好
+    - file: 03_halfbody_portrait.jpg
+      valid_points: 15
+      verdict: 仅上半身有点，腿部无点未画，行为正确
+    - file: 06_occlusion_chair_side.jpg
+      valid_points: 25
+      verdict: >-
+        髋部仍可估；膝/踝以空心黄圈出现——它们是模型"猜"的诊断坐标，
+        位置落在椅子上。若被当成观测使用会明显错误，可视化如实区分了这一点
+    - file: 07_occlusion_chair_front.jpg
+      valid_points: 25
+      verdict: 同 06
+    - file: 04_lowerbody_crop.jpg
+      valid_points: 0
+      verdict: 无点可画，与 run 记录一致
+    - file: 05_two_persons.jpg
+      valid_points: 0
+      verdict: 无点可画
+    - file: 08_no_person_room.jpg / 09_no_person_bed.jpg
+      valid_points: 0
+      verdict: 无点可画，负样本正确
+  findings:
+    - finding: 关键点无系统性偏移
+      basis: 1 张全身帧逐点核对（脸/肩/肘/腕/髋/膝/踝/足），其余 4 张抽检一致
+    - finding: 遮挡场景下模型会给出"看起来合理"的诊断坐标
+      basis: 06/07 的膝踝黄圈落在椅面上
+      implication: >-
+        下游（04 决策、06 引导）若接收到 valid=false 的点，必须当作未观测；
+        本仓库已用 valid 字段与可视化两道手段区分
+    - finding: 本批照片全部是已正立（orientation=0）的 JPEG
+      implication: >-
+        EXIF/度数两套 orientation 的映射**没有**在真实帧上被检验过，
+        只在单元测试里验证；A 的真机帧到达时用 frame_sanity.check_orientation 判一次
+  what_this_proves: >-
+    (1) Pose2D 的点确实对应人体，不是错位数据；
+    (2) "未观测"与"诊断坐标"在输出与可视化里都分得开；
+    (3) C02 的"画回源图人工对齐"完成
+  what_this_does_not_prove: >-
+    关键点精度（没有人工标注真值，只做了肉眼对齐）、
+    非正立帧的 orientation 约定（本批全为 0）、端侧延迟
+decision: GO
+  # 仅指 C02 的"画回源图人工对齐"这一项完成。
+  # 精度量化与 H1/H2 仍然 NOT_RUN。
+failure_cases: []
+rollback: >-
+  可视化只落在 data/C02/（含人像，不入库）；授权撤回时一并删除
