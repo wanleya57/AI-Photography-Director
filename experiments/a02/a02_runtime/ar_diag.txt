@@ -1,0 +1,6 @@
+tracking=TRACKING
+frames=791
+fps=30.131826
+texture=1
+rot=90 vw=2800 vh=1280
+uv=fixed-flip
