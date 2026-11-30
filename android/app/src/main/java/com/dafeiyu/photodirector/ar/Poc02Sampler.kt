@@ -222,6 +222,35 @@ internal class Poc02Sampler(private val file: File) {
         row.put("plane_normal_camera_ar", vector(normal))
         row.put("support_vertices_camera_ar_m", vertices)
         row.put("hit_distance_m", hit.distance.toDouble())
+        // Optional same-frame diagnostic; never changes candidate eligibility.
+        val comparison = JSONObject()
+        row.put("x_hit_distance_comparison", comparison)
+        try {
+            val cameraPose = frame.camera.pose
+            val cameraFromWorld = cameraPose.inverse()
+            val screenPoint = cameraFromWorld.compose(hit.hitPose).translation
+            val ray = floatArrayOf((imagePixel[0] - pp[0]) / fx[0],
+                -(imagePixel[1] - pp[1]) / fx[1], -1f)
+            val length = sqrt(ray.sumOf { (it * it).toDouble() })
+            val unitRay = FloatArray(3) { (ray[it] / length).toFloat() }
+            val worldRay = cameraPose.rotateVector(unitRay)
+            comparison.put("screen_hit_camera_ar_m", vector(screenPoint))
+            comparison.put("screen_hit_camera_distance_m", sqrt(screenPoint.sumOf { (it * it).toDouble() }))
+            comparison.put("explicit_ray_camera_ar", vector(unitRay))
+            val explicitHits = frame.hitTest(cameraPose.translation, 0, worldRay, 0)
+            comparison.put("explicit_hit_count", explicitHits.size)
+            val samePlaneHit = explicitHits.firstOrNull { it.trackable == plane }
+            comparison.put("explicit_same_plane_found", samePlaneHit != null)
+            if (samePlaneHit != null) {
+                val point = cameraFromWorld.compose(samePlaneHit.hitPose).translation
+                comparison.put("explicit_hit_camera_ar_m", vector(point))
+                comparison.put("explicit_hit_camera_distance_m", sqrt(point.sumOf { (it * it).toDouble() }))
+                comparison.put("explicit_hit_distance_m", samePlaneHit.distance.toDouble())
+                comparison.put("explicit_inside_polygon", plane.isPoseInPolygon(samePlaneHit.hitPose))
+            }
+        } catch (e: Exception) {
+            comparison.put("error_kind", e.javaClass.simpleName)
+        }
         return "CANDIDATE" // An upward plane can be a table; ground semantics require independent truth.
     }
 
