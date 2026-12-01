@@ -22,8 +22,11 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
   handoff 后 `AR_GL_CLOSED`/`AR_CLOSE_ACK ok=true`/`AR_RESUME epoch=2 2800x1280`，
   且 epoch=2 TRACKING 的 camTs 持续增长。最终 APK 记录见
   `t06_exclusive_final_records.jsonl`。
-- **T05 方向补充**：reversePortrait 记录 `2880x3840 / o=270 / EXACT_TIMESTAMP`，
-  见 `t05_reverse_portrait_record.jsonl`；标定板/重投影仍未做。
+- **T05 方向 + 标定板**：reversePortrait 记录 `2880x3840 / o=270 / EXACT_TIMESTAMP`；
+  2026-12-01 用 A4 10×7/18 mm 棋盘补齐四个方向，单应 RMS 0.917–2.315 px、
+  固定 K 的 PnP RMS 1.411–2.039 px；预览曾出现 2624×1200 非等比压扁，
+  已改为 4:3 预览并复测正方形。详见 `../a07_2026-12-01_t05_calibration/`；
+  仍缺边缘/多姿态畸变标定，不能写全 PASS。
 - **T07 索引失败注入**：`chmod 444 index.jsonl` 后拍照，文件保存成功但索引
   保持 230 行，`index_failed.jsonl` 记录 `FILE_ONLY_INDEX_FAILED`，文件
   SHA-256 与记录一致；恢复 600 后下一张 231 行 `APPENDED`。见
@@ -54,7 +57,8 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
 
 ## 尚未覆盖
 
-- T05：未架标定板/非对称标记，无重投影/映射误差；仅实际尺寸/orientation（含 reversePortrait 270）。
+- T05：四方向标定板与重投影已补（见 `../a07_2026-12-01_t05_calibration/`）；
+  仍缺画面边缘/多姿态畸变标定、CPU image 映射，且反向横屏首拍 6×9 异常未隔离。
 - T07：索引只读/恢复、`/dev/full` 索引 ENOSPC、目录 500 写盘失败已做；整盘满导致
   原图 ENOSPC、rename 失败单独隔离仍未做；JVM 语义单测见台账。
 - T08：未在第二台电脑 clone/build；本机 clean copy 构建成功，见

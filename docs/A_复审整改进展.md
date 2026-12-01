@@ -84,7 +84,7 @@ Gradle 下载：官方 `services.gradle.org` 在本机过慢，实际使用
 | F01 SharedCamera 首 resume       | P0         | PARTIAL  | RISK                   | `onConfigured` 只 setRepeating；`onActive` 才 resume，成功后 `setCaptureCallback`；事件日志 OPEN/CONFIGURED/ACTIVE/RESUME/CALLBACK\_REGISTERED                                                                                                                                | GT7/GT5 各 1 次冷启动 + 前后台，确认 callback 注册在 resume 之后                                      |
 | F02 CameraConfig/JPEG 组合        | P0         | PARTIAL  | RISK                   | 不再强制覆盖 ARCore CameraConfig，改用默认并记录 `textureSize/imageSize`；JPEG 按 ≤12MP 选最大、全超限选最小；无组合支持则 `CAPABILITY_UNAVAILABLE`                                                                                                                                                | 每机型导出实际 config + surfaces，50 张复测                                                      |
 | F03 display rotation 角度 / 常量    | P0         | PARTIAL  | CONFIRMED（JVM）         | `setDisplayGeometry` 只传 `Surface.ROTATION_*` 常量；JPEG orientation 用角度并区分前 / 后摄；单测覆盖正反摄                                                                                                                                                                             | T05 物理竖屏、反向竖屏、横屏各拍棋盘                                                                  |
-| F04 Camera2Only 竖屏拉伸            | P0         | PARTIAL  | CONFIRMED（JVM）         | 新增 `AspectRatioSurfaceView` 等比 Fit；从 `getOutputSizes(SurfaceHolder)` 选预览尺寸；竖屏按旋转交换显示宽高；记录 request/actual                                                                                                                                                          | GT5/GT7 竖屏棋盘，量像素比例与裁剪                                                                 |
+| F04 Camera2Only 竖屏拉伸            | P0         | PARTIAL  | CONFIRMED（GT7 预览等比）         | 新增 `AspectRatioSurfaceView` 等比 Fit；从 `getOutputSizes(SurfaceHolder)` 选预览尺寸；竖屏按旋转交换显示宽高；记录 request/actual。2026-12-01 发现按视口选 2624x1200 会让 4:3 画面纵向压扁（方格 dx/dy=1.6428），改为固定 4:3 预览后 1920x1440、dx/dy=1.0055；见 `experiments/a07_2026-12-01_t05_calibration/` | GT5/GT7 竖屏棋盘，量像素比例与裁剪                                                                 |
 | F05 AR\_EXCLUSIVE\_HANDOFF 非真独占 | P0         | PARTIAL  | RISK（代码）/ NOT\_RUN（真机） | 新增 `ArExclusiveController` + `ExclusiveArActivity`：普通 ARCore Session（非 SharedCamera）→ tracking → CPU image still；handoff 走 “GL 线程 pause/close ack → Camera2 → onClosed → 新 Session（epoch+1）”；模式页按钮改为进入该探针                                                         | GT5 先跑 E0–E6：独占 TRACKING、CPU image、handoff 前后 epoch trace；SharedCamera NO\_GO 时也必须能独占 |
 | F06 owner / 完成屏障                | P0         | PARTIAL  | RISK                   | 三个控制器都改为 `onClosed`/GL ack 完成屏障；generation 守卫；handoff 删除 600ms 固定延时；`closeAsync` 不再用固定 sleep 当证据                                                                                                                                                                  | 快速进出、Home、旋转、锁屏、权限撤销、拍摄中退出；无 crash/ANR/ 泄漏；仍需统一 `CameraSessionCoordinator`            |
 | F07 图像 - 元数据关联                  | P0         | PARTIAL  | CONFIRMED（JVM）         | 新增 `StillCaptureMatcher`：单在途、时间戳严格相等、图 / 结果任意顺序、重复 / 跨 captureId 忽略、超时 `valid=false`；三条路径共用                                                                                                                                                                       | 每模式 50 次唯一 capture\_id；图 / 结果 / 索引 / 哈希 / 尺寸一一对应                                      |
@@ -239,7 +239,7 @@ Gradle 下载：官方 `services.gradle.org` 在本机过慢，实际使用
 
 4. T04 SharedAR 10 分钟：unique ts、CPU image 成功 / 关闭、PSS/GC/ 温度、writer backlog。
 
-5. T05 物理竖屏 / 反向竖屏：F03 剩余项。
+5. T05 标定板：四方向已补（见 §7.4 与 `experiments/a07_2026-12-01_t05_calibration/`）；仍缺边缘/多姿态畸变、CPU image 映射，不能写全 PASS。
 
 6. T06 生命周期：快速进出、Home、旋转、锁屏、权限撤销、拍摄中退出。
 
@@ -313,7 +313,7 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
 | T02 新鲜帧 | PARTIAL | `t02_ar_diag_after_landscape.json`：loop 2512 / uniqueCamTs 2173 / images 2339 / max_inflight=1 / 30.13 fps；尚无逐 JPEG 的 2D/3D 有效率拆分 |
 | T03 连续 600s | CONFIRMED（时长）/ PARTIAL（场景） | 612.5s、11 次采样全程 TRACKING；loop 19,839、uniqueCamTs 18,903、30.13 fps；PSS 225→210 MB；温度 67.1→69.4°C（峰值 73.1）；`uv_ok=true`；低光/低纹理/遮挡未受控，不能据此写全 PASS |
 | T04 50 次 still | CONFIRMED（SharedAR 路径） | 基线 171 行→221 行；新增 50 条，50 个唯一 capture_id/file；50/50 `EXACT_TIMESTAMP`、delta=0、`PERSISTED`、`APPENDED`；50/50 设备 SHA-256 与索引一致；`3840x2880` request、`2880x3840` actual、orientation=90；`t04_*` |
-| T05 标定板/映射 | PARTIAL（方向）/ NOT_RUN（标定板） | 横屏 3840x2880、o=0；竖屏 2880x3840、o=90；**reversePortrait 2880x3840、o=270、EXACT_TIMESTAMP**（`t05_reverse_portrait_record.jsonl`）；未架标定板、无重投影误差 |
+| T05 标定板/映射 | PARTIAL–CONFIRMED（四方向 + 重投影） | 标准 A4 10×7/18 mm 板，9×6 内角点；横屏 `4d05231a` 3840x2880/o=0、单应 2.315/PnP 2.039 px；竖屏 `227b4a6a` 2880x3840/o=90、1.141/1.411；反向竖屏 `f4a61ff0` 2880x3840/o=270、1.045/1.418；反向横屏 `9a301313` 3840x2880/o=180、0.917/1.550；固定硬件 K fx=fy=2620.3125，k1/k2 联合 RMS 1.50 px。预览修复前 2624x1200 方格 dx/dy=1.6426，修复后 1920x1440=1.0057。`dc13ef42` 首拍为 3840x2880/o=180 但板面 6×9，已作 invalid；`c4d3b311` 反光废片 5.87 px。仍缺边缘/多姿态畸变标定、CPU image，不能写全 PASS；见 `experiments/a07_2026-12-01_t05_calibration/` |
 | T06 Shared handoff | CONFIRMED（SharedAR→Camera2→AR） | 221→222 行；`STOP epoch=1`→`DEVICE_CLOSED`→ Camera2 记录 `AR_EXCLUSIVE_HANDOFF` → `OPEN epoch=2`，约 1.4s；`t06_handoff_record.jsonl` |
 | T06 独占 handoff | CONFIRMED（本机） | CPU 640x480 JPEG 成功（`AR_EXCLUSIVE_CPU`）；handoff 后 trace：`AR_GL_CLOSED`/`AR_CLOSE_ACK ok=true`/`AR_RESUME epoch=2 2800x1280`，epoch=2 TRACKING 持续增长；`t06_exclusive_*` |
 | T07 故障注入 | PARTIAL–CONFIRMED（索引 ENOSPC、写盘失败） | 单测覆盖乱序、重复、错 captureId、超时、错 epoch、PAUSED、时钟域未知、delta 超窗；旧 `chmod 444` 索引 EACCES 已做；2026-12-01 新增：`index.jsonl -> /dev/full` 触发真实 ENOSPC，原图保留、设备 SHA-256 与 `index_failed.jsonl` 一致、`FILE_ONLY_INDEX_FAILED`，恢复后下张 `APPENDED`；目录 `chmod 500` 注入触发 `PERSIST_FAILED` 且索引不增。整盘满导致原图 ENOSPC、rename 失败单独隔离仍未做；见 `experiments/a06_2026-12-01_t07_faults/` |
@@ -336,11 +336,41 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
   SHA-256、恢复记录、README）。
 - 仍需补：整盘满导致原图写入 ENOSPC；rename 失败单独隔离。
 
-### 7.4 结论
+### 7.4 2026-12-01 T05 补充
+
+- 标准板：A4 横向 10×7 方格、9×6 内角点、单格 18 mm；第一次打印底部 100 mm 尺
+  只有 97 mm，重打后实测 100 mm，本组使用标准板。
+- 四个方向均以 `CAMERA2_ONLY`、`EXACT_TIMESTAMP`、`delta=0`、`PERSISTED` 落盘：
+  - 横屏 `4d05231a`：3840×2880 / o=0，SB 9×6，单应 2.315 px，固定 K PnP 2.039 px；
+  - 竖屏 `227b4a6a`：2880×3840 / o=90，SB 9×6，1.141 / 1.411 px；
+  - 反向竖屏 `f4a61ff0`：2880×3840 / o=270，SB 9×6，1.045 / 1.418 px；
+  - 反向横屏 `9a301313`：3840×2880 / o=180，classic 9×6，0.917 / 1.550 px；
+  - 预览修复后补拍 `8f1cc0e8`：3840×2880 / o=180，1.008 / 1.540 px，still 未回归。
+- K 由 CameraCharacteristics 推导：physical 8.192×6.144 mm、active 4096×3072、
+  focal 5.59 mm → 3840×2880 帧 `fx=fy=2620.3125`、`cx=1920`、`cy=1440`。
+  固定 K + k1/k2 联合估计整体 RMS 1.50 px（k1=0.0591，k2=-0.1617），但四张近正面图
+  对畸变约束弱，不能当全画幅标定。
+- **预览 F04 回归**：修复前选 2624×1200 预览，Camera2 scaler 把 4:3 画面纵向压扁，
+  方格 dx/dy=1.6428；改为固定 4:3 预览后 1920×1440，dx/dy=1.0055。
+  代码改动 `CaptureController` + 新单测；29 个 JVM 测试 0 failures；
+  新 APK 1,813,026 B / SHA-256
+  `a10382f2ef3fcca8500a936d9e593826b5524c001d10e3e225555174dbdfd55a`。
+- **反向横屏首拍更正**：`dc13ef42` 的文件与索引都是 **3840×2880 / o=180**，不是竖幅；
+  但棋盘检出为 **6×9**（板面轴向转 90°），与重拍 9×6 不一致。原因尚未隔离，
+  已列为 invalid；不能拿它证明反向横屏通过，也不能写成“竖幅 buffer”。
+- 反光废片 `c4d3b311`：9×6 单应 5.874 px、PnP 4.660 px，已废弃。
+- 证据：`experiments/a07_2026-12-01_t05_calibration/`（原图、角点叠加、结果 JSON、
+  设备索引、capability、修复前后预览截图、README、复现脚本）。
+- 仍不能写 T05 全 PASS：缺画面边缘/多姿态畸变标定、每个方向只有一张采用图、
+  `dc13ef42` 首拍原因未隔离、`CAMERA2_ONLY` 没有 CPU image 映射；
+  JPEG EXIF Orientation 标签为 0（像素已转正，索引 `jpeg_orientation` 才是权威）。
+
+### 7.5 结论
 
 本批把 F04/F06/F07/F11 在 GT7 SharedAR 路径上推进到有真机证据；
-F05 独占 CPU + handoff 也在本机走通。最终 28 个 JVM 单测通过，APK
-`app-debug-r12.apk` 1,805,804 B / SHA-256
-`094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
-仍不能整体 GO：T05 标定板、T07 整盘满/rename 单独隔离、T08 第二台电脑/双机、
-GT5 E0–E6 未完成。
+F05 独占 CPU + handoff 也在本机走通；T05 四个方向的标定板/重投影已补齐，
+F04 预览非等比问题在 GT7 上复现并修复。最终 29 个 JVM 单测通过，T05 预览修复后的
+APK 为 `app-debug.apk` 1,813,026 B / SHA-256
+`a10382f2ef3fcca8500a936d9e593826b5524c001d10e3e225555174dbdfd55a`。
+仍不能整体 GO：T05 缺边缘/多姿态畸变标定与 CPU image 映射，反向横屏首拍 6×9
+尚未隔离；T07 整盘满/rename 单独隔离、T08 第二台电脑/双机、GT5 E0–E6 仍未完成。

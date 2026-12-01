@@ -36,7 +36,7 @@ class CaptureController(
     private val context: Context,
     private val cameraId: String,
     private val previewSurface: Surface,
-    /** 视口像素尺寸，用于挑与视口比例最接近的受支持预览尺寸 */
+    /** 视口像素尺寸，记录到状态文本；预览流固定选 4:3，避免 Camera2 scaler 非等比压缩 */
     private val viewWidthPx: Int,
     private val viewHeightPx: Int,
     private val listener: Listener
@@ -142,7 +142,10 @@ class CaptureController(
 
             val previewSizes = map?.getOutputSizes(SurfaceHolder::class.java)
                 ?.map { intArrayOf(it.width, it.height) } ?: emptyList()
-            val chosenPreview = GeometryMath.choosePreviewSize(previewSizes, viewWidthPx, viewHeightPx)
+            // Camera2 的 scaler 不会为不同宽高比的输出自动保持像素为方形：
+            // 选一个与视口同宽的尺寸（如 2624x1200）会把 4:3 传感器画面纵向压扁。
+            // 预览统一选 4:3，再由 AspectRatioSurfaceView 等比 Fit/留黑，避免预览变形。
+            val chosenPreview = GeometryMath.choosePreviewSize(previewSizes, 4, 3)
             if (chosenPreview == null) {
                 fail("CAPABILITY_UNAVAILABLE", "设备没有可用的预览输出尺寸")
                 return
@@ -157,7 +160,8 @@ class CaptureController(
 
             listener.onStatus(
                 "打开相机 $cameraId，预览 ${previewSize.width}x${previewSize.height}，" +
-                    "JPEG ${jpegSize.width}x${jpegSize.height}，epoch=$sessionEpoch"
+                    "JPEG ${jpegSize.width}x${jpegSize.height}，" +
+                    "viewport=${viewWidthPx}x${viewHeightPx}，epoch=$sessionEpoch"
             )
             manager.openCamera(cameraId, deviceCallback(gen), handler)
         } catch (e: CameraAccessException) {

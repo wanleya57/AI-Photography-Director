@@ -1,8 +1,8 @@
-# A 侧几何合同对齐记录（回答 B/C 的 6 个问题）
+# A 侧几何合同对齐记录（回答 B/C 的 7 个问题）
 
-> 版本：2026-11-30 / 对应 r12 + A03 代码（`0.3.0-a03` 之后的一次修正）
+> 版本：2026-12-01 / 对应 r12 + A03 代码（`0.3.0-a03` 之后的一次修正）
 > 适用：01 产出的 `ImageGeometry` / `LocalFrameBundle` / `CaptureArtifact`
-> 结论：以下 6 条作为 **A→B/C 的临时权威口径**；同时建议回写 `11` 的 `ImageGeometry` 字段说明，避免各端各自解释。
+> 结论：以下 7 条作为 **A→B/C 的临时权威口径**；同时建议回写 `11` 的 `ImageGeometry` 字段说明，避免各端各自解释。
 
 ---
 
@@ -94,6 +94,23 @@
 - 若 `width/height` 缺失：以 `ref_*` 仅为“标定基准”，不能当作当前图像尺寸；应拒绝。
 - 不允许“谁大用谁”或“默认相等”；不一致必须显式换算并记录 `scale_x/scale_y`。
 
+## Q7 `canonical` / `valid_polygon` 所在的坐标空间是否已经包含 `mirrored` 的翻转？
+
+**答：不包含。`canonical` 是最终成片 FOV 的“未镜像”归一化坐标空间；`valid_polygon` 也按该空间定义；`mirrored` 是独立开关。**
+
+- `mirrored=false`：消费端直接用 `u,v`。
+- `mirrored=true`：消费端做一次 `u' = 1 - u`，`v` 不变。
+  - `mapping.valid_polygon` 与顶层 `valid_polygon` 都要翻转；
+  - 所有投影点 / 关键点也要翻转；
+  - `canonical_width/height` 不变；
+  - 水平翻转后多边形顶点顺序会反转；若下游按顺时针使用，需要 reverse。
+- **不要 A 侧和 C 侧各翻一次**：`geometry.mirrored` 与 `projection.mirrored` 必须一致；
+  不一致时按 `mapping.valid=false` 拒绝，而不是猜一个。
+- 样例 `mirrored=false` 且 polygon 左右对称（`0.125..0.875`），所以从样例本身看不出
+  是否翻转；建议补一个非对称 polygon 的样例，避免消费端误以为“已经翻过”。
+- 像素级镜像的判据仍按 Q5：只有像素缓冲区真的被水平翻转（或 HAL 明确输出镜像）才置
+  `mirrored=true`；预览层镜像不算。
+
 ---
 
 ## 字段口径速查（A 侧承诺）
@@ -124,5 +141,6 @@
 ## 当前实现状态
 
 - A03 代码已修正 `setDisplayGeometry` 误用角度的问题（改为 `Surface.ROTATION_*` 常量 0..3），并移除了“NaN 就猜 rotation / 固定 UV 伪装”的逻辑；UV 无效时只报 `GEOMETRY_UNAVAILABLE`。
-- 该修正的 GT7 真机复测因设备断开，当前为 **NOT_RUN**；设备恢复后需按 `13` 的 T05 重新验收横/竖/反向横屏。
-- `contracts/local_frame_bundle.sample.json` 已按上述口径补充字段示例。
+- 2026-12-01 GT7 已补 T05 四方向标定板：横屏/竖屏/反向竖屏/反向横屏均有 9×6 角点与重投影数据；但只覆盖画面中心，畸变/边缘仍未标定，T05 仍为 **PARTIAL–CONFIRMED**，不能写全 PASS。
+- 预览 F04 在 GT7 上复现了 2624×1200 非等比压扁；已改为固定 4:3 预览，方格 dx/dy 从 1.6426 回到 1.0057。证据见 `experiments/a07_2026-12-01_t05_calibration/`。
+- `contracts/local_frame_bundle.sample.json` 已按上述口径补充字段示例；Q7 的 mirrored 口径尚未回写 `11` 的字段说明。
