@@ -4,9 +4,10 @@
 # 每张后校验 index 行数是否 +1；未增加则用另一方向的坐标重试一次。
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
+require_single_device || exit 1
 
 PKG=com.dafeiyu.photodirector
-OUT="$ROOT/04_端侧实现/out/a01_smoke50"
+OUT="$OUT_ROOT/a01_smoke50"
 mkdir -p "$OUT"
 LOG="$OUT/logcat_smoke.txt"
 INTERVAL="${INTERVAL:-12}"
@@ -61,6 +62,7 @@ LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2>/dev/null' EXIT
 
 START=$(date +%s)
+FAIL=0
 
 for i in $(seq 1 "$SHOTS"); do
   if ! adb shell dumpsys activity activities 2>/dev/null | grep -q "topResumedActivity.*photodirector"; then
@@ -72,16 +74,17 @@ for i in $(seq 1 "$SHOTS"); do
   read -r X Y <<< "$(tap_point)"
   BEFORE=$(count_saved)
   adb shell input tap "$X" "$Y"
-  sleep 3
-  AFTER=$(count_saved)
+  # 只等终态，不因 timeout 再点：第二次点击可能产生第二次物理曝光
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    AFTER=$(count_saved)
+    [ "$AFTER" -gt "$BEFORE" ] && break
+  done
 
   if [ "$AFTER" -le "$BEFORE" ]; then
-    # 可能是横竖屏坐标判断错，用另一套坐标再试一次
-    if [ "$X" -gt 1500 ]; then AX=930; AY=2660; else AX=2072; AY=1140; fi
-    log "  第 $i 张未落盘（tap $X,$Y），重试 tap $AX,$AY"
-    adb shell input tap "$AX" "$AY"
-    sleep 3
-    AFTER=$(count_saved)
+    log "  第 $i 张未落盘（tap $X,$Y），停止并保留失败日志，不再重点"
+    FAIL=1
+    break
   fi
 
   if [ $((i % 10)) -eq 0 ] || [ "$AFTER" -le "$BEFORE" ]; then
@@ -117,4 +120,5 @@ adb shell run-as "$PKG" ls -l files/captures > "$OUT/files_list.txt" 2>/dev/null
 adb shell run-as "$PKG" cat files/capability/latest.json > "$OUT/capability.json" 2>/dev/null
 sleep 2
 kill "$LOGCAT_PID" 2>/dev/null
-log "证据已导出到 $OUT"
+log "证据已导出到 $OUT，耗时 ${DUR}s"
+exit "$FAIL"

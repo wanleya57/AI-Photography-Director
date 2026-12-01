@@ -11,5 +11,7 @@ if [ -f "$APK" ]; then
   echo
   echo "APK: $APK"
   ls -lh "$APK"
-  "$ANDROID_HOME/build-tools/35.0.0/aapt2.exe" dump badging "$APK" 2>/dev/null | head -6 || true
+  AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2"
+  [ -x "$AAPT2" ] || AAPT2="$ANDROID_HOME/build-tools/35.0.0/aapt2.exe"
+  [ -x "$AAPT2" ] && "$AAPT2" dump badging "$APK" 2>/dev/null | head -6 || true
 fi

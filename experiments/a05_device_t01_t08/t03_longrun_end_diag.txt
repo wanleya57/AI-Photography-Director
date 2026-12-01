@@ -1,0 +1,14 @@
+run_epoch=1
+tracking=TRACKING
+tracking_failure=NONE
+loop_frames=19839
+loop_fps=30.13
+unique_camera_timestamps=18903
+last_camera_timestamp_ns=1633701756773307
+images_acquired=19123 max_inflight=0
+cpu_images_acquired=0 cpu_images_failed=0
+rot_const=0 surface=1280x2800
+uv_ok=true uv=1.0,0.9063492,1.0,0.0936507,0.0,0.9063492,0.0,0.0936507
+camera=0 jpeg=3840x2880
+timestamp_source=REALTIME
+received_at_ms=1796045032274

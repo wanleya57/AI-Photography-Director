@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dafeiyu.photodirector.capture.GeometryMathTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-30T12:19:15" hostname="LAPTOP-ANARUPVH" time="0.045">
+  <properties/>
+  <testcase name="jpegOrientation_backCamera_usesSensorMinusDisplay" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.025"/>
+  <testcase name="chooseJpegSize_empty_returnsNull" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.013"/>
+  <testcase name="choosePreviewSize_portraitView_acceptsRotatedAspect" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.001"/>
+  <testcase name="isFiniteUv_rejectsNaNAndInfinity" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.0"/>
+  <testcase name="chooseJpegSize_prefersLargestUnderBudget" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.0"/>
+  <testcase name="centerCropRect_keepsStreamAspect" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.003"/>
+  <testcase name="displayRotationDegrees_mapsConstants" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.001"/>
+  <testcase name="chooseJpegSize_allOverBudget_picksSmallestNotLargest" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.0"/>
+  <testcase name="choosePreviewSize_matchesViewAspect" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.0"/>
+  <testcase name="jpegOrientation_frontCamera_addsDisplay" classname="com.dafeiyu.photodirector.capture.GeometryMathTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

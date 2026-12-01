@@ -4,8 +4,8 @@
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 
-APK="${1:-$ROOT/04_端侧实现/out/app-debug-a02-runtime.apk}"
-OUT_DIR="${2:-$ROOT/04_端侧实现/out/decompiled}"
+APK="${1:-$PROJECT/app/build/outputs/apk/debug/app-debug.apk}"
+OUT_DIR="${2:-$OUT_ROOT/decompiled}"
 
 # jadx 默认写 C:\Users\<name>\AppData\Roaming，本机不可写，改到工作区
 export JADX_CONFIG_DIR="$ROOT/.toolchain/jadx-config"

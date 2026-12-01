@@ -4,7 +4,7 @@ import android.content.Context
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.os.Build
-import com.google.ar.core.ArCoreApk
+import com.dafeiyu.photodirector.ar.ArAvailability
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -13,49 +13,66 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * A03：能力驱动的模式路由。
+ * 能力驱动的模式路由（A03；按复审 F05/F12 改为证据驱动）。
  *
- * 优先级（与 01/13 的 Beta 主线一致）：
- * 1. ARCore 可用 + 设备在 SharedCamera 白名单（真机 PoC-01 通过）→ SHARED_AR_NO_DEPTH
- * 2. ARCore 可用但未验证 SharedCamera → AR_EXCLUSIVE_HANDOFF
- * 3. 其他 → CAMERA2_ONLY
- *
- * 白名单目前以机型为键，只放已经在本机真机验证过的设备；正式版应改为
- * CapabilityProfile.verified_modes + 13 号 PoC 证据驱动，而不是硬编码。
+ * 决策不再按机型硬编码，而是读 `files/capability/verification.json`：
+ * 只有 fingerprint + camera_id + 本次 run 的证据一致时，才把 SHARED_AR_NO_DEPTH 标为已验证；
+ * 否则降级为 AR_EXCLUSIVE_HANDOFF（真正独占回退）或 CAMERA2_ONLY。
  */
 object ModeRouter {
 
-    // 2026-11-28/29 realme GT7 真机验证：SharedCamera + 3840×2880 JPEG、50 张、旋转/遮挡/10 分钟长跑通过
-    private val sharedArWhitelist = setOf("RMX6688")
+    data class Verification(
+        val fingerprint: String,
+        val cameraId: String,
+        val runId: String,
+        val sharedCameraVerified: Boolean,
+        val evidence: String
+    )
 
     fun decide(context: Context): ModeDecision {
         val availability = runCatching {
-            ArCoreApk.getInstance().checkAvailability(context).toString()
+            ArAvailability.describe(context)
         }.getOrDefault("UNKNOWN_ERROR")
 
         val model = Build.MODEL ?: ""
         val fingerprint = Build.FINGERPRINT ?: ""
         val sdk = Build.VERSION.SDK_INT
-        val cameraId = backCameraId(context)
+        val cameraId = backCameraIdOrNull(context) ?: ""
         val timestampSource = timestampSource(context, cameraId)
 
-        val arInstalled = availability == "SUPPORTED_INSTALLED"
-        val whitelisted = sharedArWhitelist.contains(model)
+        val availabilityEnum = runCatching {
+            com.google.ar.core.ArCoreApk.getInstance().checkAvailability(context).name
+        }.getOrDefault(availability)
+
+        val arInstalled = availabilityEnum == "SUPPORTED_INSTALLED"
+        val verification = readVerification(context)
+        val verified = arInstalled && verification != null &&
+            verification.sharedCameraVerified &&
+            verification.fingerprint == fingerprint &&
+            verification.cameraId == cameraId
 
         val mode = when {
-            arInstalled && whitelisted -> CaptureMode.SHARED_AR_NO_DEPTH
+            verified -> CaptureMode.SHARED_AR_NO_DEPTH
             arInstalled -> CaptureMode.AR_EXCLUSIVE_HANDOFF
             else -> CaptureMode.CAMERA2_ONLY
         }
 
         val reasons = mutableListOf<String>()
-        reasons += "ARCore availability = $availability"
-        reasons += if (whitelisted) "机型 $model 在 SharedCamera 白名单" else "机型 $model 不在 SharedCamera 白名单"
-        if (!arInstalled) reasons += "ARCore 不可用，关闭所有空间能力"
+        reasons += "ARCore availability = $availabilityEnum"
+        reasons += if (verification == null) {
+            "没有 verification.json：SharedCamera 未被证据验证"
+        } else {
+            "verification: run=${verification.runId} fpMatch=${verification.fingerprint == fingerprint} " +
+                "cameraMatch=${verification.cameraId == cameraId} shared=${verification.sharedCameraVerified}"
+        }
+        if (!arInstalled) reasons += "ARCore 不可用：关闭空间能力"
+        if (mode == CaptureMode.AR_EXCLUSIVE_HANDOFF) {
+            reasons += "独占回退（AR_HANDOFF）：普通 ARCore Session → 释放确认 → Camera2 → 恢复；需真机 trace 验证"
+        }
         if (mode != CaptureMode.CAMERA2_ONLY) reasons += "DepthMode = DISABLED（P0 固定）"
 
         val fallback = when (mode) {
-            CaptureMode.SHARED_AR_NO_DEPTH -> "Camera2 handoff → CAMERA2_ONLY"
+            CaptureMode.SHARED_AR_NO_DEPTH -> "AR handoff → CAMERA2_ONLY"
             CaptureMode.AR_EXCLUSIVE_HANDOFF -> "CAMERA2_ONLY"
             CaptureMode.CAMERA2_ONLY -> "无（基础模式）"
         }
@@ -66,16 +83,32 @@ object ModeRouter {
             "model" to model,
             "fingerprint" to fingerprint,
             "android_sdk" to sdk.toString(),
-            "arcore_availability" to availability,
+            "arcore_availability" to availabilityEnum,
             "camera_id" to cameraId,
             "timestamp_source" to timestampSource,
-            "shared_camera_verified" to if (whitelisted) "true" else "false",
+            "shared_camera_verified" to if (verified) "true" else "false",
+            "verification_run_id" to (verification?.runId ?: ""),
             "chosen_mode" to mode.wire,
             "fallback" to fallback,
-            "evidence" to "out/a02_runtime/ + out/a02_ar_smoke50/ + out/a02_physical/ + out/a02_longrun/"
+            "evidence" to (verification?.evidence ?: "NONE")
         )
 
         return ModeDecision(mode, reasons, row)
+    }
+
+    fun readVerification(context: Context): Verification? {
+        val file = File(File(context.filesDir, "capability"), "verification.json")
+        if (!file.exists()) return null
+        return runCatching {
+            val json = JSONObject(file.readText())
+            Verification(
+                fingerprint = json.optString("fingerprint", ""),
+                cameraId = json.optString("camera_id", ""),
+                runId = json.optString("verification_run_id", ""),
+                sharedCameraVerified = json.optBoolean("shared_camera_verified", false),
+                evidence = json.optString("evidence", "")
+            )
+        }.getOrNull()
     }
 
     /** 生成 `13` 号要求的 mode_matrix.csv（单行；后续可扩展为多机型）。 */
@@ -83,7 +116,8 @@ object ModeRouter {
         val header = listOf(
             "date", "manufacturer", "model", "fingerprint", "android_sdk",
             "arcore_availability", "camera_id", "timestamp_source",
-            "shared_camera_verified", "chosen_mode", "fallback", "evidence"
+            "shared_camera_verified", "verification_run_id",
+            "chosen_mode", "fallback", "evidence"
         )
         val sb = StringBuilder()
         sb.append(header.joinToString(",")).append('\n')
@@ -111,15 +145,16 @@ object ModeRouter {
     private fun escape(v: String): String =
         if (v.contains(',') || v.contains('"')) "\"" + v.replace("\"", "\"\"") + "\"" else v
 
-    fun backCameraId(context: Context): String {
+    /** 没有后摄返回 null，调用方必须显式失败，不允许假设 ID="0"。 */
+    fun backCameraIdOrNull(context: Context): String? {
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         return try {
             manager.cameraIdList.firstOrNull { id ->
                 manager.getCameraCharacteristics(id)
                     .get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
-            } ?: "0"
+            }
         } catch (e: Exception) {
-            "0"
+            null
         }
     }
 
