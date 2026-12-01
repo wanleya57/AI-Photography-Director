@@ -4,4 +4,4 @@
 
 r12 已有接口、几何、事务规则、原型门禁与实验记录继续作为技术及历史参考。本期按[云端预览验收](../development/mvp-2027-01-15/cloud-preview.md)及[真人拍摄对照](../development/mvp-2027-01-15/pilot.md)记录实际结果。
 
-[r12 原始文档和证据清单](https://github.com/wanleya57/AI-Photography-Director/tree/c195366f5ad6ad1da2c70bfb17f30898d6396413/docs/specifications/r12)
+[r12 技术文档和证据清单](https://github.com/wanleya57/AI-Photography-Director/tree/develop/docs/specifications/r12)
