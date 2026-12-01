@@ -50,7 +50,7 @@
 
 [2027-01-15 实拍 MVP 执行方案](docs/development/mvp-2027-01-15/README.md)是本期的功能范围、总体框架、团队分工和验收入口，含四份可直接交给 AI 的任务。
 
-旧项目书的产品范围、排期和分工，以及旧操作手册与 W1 作战清单，已停止作为本期执行依据。[旧操作手册状态](docs/handbooks/README.md) · [r12 技术与验收档案](docs/specifications/README.md) · [A 组相机实现与真机记录](docs/A02_README.md)
+[r12 技术与验收档案](docs/specifications/README.md) · [A 组相机实现与真机记录](docs/A02_README.md)
 
 ## 项目状态
 

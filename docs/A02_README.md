@@ -69,7 +69,7 @@ cd "$PROJECT"
 │           └── ArProbeActivity.kt    A02 探针界面
 ├── contracts/                        11 号字段样例与账本 DDL
 ├── docs/
-│   ├── W1_三日作战清单.md            A01–A03 的步骤、验收、取证
+│   ├── development/mvp-2027-01-15/A-camera.md  本期 A 组任务和验收
 │   └── A02_SharedCamera探针.md       A02 设计、设备限制、待验证清单
 ├── out/                              APK、真机证据、烟测报告
 └── tools/                            env.sh / build / install / smoke50 / 临时目录 junction
