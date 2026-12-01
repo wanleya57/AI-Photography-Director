@@ -93,6 +93,8 @@ class GroundContactConfig:
     calibrated: bool = False
 
     def __post_init__(self):
+        if type(self.calibrated) is not bool:
+            raise ValueError("Calibration status must be an explicit boolean")
         times = (self.max_observation_age_ns, self.max_pose_delta_ns, self.max_plane_age_ns)
         if any(type(value) is not int or not 0 < value <= INT64_MAX for value in times):
             raise ValueError("Timing limits require positive int64 nanoseconds")

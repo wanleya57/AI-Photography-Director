@@ -15,15 +15,30 @@
 
 ## 复现
 
-从仓库根目录执行：
+在仓库根目录使用 Python 3.11 虚拟环境。
 
 ```powershell
-& 'D:/MINICONDA/envs/spatiallab/python.exe' -B -m pytest -p no:cacheprovider tests/test_planning_r11.py
-& 'D:/MINICONDA/envs/spatiallab/python.exe' -B -m algorithms.planning.demo
+python -m pip install -r requirements.txt
+$env:OPENBLAS_NUM_THREADS = '1'
+python -m pytest
+python -m algorithms.planning.demo
+python -m algorithms.planning.runtime_config
+Push-Location android
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:lintDebug
+Pop-Location
 ```
 
 默认小型仿真包含 5 场景 × 2 成本设置 × 2 配对种子 × 6 策略，共 120 条合成轨迹，并逐条独立重算资源账本。打印合成质量、净效用、与直接终拍的配对差及观察次数，不写历史证据或其他结果文件。
 
+清单命令输出当前工作树的文件 SHA-256、依赖版本、Git HEAD 和开关配置。若 `repro_paths_dirty` 为真，复现须使用清单对应的工作树文件。哈希按原始字节计算，检出换行方式不同会改变文件哈希。Android 构建使用 JDK 17 与 SDK platform 35。
+
+## Dev-B 离线联调
+
+- `PlannerAdapter.build()` 接收候选、质量证据和外部已批准边。地面支撑仅用于判断候选几何，实际路径须由调用方独立批准。
+- `SingleDeviceLoop.from_runtime_switch()` 建立单机试验闭环。默认关闭米制移动且允许原地退路。开启米制引导需要 H1 证据，概率策略还需要 H2、噪声和失败模型标定。延迟退路是计算结束后择策的软限制。
+- `step_guidance()` 核对计划、动作与目标位姿。移动后的观察按真实成本结算，实际候选无法确认时等待重定位。意图变更后使用新证据重建规划问题。迟到回执进入对账，快门回执和成片状态需由 A/D 联调提供。
+- `experiments.planning.experiment_runner` 和 `experiments.analysis` 支持合成回放、配对对照和聚类统计。`RANDOM_2D` 是原地随机观察的合成基线，真实摄影组仍按预注册执行。
+
 ## 适用边界
 
-H1/H2 未实测通过；H3/H4 合成证据仍为 INCONCLUSIVE，真实试验 NOT_RUN。此处只是 CPU 模型 API，无真实图像评分、设备控制、动态场景、跨 epoch 适配、媒体 artifact ID、生产事务、实际资源结算、执行超时及重定位处理。生产接线必须由 01/02/03/06/09 的外部所有者提供和验证。失败模型限定为独立且已知到达、按预留资源计费；终拍失败处理只覆盖模拟器显式失败输出。9/17 阶检查为经验阈值，无法保证两步积分误差上界或多步最优。模型不支持未知概率参数，不应构造虚假校准值。
+H1/H2 真机标定及 H3/H4 实拍验证仍由 r12 13 号门禁跟踪。Python 闭环和 Kotlin 模块可执行离线测试。接入真实帧、评分、路径批准与持久账本需要 01/02/03/06/09 的接口联调。参考模拟器采用按预留计费和已知到达的简化假设。DVAPS 的 9/17 阶检查是经验阈值。

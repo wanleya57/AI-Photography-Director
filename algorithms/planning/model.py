@@ -94,6 +94,11 @@ def validate_pair(m, s):
         raise ValueError("model/state candidate mismatch")
 
 
+def in_place_only(m: Model) -> Model:
+    mask = np.eye(len(m.tau), dtype=bool) & (m.move[:, :, 1] == 0)
+    return replace(m, allowed=m.allowed & mask, local=m.local & mask)
+
+
 def terminal(m, s, mu=None):
     """Return feasible terminals and net values; SAVED wins ties, then index."""
     values = s.mu if mu is None else np.asarray(mu, float)
