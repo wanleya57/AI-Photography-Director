@@ -316,14 +316,31 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
 | T05 标定板/映射 | PARTIAL（方向）/ NOT_RUN（标定板） | 横屏 3840x2880、o=0；竖屏 2880x3840、o=90；**reversePortrait 2880x3840、o=270、EXACT_TIMESTAMP**（`t05_reverse_portrait_record.jsonl`）；未架标定板、无重投影误差 |
 | T06 Shared handoff | CONFIRMED（SharedAR→Camera2→AR） | 221→222 行；`STOP epoch=1`→`DEVICE_CLOSED`→ Camera2 记录 `AR_EXCLUSIVE_HANDOFF` → `OPEN epoch=2`，约 1.4s；`t06_handoff_record.jsonl` |
 | T06 独占 handoff | CONFIRMED（本机） | CPU 640x480 JPEG 成功（`AR_EXCLUSIVE_CPU`）；handoff 后 trace：`AR_GL_CLOSED`/`AR_CLOSE_ACK ok=true`/`AR_RESUME epoch=2 2800x1280`，epoch=2 TRACKING 持续增长；`t06_exclusive_*` |
-| T07 故障注入 | PARTIAL（含真实索引失败） | 单测覆盖乱序、重复、错 captureId、超时、错 epoch、PAUSED、时钟域未知、delta 超窗；真机把 `index.jsonl` 改为 444 后拍照：文件保存成功、索引仍 230 行、`index_failed.jsonl` 写入 `FILE_ONLY_INDEX_FAILED`，SHA-256 与文件一致；恢复 600 后下张 231 行 `APPENDED`。磁盘满/rename 失败未注入 |
+| T07 故障注入 | PARTIAL–CONFIRMED（索引 ENOSPC、写盘失败） | 单测覆盖乱序、重复、错 captureId、超时、错 epoch、PAUSED、时钟域未知、delta 超窗；旧 `chmod 444` 索引 EACCES 已做；2026-12-01 新增：`index.jsonl -> /dev/full` 触发真实 ENOSPC，原图保留、设备 SHA-256 与 `index_failed.jsonl` 一致、`FILE_ONLY_INDEX_FAILED`，恢复后下张 `APPENDED`；目录 `chmod 500` 注入触发 `PERSIST_FAILED` 且索引不增。整盘满导致原图 ENOSPC、rename 失败单独隔离仍未做；见 `experiments/a06_2026-12-01_t07_faults/` |
 | T08 干净构建 | PARTIAL（同机 clean copy） | 从仓库复制到 `C:\pdbuild-clean`（排除 build/.gradle），按 README 的 Gradle 8.11.1 + JDK21 构建，`clean :app:assembleDebug` BUILD SUCCESSFUL，APK 1,813,026 B / SHA-256 `19cacdd0f08e97da936d74615d4fde5e6447fb720fd45a4647d580627081cc86`；见 `a04_build_evidence/clean_build_r12.log`。**未在第二台电脑**，也未用 git clone |
 
-### 7.3 结论
+### 7.3 2026-12-01 T07 补充
+
+- 安装包：`app-debug.apk`，1,813,026 B，SHA-256
+  `19cacdd0f08e97da936d74615d4fde5e6447fb720fd45a4647d580627081cc86`，
+  `versionCode=7` / `versionName=0.3.1-a03`。
+- **索引 ENOSPC**：把 `files/captures/index.jsonl` 替换为 `/dev/full` 符号链接后拍照，
+  原图 `085eabb4...jpg` 3,852,750 B 保存成功，设备 SHA-256 与
+  `index_failed.jsonl` 的 `bffa269e...` 一致；主索引仍 234 行，复核队列从 1 变 2 行，
+  记录 `FILE_ONLY_INDEX_FAILED` / `FAILED`。恢复索引后下张 `80eba72a...` 为
+  `APPENDED`，索引 235 行。
+- **写盘失败**：`inotifyd` 在落盘事件期间把 `captures` 改成 `500`，UI 返回
+  `失败[PERSIST_FAILED] 27a85800: 写盘/校验失败`，拍照前后索引均 234 行，未产生
+  该 captureId 的正式原图。
+- 证据：`experiments/a06_2026-12-01_t07_faults/`（UI dump、失败记录、原图、
+  SHA-256、恢复记录、README）。
+- 仍需补：整盘满导致原图写入 ENOSPC；rename 失败单独隔离。
+
+### 7.4 结论
 
 本批把 F04/F06/F07/F11 在 GT7 SharedAR 路径上推进到有真机证据；
 F05 独占 CPU + handoff 也在本机走通。最终 28 个 JVM 单测通过，APK
 `app-debug-r12.apk` 1,805,804 B / SHA-256
 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
-仍不能整体 GO：T05 标定板、T07 磁盘满/rename 注入、T08 第二台电脑/双机、
+仍不能整体 GO：T05 标定板、T07 整盘满/rename 单独隔离、T08 第二台电脑/双机、
 GT5 E0–E6 未完成。

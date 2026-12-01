@@ -28,7 +28,8 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
   保持 230 行，`index_failed.jsonl` 记录 `FILE_ONLY_INDEX_FAILED`，文件
   SHA-256 与记录一致；恢复 600 后下一张 231 行 `APPENDED`。见
   `t07_index_readonly_capture.png`、`t07_failed_index_file_sha256.txt`、
-  `t07_after_index_restore_record.jsonl`。
+  `t07_after_index_restore_record.jsonl`。2026-12-01 又补了 `/dev/full` 索引
+  ENOSPC 与目录不可写写盘失败，见 `../a06_2026-12-01_t07_faults/`。
 - **T03 600s**：`t03_longrun_samples.csv`，实际 **612.5 s**、11 个采样点；
   全程 `tracking=TRACKING`、`failure=NONE`，loop 19,839 / uniqueCamTs 18,903，
   30.13 fps；PSS 225,046→约 210,000 KB；CPU/GPU 温度 67.1→69.4 °C（峰值 73.1）；
@@ -54,7 +55,8 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
 ## 尚未覆盖
 
 - T05：未架标定板/非对称标记，无重投影/映射误差；仅实际尺寸/orientation（含 reversePortrait 270）。
-- T07：磁盘满、rename 失败注入未做；索引只读/恢复已做；JVM 语义单测见台账。
+- T07：索引只读/恢复、`/dev/full` 索引 ENOSPC、目录 500 写盘失败已做；整盘满导致
+  原图 ENOSPC、rename 失败单独隔离仍未做；JVM 语义单测见台账。
 - T08：未在第二台电脑 clone/build；本机 clean copy 构建成功，见
   `../a04_build_evidence/clean_build_r12.log`；未做双机 adb。
 - GT5（RMX3823）E0–E6 未复测。
