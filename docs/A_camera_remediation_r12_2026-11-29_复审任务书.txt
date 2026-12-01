@@ -1,0 +1,298 @@
+﻿AI 空间摄影导演
+A 负责人：Android 影像采集系统复审与整改任务书
+版本：r12 / W1 审查修订 2
+日期：2026-11-29
+审查基线：wanleya57/AI-Photography-Director，dev-a，082e905fdac576e1e5bd02406cd833b54a2ebcee（A03）
+用途：直接交给 A 修改代码、补测试、提交可复现证据；不是对个人的评价，也不是重新制定总体架构。
+
+================================================================
+0. 执行原则与结论（先读）
+================================================================
+结论：保留现有 Camera2、SharedCamera、JPEG 私有保存和实验记录作为原型。W1 A01–A03 仍不能整体批准 GO。GT7 的既有正面记录有效，但不能外推到 GT5，也不能把几何正确、帧新鲜、真正独占回退、快门事务全部算作通过。
+
+P0：会导致核心采集、空间定位、身份关联不可信或资源竞态；进入正式 B/C 联调前应修复或关闭相应能力。
+P1：需要在规定的后续任务中完成，若是 W1 验收必要项则在本周补证；不强制提前完成全部未来任务。
+P2：产品体验、工程收敛；不阻塞本周最小原型。
+证据等级：CONFIRMED = 源码或实机已明确；RISK = 存在可构造触发条件，尚未实机复现；HYPOTHESIS = 待控制实验定位根因；PLANNED = 后续任务未到期。
+
+约束：01 是唯一相机资源和物理快门管理者；B/02 与 C/03 消费同一采集证据，不自行抢占相机；D/09 签发业务计划和快门命令。Depth 默认关闭。不要为了修 bug 引入自研 SLAM、重模型、视频、第二套相机或未经验证的 CameraX/ARCore 混搭。手工拍照仍允许独立本地会话。所有时空证据遵守 11，验收状态以 13 为准。
+
+整改节奏：优先复现 GT5 与建立真正独占回退；并行修正旋转/宽高比；其次完成资源释放、帧新鲜度和 JPEG 关联。逐项独立 commit、记录修复前后证据，不要一次修改所有变量。W1 截止 12 月 2 日；超出容量时关闭失败模式，按计划验证降级，不将未来任务全部塞进 W1。
+
+================================================================
+1. 审查依据与真实证据
+================================================================
+内部资料：r12 的 00 总体技术架构（运行模式和唯一所有者），01 影像采集系统（相机兼容、时空采集、帧合同），11 统一接口与数据协议（时间/坐标/快门），13 关键技术原型验证方案（PoC-01 门禁），14 排期，以及 A_个人操作指南_Android_相机与客户端.pdf 全 8 页。
+A01（11/27–28）：权限、能力探测、Camera2 预览及 JPEG，应用私有目录保存，3 张正确对应及哈希。
+A02（11/29–30）：AR 独占对照、SharedCamera + JPEG，CPU 图像与 tracking 在 still 前/中/后测试，每目标配置 10 分钟/50 张，前后台、旋转、低光、低纹理、跟踪恢复；记录真实帧率、acquire/close、epoch。
+A03（12/01–02）：证据白名单、真正 AR 独占→释放→Camera2 still→恢复 AR 独占，通知 B 验证地图/新 epoch，Camera2Only 退路、标定板几何样例。
+A04–06（W2）：LocalFrameBundle、ImageLease、时间与坐标标定、主动观测。
+A07–09（W3）：协议/fencing、持久账本、授权快门/UI。尚未到期，不计为 W1 进度落后。
+
+GT5 (RMX3823) 实机：B 原有独占 ARCore 原型已有 TRACKING 和真实轨迹记录；A03 工程本机 JDK17、Gradle8.11.1 构建成功，Camera2 主界面能显示并保存 JPEG，竖屏画面明显非等比变形，横屏主观正常。两份 AR 诊断：
+  tracking=PAUSED；frames=2197 → 3123；fps=60.42885 → 60.311283
+  arTs=1791384615138323 → 1791384615139249（差 926 ns）
+  camTs=1791384585294046 → 1791384585294046（完全不变）
+  images=0；maxInflight=0；rot=0；vw=1240 vh=2772；dispChanged=true；uv=tf
+  img=640x480，tex=1920x1080，界面 JPEG 配置 4000x3000。
+解释：循环计数 +926 不是 926 个新图像；AR timestamp 的 1 ns/循环式变化明显异常，不能以 arTs 唯一值直接当真实相机图像数。Android camera timestamp 不动说明至少两次观测没有看到新相机时间证据，结合持续 PAUSED 需排查陈旧输入/元数据、会话配置、回调/时间戳问题。不能据这两次快照断言 HAL 停帧、硬件不兼容或特定代码就是唯一根因；images=0 仅是 JPEG reader 计数，不是 CPU YUV 计数。
+私有 captures 目录已有 16 个 JPEG 和 index.jsonl。照片没出现在系统相册是 A01 私有保存设计的预期结果；这些 JPEG 的具体模式必须查索引，不可据此宣布 SharedCamera 成功。
+
+GT7 (RMX6688) 已提交实验：Android16、ARCore 服务 1.57.262640093，SDK 依赖 1.51.0，JPEG 3840x2880。A01 和 A02 烟测索引各 50 行，分别 50 个不同 capture_id 和 50 个不同记录哈希，timestamp 非零。A03 累计 161 行（ID 和记录哈希唯一），仅 4 行有显式模式：Handoff 2、SharedAR 1、Camera2Only 1；其余 157 行无 capture_mode。证据是静态索引统计，不是全部实际 JPEG 的重新哈希，更不是 161 次独立三模式验收。模式矩阵只有 GT7 一行。
+
+================================================================
+2. W1 必须整改项（按优先级；每项含源码、依据、做法、验收）
+================================================================
+
+A-F01 [P0 / CONFIRMED 流程差异；GT5 根因 HYPOTHESIS]
+SharedCamera 首次 resume 没有等待真实 ACTIVE，且缺少 ARCore 接管后的元数据回调注册。
+源码：ar/ArSharedCameraController.kt 252–303、340–376、380–403、156–199。
+当前：正确创建 SHARED_CAMERA Session、包装 CameraDevice/Session 回调，配置 AR surfaces + app JPEG，TEMPLATE_RECORD repeating。但 onConfigured 设置 cameraConfigured=true，GL drawFrame 随即 resume；没有 onActive override，没有 sharedCamera.setCaptureCallback。metadataCallback 已存在不等于已在 AR 接管后注册。
+依据：官方 SharedCamera guide 的 onActive/resumeARCore 流程；官方 SharedCameraActivity.java 的 onActive、resumeARCore、setRepeatingCaptureRequest；Frame.getImageMetadata 对 shared mode 的限制。[R01,R02,R03,R05]
+改法：onConfigured 只表示配置完成；提交初始 repeating，等同一 generation 的 onActive 后才允许首次 resume，成功后注册 sharedCamera.setCaptureCallback。利用线程安全事件/状态协调 GL 与 camera actor，防止 resume/update/pause/close 竞态和重复 resume。ARCore active 期间遵循 SharedCamera 对请求控制的限制，不擅自覆盖 repeating。保留异常日志，s.update() 异常不能直接吞掉（380–403）。
+验收：每次启动带 epoch 记录 open/configured/repeating/active/resume/callback registered/first new frame；正常帧可取得 Android timestamp 及元数据；失败超时明确降级；至少 10 次开关/前后台回归。先官方样例对照，不把此修改当作已证实的 GT5 根因。
+
+A-F02 [P0 / CONFIRMED 配置风险；根因 HYPOTHESIS]
+默认 CameraConfig 被强制改变，JPEG 仅按单流尺寸上限选择，不能保证组合兼容。
+源码：ArSharedCameraController.kt 252–317、340–355、605–612；CaptureController.kt 295–302；HeadlessStillCapture.kt 211–218。
+当前：先 configure 再设置 CameraConfig，按 30fps/DO_NOT_USE 过滤后选最大 textureSize；JPEG 选择最大 <=12MP，若无该候选则选最大（甚至超过 12MP）；空列表假设 1920x1080。未核验具体组合、实际流速和默认配置是否可用。
+依据：Session API 明示换 CameraConfig 在部分设备可能持续 PAUSED；configure 应在 setCameraConfig 后检查所选配置支持的功能。SharedCamera 额外 surfaces 由应用真机验证。[R01,R03,R04,R06]
+改法：先保持默认 config 与原生 AR surfaces，Depth DISABLED，按设备能力选择有效输出；确需换 config 时在合法 paused 状态进行，随后 configure，记录实际配置，失败关闭该组合。基于实际支持列表选择 JPEG（含最小/低负载），不能假设 1920x1080 必存在；同机型按 ROM/ARCore/SDK/镜头/CPU/GPU/JPEG/fps/Depth/配置版本记录。GT5 先做第 4 节受控实验。默认/低负载仍不行才走真正独占回退。
+验收：记录默认配置与实际支持尺寸；无 JPEG、低分辨率、原高分辨率分别验证真实帧与 tracking；未经证据的组合不能进正式白名单。
+
+A-F03 [P0 / CONFIRMED API 误用]
+AR 显示旋转把角度 90/180/270 误传给要求 Surface 常量的接口。
+源码：ArSharedCameraController.kt 85–98、126–130、289–290、385–388、429–440、624–638；BackgroundRenderer.kt 105–136；docs/A02_SharedCamera探针.md 65–80。
+当前 rotCandidates=[0,90,270,180]，把 displayRotationDegrees() 传入 setDisplayGeometry；UV 非 NaN 就锁定 rotation，失败用固定 UV；swapDims 可无证据交换视口宽高。A02 文档由错误参数推断 ROM 异常不成立。
+依据：Session.setDisplayGeometry(displayRotation,widthPx,heightPx) 要求 Surface.ROTATION_0/90/180/270（整数 0/1/2/3），使用真实显示区域像素宽高；影响 UV、投影和 hit-test。官方 HelloAR 使用 DisplayRotationHelper.updateSessionIfNeeded。[R04,R07]
+改法：独立命名 displayRotationConstant 与 jpegOrientationDegrees；将真实 display.rotation 常量传给 ARCore，正确同步 surface 尺寸变化与显示旋转，变化时更新而非每次循环无条件重设；去掉 NaN 猜方向、默认固定 0 和无标定 swapDims。无效 UV 检查所有值 isFinite（现代码仅 isNaN，未挡 Inf）；失败明确 GEOMETRY_UNAVAILABLE、可保留纯诊断显示，但禁止 AR overlay/hit-test/米制引导依赖此映射。不要把有限 UV 当标定通过。只有新有效纹理帧才标实时。
+验收：竖屏、横屏、反向横屏、支持的倒竖屏，分别稳定保持；标定板四角及非对称标记确认旋转/镜像/裁剪，验证图像到视口和反映射误差。GT5 和 GT7 均测试。不能仅测试旋回横屏成功。
+
+A-F04 [P0 / CONFIRMED 缺失几何处理；GT5 已观察]
+Camera2Only 竖屏预览拉伸，且 JPEG orientation 与显示几何混用风险。
+源码：MainActivity.kt 38–68、136–142；activity_main.xml 7–10；CaptureController.kt 142–176、304–322；HeadlessStillCapture.kt 220–238；ArSharedCameraController.kt 614–633。
+当前：SurfaceView 全屏 match_parent，直接交 surface；surfaceChanged 空实现，没有预览输出尺寸选择及比例映射。Android 官方解释 SurfaceView 会适配方向但默认按 View 宽高缩放，不保证纵横比。[R08,R09]
+改法：从 StreamConfigurationMap.getOutputSizes(SurfaceHolder/SurfaceTexture 对应类型) 选择与视口/目标成片比例适合的实际 preview size；用受支持的 buffer 尺寸、等比 Fit 或 CenterCrop（记录 crop 和有效区域），响应 window/surface/rotation 变化，保证所用流与实际 session 一致。可复用 Google Camera2 preview codelab 的 compute/transform 思路，不为 UI 拉伸去改 ARCore 内参。对 JPEG 使用官方 orientation 语义，必要时 OrientationEventListener 区分物理持机方向与屏幕旋转，未知明确处理；验证实际 JPEG 像素尺寸和 EXIF，因为 HAL 可旋转像素或写 EXIF。不能把 request 的 width/height 当已解码 JPEG 尺寸。倾斜手机本身的透视/滚转不等同显示拉伸，任意角度地平线自动校正并非 W1 必需。[R10]
+验收：同位置同姿态拍棋盘或圆形标靶，横/竖/轻微倾斜对比；像素比例、方向、裁剪范围正确；照片旋转及 EXIF 与记录吻合；记录 P_IMG/P_CANONICAL/P_VIEW 映射。初始验收可预注册例如标定靶尺度比误差 <=2%（建议工程门槛，非官方指标，正式阈值依据试点冻结），映射不合格标 UNAVAILABLE。不同光学镜头/畸变或不同视场不能盲用单一 H。
+
+A-F05 [P0 / CONFIRMED 架构缺口]
+所谓 AR_EXCLUSIVE_HANDOFF 并不是独占 ARCore 回退。
+源码：ArProbeActivity.kt handoff/restoreAr；ArSharedCameraController.kt 203–218、252–255；mode/ModeRouterActivity.kt 32–40、75–99；CaptureMode.kt 4–13；ModeRouter.kt 42–59。
+当前：AR 探针停止 SharedCamera，HeadlessStillCapture 拍摄，再 controller.start() 重建 SHARED_CAMERA Session。模式页 Handoff 按钮直接调用 runHeadless(AR_EXCLUSIVE_HANDOFF)，未建立独占 AR、释放和恢复链路；此路径的 capture_mode 标签不能证明实际进行了 handoff。白名单只是决策显示，手动探针可绕开（调试允许，正式自动模式必须门控）。
+依据：00/01/13 和 A03 手册要求共享失败后 ARCore 独占引导→释放→Camera2 still→恢复独占，不能证明地图连续则新 epoch；官方 HelloAR 为独占参考。[R07]
+改法：增加 ARExclusive adapter，普通 Session(activity)（非 SHARED_CAMERA），复用已有 B 独占原型经验证的采集流程与官方生命周期；统一 coordinator 管理三种 adapter，独占模式下用 ARCore CPU image，不另开 Camera2；拍照时退出独占，确认资源释放，Camera2 完成后关闭并恢复独占。真实模式由实际状态产生而不是按钮传来的字符串；AR_HANDOFF 为 00 的 wire 命名，旧 AR_EXCLUSIVE_HANDOFF 用显式映射兼容，和 D 确认 11 枚举。Camera2-only 不宣称米制能力。ARCore 恢复时立即发布新 ar_session_epoch；B 建新 map_epoch/验证地图，旧目标失效。
+验收：GT5 即使 SharedCamera NO_GO 仍能独占 TRACKING；一张 still 前后完整状态与时间/epoch trace；若恢复失败，明确退 2D。仅在模式页面拍一张 headless 不算 handoff 通过。
+
+A-F06 [P0 / RISK 生命周期竞态；CONFIRMED 固定延迟/超时未检查]
+多个控制器之间没有统一 owner 与完成屏障。
+源码：CaptureController.kt 62–85、90–139、142–176、324–327；ArSharedCameraController.kt 76–121、203–248、321–376；HeadlessStillCapture.kt 56–99、174–209；MainActivity.kt 101–113、117–142；ArProbeActivity.kt handoff/stop/restore。
+当前：stop() queueEvent pause/close 后 latch.await(1500ms) 不检查布尔结果就继续关 Camera2；handoff 固定 600ms 后打开 Camera2；Headless onSaved/onError 回调可能在资源关闭之前发出；close() 从 UI 线程修改 camera actor 的 LinkedHashMap；旧 onOpened/onConfigured 未统一 generation/stopping 守卫，关闭/重开和 late callbacks 有竞态。旧 inflight、imageCache、arFrameTimes 无完整清理/隔离。fail() 多数只报告错误而无统一释放。
+依据：CameraDevice.close 之后以 onClosed 作为设备关闭完成证据；SharedCamera 官方示例有状态同步。原型必须以真实生命周期为准，不能把固定睡眠视为释放证明。[R02,R11]
+改法：唯一 CameraSessionCoordinator + 串行 actor；跨线程操作通过消息和 ack，不能阻塞承载 ack 的线程。明确 CLOSED/OPENING/CONFIGURING/ACTIVE/STOPPING/ERROR（必要的 SWITCHING）；所有回调带 generation/session token，拒绝旧回调；生命周期先停新请求和消费、处理在途，再按官方路径停 AR/相机、关闭 reader/surface/GL 资源，等待相应完成屏障。独占 ARCore 没有应用可直接访问的 CameraDevice 时不能虚构 onClosed，依据官方 pause/close、应用完成确认和受控 reopen 结果验证。超时不继续盲开，记录 UNKNOWN/ERROR 后安全重建或回退。不要用 UI 线程等待锁、join 或 latch 导致 ANR。退出/权限拒绝/后台不允许晚到 callback 又启动相机。已提交快门与旧会话事件保留对账，不能一律丢弃。
+验收：快速进出页面、权限拒绝/撤销、Home、旋转、锁屏、拍摄过程中退出、重复点击模式；每一轮同一时间只有一个有效 owner，旧 generation 不污染新会话；close 超时注入不得抢占；无 crash/ANR、资源泄漏；保留实际 trace 和失败分支。
+
+A-F07 [P0 / CONFIRMED 缺陷；串错或丢图为待复现风险]
+三条 JPEG 路径缺统一的图像-元数据精确关联，still 不能用 latest-only。
+源码：CaptureController.kt 181–291；ArSharedCameraController.kt 148–199、483–601；HeadlessStillCapture.kt 106–192；CaptureModels.kt。
+当前：Camera2Only 根据 inflight 第一个 bytes==null 的项取图，不读取 Image.timestamp；两个在途时，前一请求超时/丢失、迟到图可绑定到下一请求。Headless 虽仅一个 pending，但也没有 timestamp 验证。SharedAR 用 request tag 匹配结果，图像采用 acquireLatestImage（会主动丢弃旧图）；cache 只保留 8 条，允许 2ms 最近匹配但没有单独记方法与差值；有 JPEG/metadata 缺失的 timeout 分支可能把未证实绑定记录为成功；JPEG 正式请求应独立于普通预览覆盖策略。
+依据：Android platform-samples Camera2ImageCapture.takePhoto 的 resultTimestamp/image.timestamp 匹配（其 API>=29、非 DEPTH_JPEG 有明确条件）；ImageReader 官方文档 acquireLatestImage 会丢旧帧；Camera2 timestamps/output base 需按实际配置验证。[R12,R13,R14]
+改法：共享 StillCaptureMatcher，正式快门先只允许一个在途，限制新请求、缓存字节和持久化队列；request tag/capture_id→CaptureResult.SENSOR_TIMESTAMP，Image.timestamp→bytes，按 (camera_session_epoch,实际可比时间戳) 一对一匹配。两个回调任意顺序都可；当前 minSdk26，严格匹配的设备/API/输出时基必须实测，不能把新 API 样例无条件套给所有旧系统。非可比/无法精确匹配标 UNAVAILABLE 或 UNKNOWN，不把最近图当正式原图。保留被验证的必要近似路径时单独记录 method/delta/uncertainty/validity，默认正式 still 不使用 2ms 猜测。正式 reader 使用 acquireNextImage 并及时 close（try/finally），在连续 app surface 的约束下对当前待匹配时间戳保留有限候选，过载显式失败而非静默替换。普通分析帧可 latest-only。补 onCaptureStarted/onCaptureFailed/onCaptureSequenceAborted 等回调和迟到事件处理；超时不自动触发下一次物理快门。索引字段记录真实 image_timestamp 和 result_timestamp、匹配方式、输出时基和 epoch。
+验收：fake matcher 测试图先到/结果先到、双请求、旧图迟到、缺图/缺 result、重复回调、不同 epoch、缓存满、超时；禁止绑定错误 ID。实机每种候选模式 50 次唯一 attempt_id/capture_id、每次终态、文件名/哈希/实际尺寸及 EXIF 一一对应；不只检查索引行数。
+
+A-F08 [P0 / CONFIRMED 诊断和 W1 验证不足]
+帧率统计误把循环次数当真实图像；没有 CPU image 消费验证；关联队列可重复填入陈旧帧。
+源码：ArSharedCameraController.kt 404–419、443–477、156–199；docs/A02_SharedCamera探针.md。
+当前：LATEST_CAMERA_IMAGE 下每次 update 成功都 frameCount++，arFrameTimes 塞入两种 timestamp；只读内参，无 acquireCameraImage；PAUSED/无新图时仍更新统计。GT5 日志的 AR timestamp 与 loop 一起 +1ns，camTs 不变，需单独检查真实图像。现有 imagesAcquired/maxInflight 只统计 JPEG/部分请求，不代表 CPU 图像池；tracking=PAUSED 没有 failureReason。
+依据：ARCore Config.UpdateMode、Frame.getTimestamp/getAndroidCameraTimestamp/acquireCameraImage、Camera.trackingState/failureReason。[R05,R15,R16]
+改法：分开 render/update 次数、正值且严格递增的独特 camera timestamp、CPU image acquire 成功/close/丢弃/异常、JPEG acquire/close；独特 timestamp 仍需结合实际 CPU image timestamp 和元数据验证；跟踪有效率按新鲜样本或时间窗口定义，非 TRACKING 不发布可用 pose，2D 仍可消费新图。记录 trackingFailureReason 和每类异常。只在当前 frame 获取必要图像，try/finally close，避免在 GL 线程做 JPEG/模型推理或阻塞 IO；50 张测试期间验证 CPU 图像和 tracking 同时工作。ar_diag 按 run_id/epoch 原子替换或结构化日志，含单调收到时间；新会话不能读旧状态。帧计数、pose 和 intrinsics 绑定同帧。
+验收：手动运动、静止、镜头遮挡、低纹理/低光、仍拍 JPEG 时记录真实 fps 与有效率、异常和恢复；timestamps 不动时明确 STALE，不能显示正常实时空间能力；连续 10 分钟检测 acquire/close 对账。
+
+A-F09 [P0 本周最小隔离；A05 完整实现为 W2 / CONFIRMED]
+时间关联缺少时钟域、epoch、tracking、新鲜度；40ms 只是时间窗口不是 pose 证据。
+源码：ArSharedCameraController.kt 143–145、165–189、405–419、503–507；CaptureModels.kt 9–29、32–51；StillWriter.kt 63–87；CapabilityProbe.kt 53–54。
+当前：requestElapsedNs 与 arAndroidCameraTsNs 直接相减，且 arFrameAgeNs 在改写为最近关联帧之前计算，可能属于不同帧；仅 bestDiff<=40ms 就设置 arAssociationValid，缓存只含 timestamp 不含 pose/tracking/epoch；可能将 stale/PAUSED/旧会话数据当可用。0 表示缺失与 11 的 null 冲突。
+依据：Android SENSOR_INFO_TIMESTAMP_SOURCE；ARCore Frame.getAndroidCameraTimestamp、Camera.getPose 的中心行曝光中心语义；11 TimePoint/FrameTiming/Association。[R05,R14,R16]
+改法：本周最低限度禁止无时钟/无 tracking/无新鲜 pose 的关联标 valid；每次会话标 clock_id 和 epoch，记录真实相机时间源；同一 camera/session/output base 的关联可在 CAMERA_UNKNOWN 内进行，但 UNKNOWN 不跨子系统精确比较，ARCORE_FRAME 不直接与 DEVICE_MONOTONIC 相减。REALTIME 同一设备同 boot 才可建立可比关系；无法确认输出时基时 null。W2 结合 B 的 TimePoint/ClockMap/Association 参考实现，在 Kotlin 实现同合同并验证；每个候选 pose 保存同帧 tracking、reference time、几何与不确定性。曝光首行、曝光时长、rolling shutter skew、中心行 pose 分开；若模型允许中心行近似 t_start + t_skew/2 + t_exp/2，必须核实读出/裁剪语义和不确定性。记录 signed delta、freshness、method、uncertainty、valid、reason_code；时钟域未知或误差未校准时拒绝自动米制动作，不虚构 CI。40ms 可以是试验参数，不作为精度保证。
+验收：混合时钟/旧 epoch/重复/PAUSED/超时/未知值的负例；静态及已知旋转标定，报告误差和拒绝率；A05 提交真实帧 fixture 与 B/C 映射。此项不要求 W1 做全量插值或多机同步。
+
+A-F10 [P1，本周先降无效复制 / CONFIRMED；性能量级为估算]
+SharedCamera 连续 JPEG 应用层复制过重，Writer 执行器泄漏/无界积压。
+源码：ArSharedCameraController.kt 148–154、528–560；StillWriter.kt 19–23、56–60；各 Controller 的 writer 创建。
+当前：GT7 长跑报告发现额外 app JPEG surface 约30fps；即使 inflight 为空仍复制 ByteArray。按样本3.8MB×30约114MB/s应用层复制（非实测整体带宽、非 GPU 负载），可能有 GC、热与功耗风险。Cache 8 项也可占几十 MB；Executor 无 shutdown，执行队列默认无界，inflight 移除后仍可继续排入写盘，多个控制器可能同时追加同一个索引。
+改法：无正式请求时及时 acquire/close 但不复制；请求在途时受控缓存，仅保留匹配所需；不能因优化而丢正式 JPEG。建立唯一有界 writer，按队列和字节预算背压，记录 close/shutdown 和在途结算；共享模式的 app surface 仍可能由 HAL 持续编码，优化复制不等于消除编码，是否降分辨率/使用不同模式以实测为准。GL 线程周期性写诊断文件改为异步、有界采样。
+验收：GT5/GT7 可用模式 10 分钟，记录真实图像率、PSS/GC、温度、在途缓存字节、reader outstanding、writer backlog，前后台/20次切换后线程数不持续增加。50 张数据正确性不退化。
+
+A-F11 [P1 W1 证据质量；A08 完整事务在 W3 / CONFIRMED]
+StillWriter 成功语义弱于代码注释，私有保存本身不是错误。
+源码：StillWriter.kt 19–60、63–101；CaptureController.kt 266–291；HeadlessStillCapture.kt 174–199。
+当前：tmp.renameTo 失败走 copyTo(finalFile,overwrite=true)，不能保证原子提交；未验证 JPEG 解码/实际尺寸，sha256 只证明当前字节；appendIndex 失败被 runCatching 吞掉，仍 onDone(record)；unknown 字段填 0。持久化执行器无关闭。
+改法：保留私有原图（A01 正确），保存时验证文件实际存在、长度、可解码及必要元数据；同文件系统安全提交，rename/move 失败显式处理，避免半成品成为正式文件或覆盖既有 capture_id。索引失败不可悄悄报告账本完成，应保留待对账记录。W3 A08 执行 SQLite/Room 账本和 outbox，先 durable SUBMIT_INTENT 才硬件调用；写盘/数据库是两个资源，设计恢复对账，不宣称跨资源天然原子。UNKNOWN 不盲目重拍。文件 PERSISTED 与上传/修图/相册导出分离。
+验收：写盘失败、磁盘满、rename 失败、索引失败、崩溃恢复等注入；任何声称完成的 ID 都能查到实际原图，元数据缺失显式标记，哈希重新计算。W1 至少验证 3 张和 50 次对应的样本/清单，完整事务按 A08/A11。
+
+A-F12 [P1 本周验收 / CONFIRMED]
+能力探测和白名单没有反映真实配置；AR 安装可用性检查流程不完整。
+源码：CapabilityProbe.kt 34–89；ArAvailability.kt 20–46；ArSharedCameraController.kt 203–218；ModeRouter.kt 28–78、114–135。
+当前：能力枚举含 hardware level/size/timestamp source，值得保留；但 ARCore=NOT_IMPLEMENTED_W1、supported_modes 固定 CAMERA2_ONLY、verified_modes 空；权限写 GRANTED 不是实时授权检查；第一个后摄或默认 "0" 不代表有效选定镜头。ModeRouter 按型号 RMX6688 判断 verified，所有机型写同一 evidence 路径；无验证 run_id/版本/实际 surfaces 关联。UNKNOWN_CHECKING 当 unsupported；首次 requestInstall 传 false，SUPPORTED_INSTALLED 分支又直接返回而跳过 requestInstall；官方要求 AR Required/Optional 在创建 Session 前检查兼容服务及设备 profile 下载。[R20]
+改法：区分检查中、可安装、已安装、用户拒绝、设备不支持、运行组合失败。按官方 AR Optional + requestInstall 流程管理首次/返回，记录原因而非阻断基础相机。能力 probe 与实际模式运行证据合并；真实 camera_id（含逻辑/物理信息）、ARCore 服务版本、ROM、配置、校准和 verification_run_id；白名单只接受相符配置，更新后复验；未知不伪造成功；调试手动 probe 明确标 NOT_VERIFIED，不允许正式自动模式绕过。无可用后摄明确失败而非假设 ID=0。
+验收：GT5/GT7 分别导出真实 capability/verified mode，更新/失败模式后不得继续使用旧证据；授权拒绝、检查中、AR 缺失均可回到 Camera2Only。
+
+A-F13 [P1 A05/A09，W1 先确认拍照质量 / RISK]
+HeadlessStillCapture 在 onConfigured 直接发 still，缺少收敛及超时后的 3A 语义。
+源码：HeadlessStillCapture.kt 101–127；CaptureController.kt 155–158、205–227；ArSharedCameraController.kt 510–516。
+依据：Google CameraView 历史实现 lockFocus/PictureCaptureCallback 和 Open Camera 衍生实现 CameraController2 的 WAITING_AUTOFOCUS/PRECAPTURE 与超时。[R17,R18]
+改法：普通相机和 headless 路径根据支持的 AE/AF/AWB 能力，建立预捕获/曝光收敛与有界等待流程，或在无法收敛时明确低置信、提示/拒绝自动拍。SharedAR 不能擅自接管 ARCore active repeating，应遵守官方允许的控制方式并测试。不要机械复制旧 CameraView 或高级闪光实现。保存实际 AE/AF/AWB、曝光、ISO 与模糊风险，状态未知不填已收敛。无 AF 硬件的设备允许按能力退化。
+验收：暗光/明亮、不同距离、运动下照片可打开、方向正确、记录对焦曝光状态；测试低光失败原因、等待耗时和后续自动快门约束。
+
+A-F14 [P1 W1 工程复现 / CONFIRMED]
+硬编码本机路径和验收脚本误判。
+源码：android/gradle.properties、tools/env.sh 4–23、setup_toolchain.sh 81–83、build_debug.sh、install_debug.sh、make_tmp_junction.ps1、decompile_apk.sh；tools/smoke50.sh 36–41、65–85、99–120；ar_smoke50.sh 28–40、85–98、125–134；ar_longrun.sh 20–33。
+当前：D:/pdtmp/jvm 硬编码已在 B 电脑导致构建失败，旧 04_端侧实现/android/out 路径与实际仓库 android/ 不符。脚本依赖本机目录和固定点击坐标；AR smoke 3秒无新增 index 时再点快门，可能重复物理曝光；Camera2 smoke 亦有备用坐标和重试，甚至可能误触其他界面。读取旧 ar_diag.txt 可误报 TRACKING；longrun 每分钟取样 10 次，首尾只有 9 次 60s 间隔（实际时长需记录），且不校验唯一帧。多机 adb 未指定 serial；修改屏幕超时/旋转/常亮设置后未恢复。
+改法：共享 Gradle 配置不绑定 D 盘，个体 tmpdir/SDK/JDK 通过本地配置/env 处理；默认 ./gradlew.bat / ./gradlew；记录 JDK17、Gradle8.11.1、AGP8.7.3、Kotlin2.0.21、ARCore SDK1.51.0，暂不无理由升级。local.properties 不提交，检查 ignore；便携下载记录来源和校验值，debug keystore 仅测试不得当正式签名。脚本路径基于当前仓库，支持明确设备 serial、run_id、apk hash；使用明确测试入口/控件和每次唯一 attempt_id，等待终态，不因 timeout 再点。每次进入验证新 session/时间戳，非前台停止；测试结束恢复设备设置。实际单调时长 >=600s，统计真实帧、异常、池高水位；退出码必须反映失败。不得把历史索引当本轮结果。保留失败日志。
+验收：干净克隆的第二台电脑无需创建特殊 D 盘即可按 README 编译/安装；同一轮 50 次尝试的 ID 和终态完整；模拟慢保存不会多拍；两个设备连接不串；日志可复现、无无关设备/用户操作。Android 单测至少覆盖 geometry/rotation、matcher、mode/owner、失败路径，现有 JUnit 依赖不等于实际测试通过。
+
+A-F15 [P2 产品体验 / PLANNED，不是 A01 失败]
+系统相册导出与按钮布局。
+源码：StillWriter.kt 19、MainActivity/ArProbeActivity XML 布局。
+改法：保留原图/索引，通过 MediaStore.Images（Android10+ RELATIVE_PATH、IS_PENDING 完成后发布；26–28 按系统版本和权限设计）[R21]独立导出或分享；明确保存成功 vs 导出失败；不改原图，不滥用全文件访问权限。缩略图/用户导出按 A09/A12/A15 排期。大字体下按钮断行需响应式布局，实际能力状态清晰显示。
+验收：私有文件、导出文件与索引可核对，方向/EXIF 不错，拒绝/失败不丢原图。不是 W1 空间门禁。
+
+================================================================
+3. 逐文件核对与后续接口交接（不要求提前做完）
+================================================================
+源码根：android/app/src/main/java/com/dafeiyu/photodirector/
+MainActivity.kt：F04/F06/F12；异步能力探测结束前可能 onPause，需前台 token；按钮只是诊断入口。
+CaptureController.kt：F04/F06/F07/F09/F13；start/close 的 actor 不变量、错误清理。
+CapabilityProbe.kt：F12；不能把独立单流支持当组合 verified。
+CaptureModels.kt：F07/F09/F11；把 0/空字符串未知值适配 null，新增明确 capture/session/epoch 和 metadata evidence。
+StillWriter.kt：F10/F11/F15；有界单写者、真实文件校验与对账。
+ArAvailability.kt：F12；异步 availability/install 流程。
+ArProbeActivity.kt：F05/F06/F15；固定延时、取消/页面生命周期，handoff 真实状态。
+ArSharedCameraController.kt：F01–F03、F05–F10、F12–F13；重点整改，保持现有正确包装回调、Depth off。
+BackgroundRenderer.kt：F03；去猜测/fallback 伪装；GL 资源释放、零时间戳不渲染陈旧画面。
+CaptureMode.kt：F05；wire enum 对齐。
+ModeRouter.kt：F05/F12；配置级 evidence、实际模式路由。
+ModeRouterActivity.kt：F05/F06；不能靠按钮名产生虚假 handoff；限制重复 headless 调用。
+HeadlessStillCapture.kt：F05–F07/F11/F13；关闭屏障、仍需严格关联及曝光质量。
+Gradle/Manifest/resources/tools：F04/F14/F15；保留 AR Optional、正常 CAMERA 权限、debug-only 探针导出策略，正式版本不得开放调试快门。
+
+合同文件审查：
+  capability_profile.sample.json：本地子集，缺真实 ARCore/verified 配置；A02/A03 补实际证据。
+  local_frame_bundle.sample.json：方向正确但仅示例；包含 image_lease 的示意字符串仅本机，不得发网络。没有 runtime FrameBundle/ImageLease。
+  capture_event.sample.json：SUBMIT_INTENT 示例，不是实际账本；A07/A08 适配。
+  capture_ledger.sql：已有唯一 capture_id、事件/outbox 等 DDL，保留；缺 Kotlin 运行时和崩溃对账。SQL 不等于硬件事务已实现。
+
+A04–A06：B/C 联调正式前必须有共同 FrameBundle 接口。字段以 11 为准，包括 frame_id/device_session_id/camera_session_epoch_id/calibration_epoch_id/ar_session_epoch_id、capture_mode、observation_purpose/request_id、FrameTiming、ImageGeometry、image_lease、Pose、associations、quality、tracking_state。01 输出原始同帧 AR pose 和内参，02 负责 Anchor/map，03 消费真实图像。Frame/Pose/Camera 对象及 Image 不得跨线程延迟读取或持久化为历史 snapshot；必要时在当前帧复制数值/有界图像数据。普通分析 latest-only；主动观测使用独立有界请求队列和明确终态。非 tracking 不阻塞 C 的 2D。
+A07–A09：校验 ns 字符串/枚举/有限数值、时钟域、TTL、权限及全部 epochs；D 签发，A 唯一提交硬件；设备端持久账本去重，SUBMIT_INTENT→SUBMITTED→EXPOSURE_STARTED→PERSISTED，回调缺失不补造；UNKNOWN 对账不重拍，旧事件不因新 plan 丢失。A10–A21 按原手册执行，不扩大本周范围。
+
+建议最小结构（名称可调整，不硬性要求照抄）：CaptureEngine 对外；CameraSessionCoordinator 唯一 owner；Camera2Adapter、SharedARAdapter、ARExclusiveAdapter；共享 StillCaptureMatcher、ArtifactWriter；W2 再实现 FrameTimingMapper、ImageGeometryMapper、ImageLease/FrameBundle。每个组件先测试再集成。不要把 UI、网络、空间地图、评分全部塞进一个 Controller。
+
+================================================================
+4. GT5 根因定位：受控试验（最先执行）
+================================================================
+每轮记录 APK commit/hash、设备型号/ROM/Android、ARCore 服务版本与 SDK、权限、实际 camera config、输出尺寸与 format、时间源、真实帧统计、tracking/failureReason、onConfigured/onActive/resume/close 回执。固定环境（有纹理、正常光照、缓慢移动），对照 GT7；关闭 Depth，不新增其他流。保留原始失败日志。
+
+E0：复现现有 A03，不改配置，保存 GT5 两类时间戳/CPU image/Camera2 callback 证据。现有快照作为已有失败基线，不需无目的重复。
+E1：用同 SDK 版本的 Google 官方 SharedCamera sample（能取得时优先 v1.51.0），保持官方原始配置与操作流程，在两机验证。样例成功不证明 12MP JPEG 组合；样例失败先检查权限/服务/设备资格和实际配置。
+E2：独占普通 Session + 默认 config，真实 CPU image/pose。B 已有正面记录，再用统一采集接口确认。
+E3：以 E1 或正确最小流程建立 SharedCamera，先仅 ARCore 默认 surfaces，不添加 JPEG，确认 fresh frame/pose。注意只改变一个因素。
+E4：在 E3 基础上按实际支持列表增加低负载 JPEG surface（如 1920x1080，仅若支持），验证仍拍/CPU image/metadata。记录 app surface 是否连续输出。
+E5：再尝试原 4000x3000 JPEG；必要时逐级比较其他支持尺寸。将 CameraConfig 最大纹理选择作为独立变量，不和分辨率/生命周期一起改。
+E6：验证真正 AR 独占→Camera2 still→恢复独占、确认释放和 epoch。独占可用而 SharedAR 不可用时，GT5 正式走此回退；若独占也不稳则只允许 Camera2Only/2D。GT7 也需重新验证修复后的配置。
+
+短筛建议：每个组合先 30–60 秒正常跟踪与少量手动 still，只有通过才进入完整 10 分钟/50 张测试（这是执行顺序建议，不是替代 13 门禁）。如单独研究 F01 resume 时机、callback 注册或 CameraConfig，做独立 commit/单变量比较，不以修复后偶然恢复宣称因果已证明。不能用 rot=0/uv=tf/loop fps 代替真实验收。
+
+================================================================
+5. 统一验收矩阵和回交材料
+================================================================
+每个设备、实际配置、模式、APK 单独记录 GO / NO_GO / INCONCLUSIVE / NOT_RUN。失败的 SharedAR 不阻止已验证的独占或 Camera2Only；没有可靠空间能力不得声称 H1 成立。
+
+T01 权限与生命周期：授权/拒绝、AR 不可用/安装返回、快速进出、Home/恢复、锁屏、屏幕旋转，完整 owner 状态，无 crash/ANR/资源泄漏。
+T02 新鲜帧：真实 camera/CPU image timestamp、frame ID、trackingFailureReason、实际 FPS；不将重复或异常 frame timestamp 当新曝光。JPEG 期间 2D/3D 各自的有效率与缺失必须记录。
+T03 连续运行：每候选目标配置 >=600 秒，记录 P50/P95 时延、有效帧、内存/温度/池/异常和恢复；至少覆盖低光、低纹理、移动与跟踪丢失。
+T04 50 次间隔 still：严格 attempt_id→capture_id→result/image→文件/哈希→终态；失败也保留，不重按快门，不用旧索引凑数。现有 50/50 的历史证据保留，不直接宣称修复后的 APK 也通过。
+T05 几何：标定板、非对称标记，横竖及支持的其他方向；原始 K、preview/CPU/JPEG 的实际尺寸、裁剪、orientation/EXIF、映射误差和无效情况；不能只证明转回横屏后 TRACKING。
+T06 Handoff：从真正独占 AR 开始，释放确认、still、释放确认、恢复，B 收到旧目标失效、新 session/map epoch；失败明确退 2D，记录端到端延迟。
+T07 故障与数据：fake matcher 回调乱序/迟到/超时/错 epoch/重复/丢图、磁盘/索引写入失败；正式事务故障注入按 A08/A11。
+T08 环境复现：另一台电脑干净 clone，按 README 和 Wrapper/JDK17 构建，记录 APK hash 与版本，脚本不用 A 本机绝对路径，ADB 指定设备。
+
+W1 交付：独立修复 commit 列表（F 编号），两机 mode_matrix.csv、capability JSON、每轮 surface/config/version/epoch、运行 trace、真实图像/时延/温度/异常记录、逐张索引与可复核原图及 SHA256、标定板样例、失败与回退表、编译/测试命令、APK hash。更新 13 门禁需要主责与独立复核，不写未经证实的 PASS。A 把 FrameBundle 最小可用合同和状态事件给 B/C，D 得到能力和快门字段。B 可继续独占原型 S05，不必等待 SharedAR 修复，更不能自行抢相机资源。
+
+本周建议提交顺序（不是强行固定类名）：
+  1) 复现/诊断与真实帧统计（F08、F14 的测试关键部分）。
+  2) 官方 SharedCamera 生命周期与配置对照（F01、F02），失败立即验证独占回退（F05）。
+  3) 修正显示旋转、预览比例与标定（F03、F04），同步更新错误的 ROM 根因文档。
+  4) owner/关闭/epoch 隔离（F06），补白名单与可用性（F12）。
+  5) still matcher 与最小持久化正确性（F07、F11），关闭无效关联（F09），改善资源消耗（F10）。
+  6) 按 W1 矩阵重新验收。再进入 A04–A06；完整事务、相册、产品 UI 按原排期。
+
+================================================================
+6. 可追溯来源（直接打开核对，不以博客或 AI 答案代替）
+================================================================
+以下链接为本次实际检索或打开的官方文档/具体仓库源文件。官方手册优先于历史样例。复制第三方代码前核查许可证、保留版权声明、锁定实际采用 commit；只复用必要片段，非整库移植。
+
+[R01] Google ARCore: Shared camera access with ARCore（onActive/resume、wrapped callbacks、setCaptureCallback、surface 限制）
+https://developers.google.com/ar/develop/java/camera-sharing
+[R02] Google ARCore Android SDK: SharedCameraActivity.java，main（onActive、resumeARCore、setRepeatingCaptureRequest）
+https://github.com/google-ar/arcore-android-sdk/blob/main/samples/shared_camera_java/app/src/main/java/com/google/ar/core/examples/java/sharedcamera/SharedCameraActivity.java
+[R03] SharedCamera Java API
+https://developers.google.com/ar/reference/java/com/google/ar/core/SharedCamera
+[R04] Session Java API（setDisplayGeometry、setCameraConfig、configure、pause/close）
+https://developers.google.com/ar/reference/java/com/google/ar/core/Session
+[R05] Frame Java API（getAndroidCameraTimestamp、getTimestamp、getImageMetadata、acquireCameraImage）
+https://developers.google.com/ar/reference/java/com/google/ar/core/Frame.html
+[R06] Configuring the camera
+https://developers.google.com/ar/develop/java/camera-configs
+[R07] Google ARCore Android SDK HelloArActivity.java（独占会话、displayRotationHelper、纹理和 update）
+https://github.com/google-ar/arcore-android-sdk/blob/main/samples/hello_ar_java/app/src/main/java/com/google/ar/core/examples/java/helloar/HelloArActivity.java
+[R08] Android Camera2 camera preview（SurfaceView 比例、传感器和 display 方向、裁剪）
+https://developer.android.com/media/camera/camera2/camera-preview
+[R09] Google 官方预览 codelab（源仓库入口、可调整 Surface）
+https://developer.android.com/codelabs/android-camera2-preview
+https://github.com/android/codelab-android-camera2-preview
+[R10] Camera2 CaptureRequest.JPEG_ORIENTATION（设备姿态/EXIF/像素旋转）
+https://developer.android.com/reference/android/hardware/camera2/CaptureRequest#JPEG_ORIENTATION
+[R11] CameraDevice API / StateCallback.onClosed
+https://developer.android.com/reference/android/hardware/camera2/CameraDevice
+https://developer.android.com/reference/android/hardware/camera2/CameraDevice.StateCallback
+[R12] Android platform-samples Camera2ImageCapture.kt（takePhoto，resultTimestamp 与 image.timestamp；当前 main 约447–478行，样例含 API/格式条件；不照搬其全部错误处理）
+https://github.com/android/platform-samples/blob/main/samples/camera/camera2/src/main/java/com/example/platform/camera/imagecapture/Camera2ImageCapture.kt
+[R13] ImageReader API（acquireLatestImage vs acquireNextImage，maxImages 和 close）
+https://developer.android.com/reference/android/media/ImageReader
+[R14] CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE、CaptureResult
+https://developer.android.com/reference/android/hardware/camera2/CameraMetadata#SENSOR_INFO_TIMESTAMP_SOURCE_UNKNOWN
+https://developer.android.com/reference/android/hardware/camera2/CameraMetadata#SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+https://developer.android.com/reference/android/hardware/camera2/CaptureResult
+[R15] ARCore Config.UpdateMode
+https://developers.google.com/ar/reference/java/com/google/ar/core/Config.UpdateMode
+[R16] ARCore Camera Java API（getPose、tracking state/failure reason）
+https://developers.google.com/ar/reference/java/com/google/ar/core/Camera
+[R17] Google CameraView 历史相机库 Camera2.java（lockFocus、PictureCaptureCallback、precapture、unlockFocus）
+https://github.com/google/cameraview/blob/master/library/src/main/api21/com/google/android/cameraview/Camera2.java
+说明：历史实现仅参考 3A 状态模式，不推荐把旧库作为新的依赖。
+[R18] Open Camera 衍生仓库 CameraController2.java（WAITING_AUTOFOCUS、WAITING_PRECAPTURE_START/DONE、timeout）
+https://github.com/jamsinclair/ow-camera-android/blob/development/app/src/main/java/net/sourceforge/opencamera/cameracontroller/CameraController2.java
+说明：是衍生项目，不声称为最新版 Open Camera 官方上游；仅用于交叉参考具体状态机。正式代码仍以官方 Camera2 API 为准。
+[R19] Android 官方 Camera Samples 仓库（预览、Camera2 管理、MediaStore 等架构入口）
+https://github.com/android/camera-samples
+[R20] Google Enable AR in your Android app（AR Optional、可用性和安装/设备配置检查）
+https://developers.google.com/ar/develop/java/enable-arcore
+[R21] Android Access media files from shared storage（MediaStore、IS_PENDING、RELATIVE_PATH）
+https://developer.android.com/training/data-storage/shared/media
+
+项目证据：
+基线源码：https://github.com/wanleya57/AI-Photography-Director/tree/082e905fdac576e1e5bd02406cd833b54a2ebcee/android
+文档：https://github.com/wanleya57/AI-Photography-Director/tree/082e905fdac576e1e5bd02406cd833b54a2ebcee/docs
+A01 索引：https://github.com/wanleya57/AI-Photography-Director/blob/082e905fdac576e1e5bd02406cd833b54a2ebcee/experiments/a02/a01_smoke50/index.jsonl
+A02 索引：https://github.com/wanleya57/AI-Photography-Director/blob/082e905fdac576e1e5bd02406cd833b54a2ebcee/experiments/a02/a02_ar_smoke50/index.jsonl
+A02 物理旋转：https://github.com/wanleya57/AI-Photography-Director/blob/082e905fdac576e1e5bd02406cd833b54a2ebcee/experiments/a02/a02_physical/physical_report.md
+A03 索引：https://github.com/wanleya57/AI-Photography-Director/blob/082e905fdac576e1e5bd02406cd833b54a2ebcee/experiments/a03/index_all.jsonl
+A03 矩阵：https://github.com/wanleya57/AI-Photography-Director/blob/082e905fdac576e1e5bd02406cd833b54a2ebcee/experiments/a03/mode_matrix.csv
+
+重要的实验纠正：GT7 的 physical_report 记录两次转竖屏 PAUSED，然后回横屏才恢复 TRACKING；不能据此判定竖屏长时间 tracking 或标定通过。烟测重复点击和只查索引计数不能证明真实 50 次物理请求恰好对应 50 张。各报告与 APK/源码版本、运行配置必须绑定，早期 A01 BUILD_INFO 的 NOT_RUN 是历史记录，不抹掉后来实机正面证据。
+
+================================================================
+7. 复审范围和限制
+================================================================
+本报告整合此前对 13 个 Kotlin 文件、关键 Gradle/Manifest/布局、工具脚本、4 个协议草案、A01/A02/A03 日志索引和技术文档的静态审查，并在本轮重新读取核心源码、查阅 Google SharedCameraActivity、Session、Frame、Android Camera2ImageCapture、预览指南以及历史成熟相机库的具体代码。官方 v1.51.0 的原始示例 URL 本轮未成功取得；参考可访问的 main 与官方 API，不宣称完成 SDK 1.51.0 同版本逐行对照。外部 main/development 会变化，A 实际复用时锁定源码 commit。未穷尽所有仓库文件的二进制内容，也未独立运行 Android 编译、真机、并发注入和全部原图哈希。报告内建议门槛、类名、优先级是本次审查建议，不是已经实测的结果，不改变 r12 已有验收合同。当前 GT5 根因尚未确认，必须依赖第4节实验；F01/F02/F03 不应被当作已经证明的因果结论。未修改 GitHub 任何文件或分支。
+
+最终交回要求：A 对每一项填写 FIXED / PARTIAL / NOT_RUN / DEFERRED，附 commit、测试命令、结果和原始证据；延期需注明降级与风险。没有证据不写完成。B/C 正式依赖的只是已验证的采集模式和真实帧契约，而不是当前 App 能够显示画面这一事实。
