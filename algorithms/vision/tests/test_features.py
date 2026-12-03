@@ -18,7 +18,7 @@ from algorithms.vision.features import (
 from algorithms.vision.pose_mapper import Pose2D
 
 
-def save_image(tmp_path, arr: np.ndarray, name: str = "img.png"):
+def save_image(tmp_path, arr: np.ndarray, name: str = "img-1.png"):
     path = tmp_path / name
     Image.fromarray(arr, mode="RGB").save(path)
     return path
@@ -171,10 +171,19 @@ def test_image_id_required_without_pose(tmp_path):
         extract(img, None)
 
 
-def test_image_id_comes_from_pose_when_omitted(tmp_path):
+def test_mismatched_pose_is_rejected_with_explicit_or_implicit_image_id(tmp_path):
     img = save_image(tmp_path, flat(128))
-    feat = extract(img, pose_with([pt(23, 0.4, 0.3), pt(24, 0.6, 0.6)], image_id="img-xyz"))
-    assert feat.image_id == "img-xyz"
+    pose = pose_with([pt(11, .40, .4), pt(12, .60, .4)], image_id="other")
+    for explicit in ("img-1", None):
+        with pytest.raises(ValueError, match="belong"):
+            extract(img, pose, image_id=explicit)
+
+
+def test_half_body_does_not_require_ankles(tmp_path):
+    img = save_image(tmp_path, flat(128))
+    pose = pose_with([pt(0, .5, .2), pt(11, .4, .4), pt(12, .6, .4)])
+    assert extract(img, pose, framing="half_body").boundary_crop is False
+    assert extract(img, pose, framing="full_body").boundary_crop is True
 
 
 # --- 元数据必须是"未校准"口径 ------------------------------------------------
