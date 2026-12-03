@@ -44,7 +44,7 @@ class StillCaptureMatcherTest {
         matcher.begin("c3", 0L)
         matcher.onResult("c3", 300L)
         assertFalse(matcher.onImage(301L, bytes(3)))
-        val outcome = matcher.forceUnknown("CAPTURE_TIMEOUT")
+        val outcome = matcher.forceUnknown("c3", "CAPTURE_TIMEOUT")
         assertFalse(outcome!!.valid)
         assertNull(outcome.bytes)
         assertEquals("CAPTURE_TIMEOUT", outcome.reason)
@@ -94,10 +94,26 @@ class StillCaptureMatcherTest {
         val matcher = StillCaptureMatcher(7L)
         matcher.begin("a", 0L)
         matcher.onImage(15L, bytes(1))
-        val outcome = matcher.forceUnknown("NO_RESULT")
+        val outcome = matcher.forceUnknown("a", "NO_RESULT")
         assertFalse(outcome!!.valid)
         assertNull(outcome.resultTimestampNs)
         assertNull(outcome.bytes)
+    }
+
+    @Test
+    fun expiredRequestCannotFailOrDonateItsImageToTheNextRequest() {
+        val matcher = StillCaptureMatcher(7)
+        matcher.begin("old", 0)
+        matcher.forceUnknown("old", "TIMEOUT")
+        matcher.begin("new", 100)
+        assertNull(matcher.forceUnknown("old", "CAPTURE_FAILED"))
+        assertFalse(matcher.onImage(10, bytes(1)))
+        assertFalse(matcher.onResult("new", 20))
+        assertTrue(matcher.onImage(20, bytes(2)))
+        val result = matcher.pollComplete()!!
+        assertEquals("new", result.captureId)
+        assertTrue(bytes(2).contentEquals(result.bytes!!))
+        assertEquals(0, matcher.bufferedBytes())
     }
 
     @Test

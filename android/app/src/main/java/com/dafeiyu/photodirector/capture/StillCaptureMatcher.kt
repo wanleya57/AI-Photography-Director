@@ -83,7 +83,7 @@ class StillCaptureMatcher(
      * 只有时间戳与已到达的 CaptureResult.SENSOR_TIMESTAMP 严格相等才绑定。
      */
     fun onImage(timestampNs: Long, data: ByteArray): Boolean {
-        val req = request ?: return false
+        if (request == null) return false
         if (timestampNs <= 0L) return false
         val resultTs = resultTimestampNs
         if (resultTs != null) {
@@ -117,6 +117,9 @@ class StillCaptureMatcher(
         val resultTs = resultTimestampNs ?: return null
         val imageTs = imageTimestampNs ?: return null
         request = null
+        bytes = null
+        candidates.clear()
+        bufferedBytes = 0
         return Outcome(
             captureId = req.captureId,
             bytes = data,
@@ -133,8 +136,9 @@ class StillCaptureMatcher(
      * 超时/中断：给出 UNKNOWN 终态。若只有结果没有图，bytes 为 null；
      * 不把候选里的“最近图”补进来。
      */
-    fun forceUnknown(reason: String): Outcome? {
+    fun forceUnknown(captureId: String, reason: String): Outcome? {
         val req = request ?: return null
+        if (req.captureId != captureId) return null
         request = null
         val resultTs = resultTimestampNs
         val imageTs = imageTimestampNs

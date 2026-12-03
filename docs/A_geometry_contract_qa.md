@@ -106,7 +106,7 @@
   - 水平翻转后多边形顶点顺序会反转；若下游按顺时针使用，需要 reverse。
 - **不要 A 侧和 C 侧各翻一次**：`geometry.mirrored` 与 `projection.mirrored` 必须一致；
   不一致时按 `mapping.valid=false` 拒绝，而不是猜一个。
-- 样例 `mirrored=false` 且 polygon 左右对称（`0.125..0.875`），所以从样例本身看不出
+- 固定机位样例 `mirrored=false` 且 polygon 覆盖全幅，所以从样例本身看不出
   是否翻转；建议补一个非对称 polygon 的样例，避免消费端误以为“已经翻过”。
 - 像素级镜像的判据仍按 Q5：只有像素缓冲区真的被水平翻转（或 HAL 明确输出镜像）才置
   `mirrored=true`；预览层镜像不算。
