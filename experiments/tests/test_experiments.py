@@ -52,6 +52,24 @@ def test_unknown_field_rejected():
     assert is_valid({"run_id": "x", "fake_field": 1}) is False
 
 
+def test_failure_cases_accept_strings_and_structured_records():
+    as_text = RunRecord(run_id="x", failure_cases=["固定机位重复拍到 0 点"])
+    assert as_text.failure_cases == ["固定机位重复拍到 0 点"]
+
+    structured = RunRecord(
+        run_id="x",
+        failure_cases=[
+            {
+                "case": "仅腿部入画",
+                "observed": "0/33 点",
+                "cause": "缺少头部/肩部上下文",
+                "disposition": "记录为已知限制",
+            }
+        ],
+    )
+    assert structured.failure_cases[0]["case"] == "仅腿部入画"
+
+
 def test_roundtrip_yaml(tmp_path):
     rec = RunRecord(
         run_id="C06-blind-calib-001",
@@ -130,3 +148,9 @@ def test_unrated_rows_are_empty_not_zero():
         assert row["winner"] == ""
         assert row["tie"] == ""
         assert row["rated_at"] == ""
+
+
+def test_go_requires_positive_sample_count_results_and_log():
+    assert not is_valid({"run_id": "empty", "status": "DONE", "decision": "GO"})
+    assert is_valid({"run_id": "gate", "status": "DONE", "decision": "GO", "sample_count": 1,
+                     "results": {"frames": 1}, "raw_log_ref": "gate.csv"})

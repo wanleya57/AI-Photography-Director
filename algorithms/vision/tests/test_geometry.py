@@ -14,7 +14,7 @@ from algorithms.vision.geometry import (
     map_point,
     remap_pose,
 )
-from algorithms.vision.pose_mapper import Pose2D
+from algorithms.vision.pose_mapper import SourcePose2D
 
 
 def geometry(**overrides) -> ImageGeometryLike:
@@ -27,7 +27,7 @@ def pose_payload(points, required_visible=None, image_id="img-1") -> dict:
     return {
         "topology": "MEDIAPIPE_33",
         "image_id": image_id,
-        "coord_frame": "P_CANONICAL_NORM",
+        "coord_frame": "SOURCE_IMAGE_NORM",
         "points": points,
         "required_visible": required_visible or [],
         "view_condition": None,
@@ -98,8 +98,22 @@ def test_homography_scale():
     assert map_point(0.4, 0.8, g) == pytest.approx((0.2, 0.4))
 
 
-def test_unavailable_mapping_blocks_remap():
-    g = geometry(mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
+def test_unavailable_mapping_refuses_frame():
+    g = ImageGeometryLike("img-1", 1000, 800, mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
+    with pytest.raises(GeometryUnavailable):
+        map_point(0.25, 0.75, g)
+
+
+def test_nonnumeric_mapping_kind_is_rejected():
+    """ARCORE_RUNTIME / CALIBRATED_NONLINEAR 有映射但 C 侧无数值形式，必须拒绝。"""
+    for kind in ("ARCORE_RUNTIME", "CALIBRATED_NONLINEAR"):
+        g = geometry(mapping=CanonicalMapping(kind=kind, valid=True))
+        with pytest.raises(GeometryUnavailable):
+            map_point(0.5, 0.5, g)
+
+
+def test_declared_kind_but_invalid_is_rejected():
+    g = geometry(mapping=CanonicalMapping(kind="HOMOGRAPHY", H=[1, 0, 0, 0, 1, 0, 0, 0, 1], valid=False))
     with pytest.raises(GeometryUnavailable):
         map_point(0.5, 0.5, g)
 
@@ -121,7 +135,7 @@ def test_swap_map_is_symmetric_and_covers_all_pairs():
 
 def test_mirrored_pose_swaps_left_right_indices():
     payload = pose_payload([pt(11, 0.30, 0.40), pt(12, 0.70, 0.40)])
-    mirrored = remap_pose(Pose2D.model_validate(payload), geometry(orientation=2))
+    mirrored = remap_pose(SourcePose2D.model_validate(payload), geometry(orientation=2))
     by_index = {p.index: p for p in mirrored.points}
     # 左肩的点搬到右肩索引上，且 u 被镜像
     assert by_index[12].u == pytest.approx(0.70)   # 0.30 -> 1-0.30 = 0.70
@@ -131,7 +145,7 @@ def test_mirrored_pose_swaps_left_right_indices():
 
 def test_non_mirrored_pose_keeps_indices():
     payload = pose_payload([pt(11, 0.30, 0.40)])
-    out = remap_pose(Pose2D.model_validate(payload), geometry(orientation=1))
+    out = remap_pose(SourcePose2D.model_validate(payload), geometry(orientation=1))
     assert [p.index for p in out.points] == [11]
     assert out.points[0].u == pytest.approx(0.30)
 
@@ -146,7 +160,7 @@ def test_is_mirrored_covers_exif_mirror_orientations():
 
 def test_required_visible_indices_follow_the_swap():
     payload = pose_payload([pt(11, 0.30, 0.40), pt(12, 0.70, 0.40)], required_visible=[11])
-    out = remap_pose(Pose2D.model_validate(payload), geometry(orientation=2))
+    out = remap_pose(SourcePose2D.model_validate(payload), geometry(orientation=2))
     assert out.required_visible == [12]
 
 
@@ -155,7 +169,7 @@ def test_required_visible_indices_follow_the_swap():
 def test_out_of_range_after_mapping_becomes_null_not_clamped():
     # u=0.9 经 180° 后仍是 0.1；用单应放大 3 倍把它推出范围
     g = geometry(mapping=CanonicalMapping(kind="HOMOGRAPHY", H=[3, 0, 0, 0, 1, 0, 0, 0, 1], valid=True))
-    out = remap_pose(Pose2D.model_validate(pose_payload([pt(0, 0.9, 0.5)])), g)
+    out = remap_pose(SourcePose2D.model_validate(pose_payload([pt(0, 0.9, 0.5)])), g)
     p0 = out.points[0]
     assert p0.u is None and p0.v is None
     assert p0.valid is False
@@ -164,23 +178,23 @@ def test_out_of_range_after_mapping_becomes_null_not_clamped():
 
 def test_missing_point_stays_missing():
     payload = pose_payload([{"index": 27, "u": None, "v": None, "valid": False, "visibility": 0.1, "presence": 0.1}])
-    out = remap_pose(Pose2D.model_validate(payload), geometry())
+    out = remap_pose(SourcePose2D.model_validate(payload), geometry())
     assert out.points[0].u is None and out.points[0].v is None
     assert out.points[0].valid is False
 
 
 def test_no_person_pose_remaps_to_empty():
-    out = remap_pose(Pose2D.model_validate(pose_payload([])), geometry())
+    out = remap_pose(SourcePose2D.model_validate(pose_payload([])), geometry())
     assert out.points == []
 
 
 def test_image_id_mismatch_is_rejected():
     payload = pose_payload([pt(0, 0.5, 0.5)], image_id="img-other")
     with pytest.raises(GeometryUnavailable):
-        remap_pose(Pose2D.model_validate(payload), geometry(image_id="img-1"))
+        remap_pose(SourcePose2D.model_validate(payload), geometry(image_id="img-1"))
 
 
 def test_points_are_sorted_after_swap():
     payload = pose_payload([pt(12, 0.70, 0.40), pt(11, 0.30, 0.40)])
-    out = remap_pose(Pose2D.model_validate(payload), geometry(orientation=2))
+    out = remap_pose(SourcePose2D.model_validate(payload), geometry(orientation=2))
     assert [p.index for p in out.points] == [11, 12]

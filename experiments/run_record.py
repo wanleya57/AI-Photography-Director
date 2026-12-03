@@ -31,7 +31,11 @@ class RunRecord(BaseModel):
     raw_log_ref: str | None = None
     sample_count: int | None = None
     results: dict | None = None
-    failure_cases: list[str] = Field(default_factory=list)
+    failure_cases: list[dict | str] = Field(default_factory=list)
+    # 13 号模板只写 failure_cases: []，未限定元素形态。
+    # 允许结构化记录（case/file/observed/cause/impact/disposition），
+    # 因为"可复现的失败"比一句话更接近 13 号对证据的要求；
+    # 旧的纯字符串写法仍然合法。
     decision: Decision = "PENDING"
     rollback: str | None = None
 
@@ -41,6 +45,11 @@ class RunRecord(BaseModel):
             raise ValueError("status=NOT_RUN 时不得填写 results（未实测不得产生结果）")
         if self.status == "DONE" and self.decision == "PENDING":
             raise ValueError("status=DONE 必须给出 decision")
+        if self.decision == "GO" and (
+            self.status != "DONE" or not self.sample_count or self.sample_count < 1
+            or not self.results or not (self.raw_log_ref or "").strip()
+        ):
+            raise ValueError("GO requires a completed run, positive sample count, results and a raw log reference")
         return self
 
     @model_validator(mode="after")
