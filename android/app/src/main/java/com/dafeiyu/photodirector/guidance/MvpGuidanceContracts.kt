@@ -164,6 +164,7 @@ data class BodyObservation2D(
     val missingReason: String? = null,
     val roundId: String = "round_1",
     val poseStatus: PoseAssessmentStatus = PoseAssessmentStatus.NOT_EVALUATED,
+    val geometryRevision: Long = 0L, // Increment for crop, rotation or calibration changes within this epoch.
 )
 
 /** B -> D structured guidance decision for TTS/audio & countdown/shutter orchestration. */
@@ -183,6 +184,7 @@ data class GuidanceDecision(
     val continuousStableNs: Long = 0L,
     val poseHintDetail: String? = null,
     val roundId: String = "round_1",
+    val utteranceId: String? = null,
 )
 
 data class Framing2DConfig(
@@ -205,6 +207,7 @@ data class Framing2DConfig(
     val maxFrameAgeNs: Long = 350_000_000L,       // 350 ms freshness limit (exclusive upper bound)
     val maxFrameGapNs: Long = 1_000_000_000L,     // 1.0 s long-gap reset threshold
     val readinessTtlNs: Long = 600_000_000L,      // 600 ms READY validity window
+    val maxStableSpanChangeFraction: Double = 0.10,
 ) {
     init {
         require(
@@ -219,6 +222,7 @@ data class Framing2DConfig(
         require(minShoulderSpanNorm > 0.0 && maxShoulderSpanNorm > minShoulderSpanNorm) { "Invalid shoulder span bounds" }
         require(emaAlpha > 0.0 && emaAlpha <= 1.0) { "emaAlpha must be in (0, 1]" }
         require(minStableFrames >= 2) { "minStableFrames must be >= 2" }
+        require(maxStableSpanChangeFraction > 0.0 && maxStableSpanChangeFraction < 1.0)
         require(maxStableJitterNorm.isFinite() && maxStableJitterNorm > 0.0) { "Invalid maxStableJitterNorm" }
         require(
             stableWindowNs > 0L && maxStableFrameGapNs > 0L && cueCooldownNs >= 0L &&

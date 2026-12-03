@@ -8,6 +8,7 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureFailure
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.media.ImageReader
@@ -16,7 +17,6 @@ import android.os.HandlerThread
 import android.util.Size
 import android.view.Surface
 import android.view.WindowManager
-import java.util.LinkedHashMap
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -56,7 +56,8 @@ class CaptureController(
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
 
-    private val inflight = LinkedHashMap<String, PendingCapture>()
+    private val matcher = StillCaptureMatcher(NEXT_EPOCH.incrementAndGet())
+    private var inflight: PendingCapture? = null
     private val isClosed = AtomicBoolean(false)
 
     fun start() {
@@ -74,15 +75,17 @@ class CaptureController(
      */
     fun close() {
         if (!isClosed.compareAndSet(false, true)) return
-        runCatching { session?.stopRepeating() }
-        runCatching { session?.close() }
-        runCatching { device?.close() }
-        runCatching { reader?.close() }
-        session = null
-        device = null
-        reader = null
-        inflight.clear()
-        cameraThread.quitSafely()
+        handler.post {
+            inflight?.let { finishUnknown(it.captureId, "CAMERA_CLOSED") }
+            runCatching { session?.stopRepeating() }
+            runCatching { session?.close() }
+            runCatching { device?.close() }
+            runCatching { reader?.close() }
+            session = null
+            device = null
+            reader = null
+            cameraThread.quitSafely()
+        }
     }
 
     // ---------------------------------------------------------------- open
@@ -182,11 +185,11 @@ class CaptureController(
         val s = session
         val camera = device
         val jpegReader = reader
-        if (s == null || camera == null || jpegReader == null) {
+        if (isClosed.get() || s == null || camera == null || jpegReader == null) {
             listener.onCaptureFailed("-", "BACKPRESSURE", "相机尚未就绪")
             return
         }
-        if (inflight.size >= 2) {
+        if (matcher.inFlight()) {
             listener.onCaptureFailed("-", "BACKPRESSURE", "在途拍摄已满，稍后再试")
             return
         }
@@ -199,7 +202,8 @@ class CaptureController(
             jpegOrientation = computeJpegOrientation(),
             captureMode = "CAMERA2_ONLY"
         )
-        inflight[pending.captureId] = pending
+        check(matcher.begin(pending.captureId, pending.requestedAtNs))
+        inflight = pending
 
         try {
             val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
@@ -217,77 +221,57 @@ class CaptureController(
                     result: TotalCaptureResult
                 ) {
                     val id = request.tag as? String ?: return
-                    val p = inflight[id] ?: return
+                    val p = inflight ?: return
+                    if (p.captureId != id || isClosed.get()) return
                     p.sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: 0L
                     p.exposureTimeNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0L
                     p.iso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0
-                    p.resultDone = true
-                    maybeFinish(p)
+                    if (matcher.onResult(id, result.get(CaptureResult.SENSOR_TIMESTAMP))) finishMatched()
+                }
+
+                override fun onCaptureFailed(session: CameraCaptureSession, request: CaptureRequest, failure: CaptureFailure) {
+                    val id = request.tag as? String ?: return
+                    finishUnknown(id, "CAPTURE_FAILED")
                 }
             }, handler)
 
             listener.onStatus("已提交 capture ${pending.captureId.take(8)}")
-            handler.postDelayed({ onResultTimeout(pending.captureId) }, 2500L)
-        } catch (e: CameraAccessException) {
-            inflight.remove(pending.captureId)
-            listener.onCaptureFailed(pending.captureId, "CAMERA_ERROR", e.message ?: "capture failed")
+            handler.postDelayed({ finishUnknown(pending.captureId, "CAPTURE_TIMEOUT") }, 2500L)
         } catch (e: Exception) {
-            inflight.remove(pending.captureId)
-            listener.onCaptureFailed(pending.captureId, "CAMERA_ERROR", e.message ?: "capture failed")
+            finishUnknown(pending.captureId, "CAPTURE_EXCEPTION")
         }
     }
 
     private fun onImageAvailable(r: ImageReader) {
-        val image = try {
-            r.acquireNextImage()
-        } catch (t: Throwable) {
-            null
-        } ?: return
-
-        val pending = inflight.values.firstOrNull { it.bytes == null }
-        if (pending == null) {
-            image.close()
-            return
-        }
-        val bytes = try {
-            val buffer = image.planes[0].buffer
-            ByteArray(buffer.remaining()).also { buffer.get(it) }
-        } catch (t: Throwable) {
-            image.close()
-            inflight.remove(pending.captureId)
-            listener.onCaptureFailed(pending.captureId, "CAMERA_ERROR", "读取 JPEG 字节失败")
-            return
-        }
-        image.close()
-        pending.bytes = bytes
-        maybeFinish(pending)
-    }
-
-    private fun maybeFinish(p: PendingCapture) {
-        val b = p.bytes
-        if (b == null || !p.resultDone) return
-        inflight.remove(p.captureId)
-        writer.save(p, b) { record ->
-            if (record == null) {
-                listener.onCaptureFailed(p.captureId, "CAMERA_ERROR", "落盘失败")
-            } else {
-                listener.onCaptureSaved(record)
-            }
+        val image = try { r.acquireNextImage() } catch (_: IllegalStateException) { null } ?: return
+        image.use {
+            if (r !== reader || isClosed.get() || !matcher.inFlight()) return
+            val buffer = it.planes[0].buffer
+            val data = ByteArray(buffer.remaining())
+            buffer.get(data)
+            if (matcher.onImage(it.timestamp, data)) finishMatched()
         }
     }
 
-    private fun onResultTimeout(captureId: String) {
-        val p = inflight[captureId] ?: return
-        if (p.bytes != null) {
-            // 有图无元数据：保存但显式标记时间戳未知（不伪造 0 的含义由字段本身承担）
-            if (!p.resultDone) {
-                p.resultDone = true
-                maybeFinish(p)
-            }
-            return
+    private fun finishMatched() {
+        val result = matcher.pollComplete() ?: return
+        val p = checkNotNull(inflight)
+        check(result.captureId == p.captureId)
+        inflight = null
+        writer.save(p, checkNotNull(result.bytes)) { record ->
+            if (record == null) listener.onCaptureFailed(p.captureId, "PERSIST_FAILED", "落盘失败")
+            else listener.onCaptureSaved(record)
         }
-        inflight.remove(captureId)
-        listener.onCaptureFailed(captureId, "UNKNOWN_OUTCOME", "2.5s 内未收到 JPEG，不自动重拍")
+    }
+
+    private fun finishUnknown(id: String, reason: String) {
+        if (matcher.forceUnknown(id, reason) == null) return
+        inflight = null
+        listener.onCaptureFailed(id, "UNKNOWN_OUTCOME", reason)
+    }
+
+    private companion object {
+        val NEXT_EPOCH = java.util.concurrent.atomic.AtomicLong()
     }
 
     // --------------------------------------------------------------- utils

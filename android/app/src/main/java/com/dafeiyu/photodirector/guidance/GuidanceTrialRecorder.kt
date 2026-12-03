@@ -18,6 +18,7 @@ data class TrialTraceEntry(
     val rawHorizontalErrorNorm: Double?,
     val reason: String,
     val roundId: String = "round_1",
+    val utteranceId: String?,
 )
 
 data class UtteranceStartEvent(
@@ -69,6 +70,7 @@ class GuidanceTrialRecorder(
                 rawHorizontalErrorNorm = decision.rawHorizontalErrorNorm,
                 reason = decision.reason,
                 roundId = decision.roundId,
+                utteranceId = decision.utteranceId,
             )
         )
     }
@@ -92,7 +94,7 @@ class GuidanceTrialRecorder(
     @Synchronized
     fun summarize(): TrialGuidanceMetrics {
         if (entries.isEmpty()) {
-            return TrialGuidanceMetrics(0, 0, utteranceStarts.size, 0, null, 0, 0, droppedCount)
+            return TrialGuidanceMetrics(0, 0, 0, 0, null, 0, 0, droppedCount)
         }
         val firstNs = entries.first().timestampNs
         var firstReadyMs: Double? = null
@@ -118,10 +120,17 @@ class GuidanceTrialRecorder(
                 lastDirCue = e.cue
             }
         }
+        val requested = entries.filter { it.shouldSpeak && !it.utteranceId.isNullOrBlank() }
+            .associateBy { it.utteranceId }
+        val started = utteranceStarts.filter { event ->
+            val entry = requested[event.utteranceId]
+            entry != null && event.roundId == entry.roundId && event.frameId == entry.frameId &&
+                event.startedAtNs >= entry.nowNs
+        }.map { it.utteranceId }.distinct()
         return TrialGuidanceMetrics(
             totalFrames = entries.size,
             spokenCueCount = spoken,
-            actuallySpokenCount = utteranceStarts.size,
+            actuallySpokenCount = started.size,
             directionReversalCount = reversals,
             timeToFirstReadyMs = firstReadyMs,
             readyFrameCount = readyCount,
@@ -135,7 +144,7 @@ class GuidanceTrialRecorder(
         val sb = StringBuilder()
         sb.appendLine(
             "frame_id,timestamp_ns,now_ns,target_revision,cue,readiness,should_speak," +
-                "flush_speech_queue,shoulder_center_x,raw_horizontal_error_norm,reason,round_id"
+                "flush_speech_queue,shoulder_center_x,raw_horizontal_error_norm,reason,round_id,utterance_id"
         )
         for (e in entries) {
             sb.appendLine(
@@ -152,6 +161,7 @@ class GuidanceTrialRecorder(
                     e.rawHorizontalErrorNorm?.toString() ?: "",
                     escapeCsv(e.reason),
                     escapeCsv(e.roundId),
+                    escapeCsv(e.utteranceId.orEmpty()),
                 ).joinToString(",")
             )
         }

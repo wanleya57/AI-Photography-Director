@@ -35,6 +35,9 @@ internal class Framing2DGuidanceEngine(
     )
 
     private val cancelledRounds = HashSet<Pair<String, String>>()
+    private var referenceSpan = 0.0
+    private var activeMirror: Boolean? = null
+    private var activeGeometryRevision: Long? = null
     private val stableSamples = ArrayList<StableSample>()
 
     private var activeSessionId: String? = null
@@ -83,6 +86,8 @@ internal class Framing2DGuidanceEngine(
         activeSessionId = null
         activeRoundId = null
         activeCameraEpochId = null
+        activeMirror = null
+        activeGeometryRevision = null
         activeClockId = null
         activeTargetRevision = null
         lastFrameId = null
@@ -197,6 +202,18 @@ internal class Framing2DGuidanceEngine(
         val clockSwitched = activeClockId != null && activeClockId != obs.clockId
         val contextSwitched = targetSwitched || sessionSwitched || roundSwitched || cameraSwitched || clockSwitched
 
+        val sameEpoch = !cameraSwitched && !sessionSwitched && !roundSwitched
+        val previousRevision = activeGeometryRevision
+        if (obs.geometryRevision < 0 || (sameEpoch && previousRevision != null && obs.geometryRevision < previousRevision)) {
+            return failClosed(target.targetRevision, obs.frameId, "stale_geometry_revision", roundId = target.roundId)
+        }
+        val geometryChanged = previousRevision != null &&
+            (previousRevision != obs.geometryRevision || activeMirror != obs.imageHorizontallyMirrored)
+        if (geometryChanged && !contextSwitched) {
+            clearTemporalFilterAndStability()
+            lastSpokenCue = null
+            lastSpokenNowNs = null
+        }
         if (contextSwitched) {
             clearTemporalFilterAndStability()
             lastSpokenCue = null
@@ -209,6 +226,8 @@ internal class Framing2DGuidanceEngine(
         activeSessionId = target.sessionId
         activeRoundId = target.roundId
         activeCameraEpochId = obs.cameraSessionEpochId
+        activeMirror = obs.imageHorizontallyMirrored
+        activeGeometryRevision = obs.geometryRevision
         activeClockId = obs.clockId
         activeTargetRevision = target.targetRevision
 
@@ -466,6 +485,8 @@ internal class Framing2DGuidanceEngine(
         if (stableSamples.isNotEmpty() && (obs.timestampNs - stableSamples.last().timestampNs) > config.maxStableFrameGapNs) {
             stableSamples.clear()
         }
+        if (stableSamples.isEmpty()) referenceSpan = shoulderSpan
+        val scaleChanged = abs(shoulderSpan - referenceSpan) > referenceSpan * config.maxStableSpanChangeFraction
         stableSamples.add(StableSample(obs.timestampNs, shoulderCenterX, shoulderCenterY))
         while (stableSamples.size > config.minStableFrames &&
             (obs.timestampNs - stableSamples[1].timestampNs) >= config.stableWindowNs
@@ -483,8 +504,9 @@ internal class Framing2DGuidanceEngine(
             if (s.centerY < minY) minY = s.centerY
             if (s.centerY > maxY) maxY = s.centerY
         }
-        val jitterExceeded = (maxX - minX) > config.maxStableJitterNorm || (maxY - minY) > config.maxStableJitterNorm
+        val jitterExceeded = scaleChanged || (maxX - minX) > config.maxStableJitterNorm || (maxY - minY) > config.maxStableJitterNorm
         if (jitterExceeded) {
+            referenceSpan = shoulderSpan
             stableSamples.clear()
             stableSamples.add(StableSample(obs.timestampNs, shoulderCenterX, shoulderCenterY))
         }

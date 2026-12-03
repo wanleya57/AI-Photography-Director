@@ -107,6 +107,7 @@ class MvpGuidanceIntegrationTest {
                 ready = false,
                 validUntilNs = 1_000_000_000L,
                 shouldSpeak = (i % 2 == 0),
+                utteranceId = if (i == 2) "utt_1" else null,
                 flushSpeechQueue = false,
                 abortCountdown = false,
                 reason = "stabilizing",
@@ -114,6 +115,8 @@ class MvpGuidanceIntegrationTest {
             recorder.record(i * 100_000_000L, i * 100_000_000L + 10_000_000L, dec)
         }
         recorder.recordUtteranceStarted("round_1", "f2", "utt_1", 215_000_000L)
+        recorder.recordUtteranceStarted("other", "f2", "utt_1", 216_000_000L)
+        recorder.recordUtteranceStarted("round_1", "f2", "utt_1", 217_000_000L)
         val summary = recorder.summarize()
         assertEquals(3, summary.totalFrames)
         assertEquals(2, summary.droppedEntryCount)

@@ -19,13 +19,37 @@ class LiveGuidanceTest {
     private val round = live.start(target, "camera1")
 
     private fun frame(t: Long, x: Double = .5, latency: Long = 0, handle: GuidanceRound = round,
-                      epoch: String = "camera1", pose: PoseAssessmentStatus = PoseAssessmentStatus.SATISFIED) {
+                      epoch: String = "camera1", span: Double = .18, mirror: Boolean = false, revision: Long = 0,
+                      pose: PoseAssessmentStatus = PoseAssessmentStatus.SATISFIED) {
         timer.now = (t + latency) * ms
+        val halfSpan = if (mirror) -span / 2 else span / 2
         live.update(handle, BodyObservation2D(
-            "s", epoch, "f$t", t * ms, "boot", CoordinateSpace.P_CANONICAL_NORM, true, false,
-            SubjectCountStatus.SINGLE_CONFIRMED, Keypoint2D(x+.09,.4,.95,1.0,true),
-            Keypoint2D(x-.09,.4,.95,1.0,true), roundId = handle.target.roundId, poseStatus = pose,
+            "s", epoch, "f$t", t * ms, "boot", CoordinateSpace.P_CANONICAL_NORM, true, mirror,
+            SubjectCountStatus.SINGLE_CONFIRMED, Keypoint2D(x+halfSpan,.4,.95,1.0,true),
+            Keypoint2D(x-halfSpan,.4,.95,1.0,true), roundId = handle.target.roundId, poseStatus = pose, geometryRevision = revision,
         ))
+    }
+
+    @Test fun approachingCameraCannotKeepAPermit() {
+        for (i in 0..35) {
+            frame(i * 100L, span = .10 + .015 * i)
+            assertNull(live.countdownPermit(round))
+        }
+        for (i in 36..42) frame(i * 100L, span = .625)
+        assertNotNull(live.countdownPermit(round))
+    }
+
+    @Test fun mirrorAndMappingChangesInvalidateCountdown() {
+        for (i in 0..6) frame(i * 100L)
+        val first = live.countdownPermit(round)!!
+        frame(700, mirror = true)
+        assertFalse(live.canCapture(first, "camera1"))
+        for (i in 8..14) frame(i * 100L, mirror = true)
+        val second = live.countdownPermit(round)!!
+        frame(1500, mirror = true, revision = 1)
+        assertFalse(live.canCapture(second, "camera1"))
+        frame(1600, revision = 0)
+        assertEquals("stale_geometry_revision", events.last().reason)
     }
 
     @Test fun continuousSixFpsKeepsOnePermitForThreeSecondsAndRevokesItAtDeadline() {
