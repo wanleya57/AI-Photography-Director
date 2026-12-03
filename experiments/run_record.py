@@ -45,6 +45,11 @@ class RunRecord(BaseModel):
             raise ValueError("status=NOT_RUN 时不得填写 results（未实测不得产生结果）")
         if self.status == "DONE" and self.decision == "PENDING":
             raise ValueError("status=DONE 必须给出 decision")
+        if self.decision == "GO" and (
+            self.status != "DONE" or not self.sample_count or self.sample_count < 1
+            or not self.results or not (self.raw_log_ref or "").strip()
+        ):
+            raise ValueError("GO requires a completed run, positive sample count, results and a raw log reference")
         return self
 
     @model_validator(mode="after")

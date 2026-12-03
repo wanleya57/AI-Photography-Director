@@ -28,7 +28,7 @@ from algorithms.vision.geometry import (
     remap_pose,
     resolve_orientation,
 )
-from algorithms.vision.pose_mapper import Pose2D
+from algorithms.vision.pose_mapper import SourcePose2D
 
 REPO = Path(__file__).resolve().parents[3]
 SAMPLE = REPO / "contracts" / "local_frame_bundle.sample.json"
@@ -48,7 +48,7 @@ def identity_geometry(**kw) -> ImageGeometryLike:
     """不依赖 sample 的换算用几何：满幅、无映射。"""
     data = dict(image_id="img-1", width=1000, height=800, orientation=0,
                 orientation_kind="DEGREES_CW",
-                mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
+                mapping=CanonicalMapping(kind="HOMOGRAPHY", H=[1,0,0,0,1,0,0,0,1], valid=True))
     data.update(kw)
     return ImageGeometryLike(**data)
 
@@ -128,8 +128,8 @@ def test_crop_outside_region_is_not_clamped():
 # --- Q3: canonical 由 01 定，C 侧不自行选 ----------------------------------
 
 def test_sample_exposes_canonical_size_and_valid_polygon(geometry):
-    assert geometry.canonical_width == 3840
-    assert geometry.canonical_height == 2880
+    assert geometry.canonical_width == 2880
+    assert geometry.canonical_height == 3840
     assert geometry.valid_polygon is not None
     assert len(geometry.valid_polygon) == 4
 
@@ -147,7 +147,7 @@ def test_polygon_rule_marks_points_invalid_instead_of_guessing():
     payload = {
         "topology": "MEDIAPIPE_33",
         "image_id": "img-1",
-        "coord_frame": "P_CANONICAL_NORM",
+        "coord_frame": "SOURCE_IMAGE_NORM",
         "points": [
             {"index": 0, "u": 0.5, "v": 0.2, "valid": True, "visibility": 0.99, "presence": 0.99},
             {"index": 11, "u": 0.05, "v": 0.3, "valid": True, "visibility": 0.99, "presence": 0.99},
@@ -155,7 +155,7 @@ def test_polygon_rule_marks_points_invalid_instead_of_guessing():
         "required_visible": [],
         "view_condition": None,
     }
-    out = remap_pose(Pose2D.model_validate(payload), identity_geometry(valid_polygon=poly))
+    out = remap_pose(SourcePose2D.model_validate(payload), identity_geometry(valid_polygon=poly))
     by_index = {p.index: p for p in out.points}
     assert by_index[0].valid is True
     assert by_index[11].valid is False
@@ -171,27 +171,26 @@ def test_point_in_polygon_basic_shapes():
 
 # --- Q4: ARCORE_RUNTIME 拒绝整帧映射 --------------------------------------
 
-def test_sample_mapping_is_arcore_runtime_and_refused(geometry):
-    """A 的 Q4：不给 H。只支持 H 的消费方必须拒绝整帧，不得拟合近似 H。"""
-    assert geometry.mapping.kind == "ARCORE_RUNTIME"
-    assert geometry.mapping.valid is True
-    assert geometry.mapping.projection is not None
-    assert "fx" in geometry.mapping.projection
+def test_camera2_sample_maps_both_shoulders_once(geometry):
+    pose = SourcePose2D.model_validate({
+        "topology": "MEDIAPIPE_33", "image_id": geometry.image_id, "coord_frame": "SOURCE_IMAGE_NORM",
+        "points": [{"index": i, "u": u, "v": .40, "valid": True} for i, u in [(11, .60), (12, .40)]],
+    })
+    mapped = remap_pose(pose, geometry)
+    assert all(p.valid for p in mapped.points)
+    assert [(p.u, p.v) for p in mapped.points] == [(.6, .633333), (.6, .366667)]
     with pytest.raises(GeometryUnavailable):
-        map_point(0.5, 0.5, geometry)
+        remap_pose(mapped, geometry)
+    from dataclasses import replace
+    runtime = replace(geometry, mapping=CanonicalMapping(kind="ARCORE_RUNTIME", valid=True))
+    with pytest.raises(GeometryUnavailable, match="ARCORE_RUNTIME"):
+        remap_pose(pose, runtime)
 
 
-def test_arcore_projection_is_preserved_for_traceability(geometry):
-    proj = geometry.mapping.projection
-    assert proj["fx"] == pytest.approx(1432.5)
-    assert proj["display_rotation"] == 0
-    assert proj["mirrored"] is False
-    assert proj["camera_to_canonical_rotation_deg"] == 0
-
-
-def test_unavailable_mapping_is_identity_not_error():
-    g = identity_geometry(mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
-    assert map_point(0.25, 0.75, g) == pytest.approx((0.25, 0.75))
+def test_unavailable_mapping_refuses_frame():
+    g = ImageGeometryLike("img-1", 1000, 800, mapping=CanonicalMapping(kind="UNAVAILABLE", valid=False))
+    with pytest.raises(GeometryUnavailable):
+        map_point(0.25, 0.75, g)
 
 
 def test_homography_still_applies_when_declared():
@@ -217,7 +216,7 @@ def test_mirrored_flag_swaps_left_right(geometry):
     payload = {
         "topology": "MEDIAPIPE_33",
         "image_id": "img-1",
-        "coord_frame": "P_CANONICAL_NORM",
+        "coord_frame": "SOURCE_IMAGE_NORM",
         "points": [
             {"index": 11, "u": 0.3, "v": 0.4, "valid": True, "visibility": 0.99, "presence": 0.99}
         ],
@@ -225,11 +224,10 @@ def test_mirrored_flag_swaps_left_right(geometry):
         "view_condition": None,
     }
     g = identity_geometry(mirrored=True)
-    out = remap_pose(Pose2D.model_validate(payload), g)
+    out = remap_pose(SourcePose2D.model_validate(payload), g)
     assert [p.index for p in out.points] == [12], "mirrored=true 必须交换左右语义"
-    # 坐标本身不翻转：A 只要求"交换左右语义"，未声明 C 需要再翻像素。
-    # 这一点列为待确认项，不在代码里猜（见对齐文档 Q5）。
-    assert out.points[0].u == pytest.approx(0.3)
+    assert out.points[0].u == pytest.approx(0.7)
+
 
 
 def test_degrees_rotation_is_not_a_mirror():
@@ -265,3 +263,10 @@ def test_intrinsics_from_contract(geometry):
     assert geometry.intrinsics.ref_width == 1920
     scaled = geometry.intrinsics.scaled_for(960, 540)
     assert scaled.fx == pytest.approx(geometry.intrinsics.fx / 2)
+
+
+def test_mirror_reflects_supported_region_and_coordinates_together():
+    g = identity_geometry(mirrored=True, valid_polygon=[[.1, 0], [.4, 0], [.4, 1], [.1, 1]])
+    assert map_point(.2, .5, g) == pytest.approx((.8, .5))
+    with pytest.raises(GeometryUnavailable):
+        map_point(.8, .5, g)

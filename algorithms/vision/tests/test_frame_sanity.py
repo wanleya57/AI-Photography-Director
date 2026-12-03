@@ -9,7 +9,7 @@ from algorithms.vision.frame_sanity import (
     upright_invariants,
 )
 from algorithms.vision.geometry import ImageGeometryLike
-from algorithms.vision.pose_mapper import Pose2D
+from algorithms.vision.pose_mapper import SourcePose2D
 
 
 def geometry(orientation: int = 0, **kw) -> ImageGeometryLike:
@@ -19,7 +19,7 @@ def geometry(orientation: int = 0, **kw) -> ImageGeometryLike:
     return ImageGeometryLike(**data)
 
 
-def standing_pose(overrides: dict | None = None, drop: tuple[int, ...] = ()) -> Pose2D:
+def standing_pose(overrides: dict | None = None, drop: tuple[int, ...] = ()) -> SourcePose2D:
     """一张正立全身照的规范布局（u,v 归一化，v 向下）。"""
     base = {
         0: (0.50, 0.10),   # nose
@@ -38,11 +38,11 @@ def standing_pose(overrides: dict | None = None, drop: tuple[int, ...] = ()) -> 
         {"index": i, "u": u, "v": v, "valid": True, "visibility": 0.99, "presence": 0.99}
         for i, (u, v) in sorted(base.items())
     ]
-    return Pose2D.model_validate(
+    return SourcePose2D.model_validate(
         {
             "topology": "MEDIAPIPE_33",
             "image_id": "img-1",
-            "coord_frame": "P_CANONICAL_NORM",
+            "coord_frame": "SOURCE_IMAGE_NORM",
             "points": points,
             "required_visible": [],
             "view_condition": None,
@@ -125,3 +125,10 @@ def test_180_and_270_are_distinguished():
     assert r180.configured_ok is False and r270.configured_ok is False
     assert 180 not in r180.passing_orientations
     assert 270 not in r270.passing_orientations
+
+
+def test_orientation_uses_the_same_supported_polygon_as_remap():
+    outside = geometry(valid_polygon=[[0, 0], [.1, 0], [.1, .1], [0, .1]])
+    result = check_orientation(standing_pose(), outside)
+    assert not result.configured_ok
+    assert not result.passing_orientations
