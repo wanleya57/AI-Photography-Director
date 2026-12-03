@@ -94,6 +94,23 @@
 - 若 `width/height` 缺失：以 `ref_*` 仅为“标定基准”，不能当作当前图像尺寸；应拒绝。
 - 不允许“谁大用谁”或“默认相等”；不一致必须显式换算并记录 `scale_x/scale_y`。
 
+## Q7 `canonical` / `valid_polygon` 所在的坐标空间是否已经包含 `mirrored` 的翻转？
+
+**答：不包含。`canonical` 是最终成片 FOV 的“未镜像”归一化坐标空间；`valid_polygon` 也按该空间定义；`mirrored` 是独立开关。**
+
+- `mirrored=false`：消费端直接用 `u,v`。
+- `mirrored=true`：消费端做一次 `u' = 1 - u`，`v` 不变。
+  - `mapping.valid_polygon` 与顶层 `valid_polygon` 都要翻转；
+  - 所有投影点 / 关键点也要翻转；
+  - `canonical_width/height` 不变；
+  - 水平翻转后多边形顶点顺序会反转；若下游按顺时针使用，需要 reverse。
+- **不要 A 侧和 C 侧各翻一次**：`geometry.mirrored` 与 `projection.mirrored` 必须一致；
+  不一致时按 `mapping.valid=false` 拒绝，而不是猜一个。
+- 固定机位样例 `mirrored=false` 且 polygon 覆盖全幅，所以从样例本身看不出
+  是否翻转；建议补一个非对称 polygon 的样例，避免消费端误以为“已经翻过”。
+- 像素级镜像的判据仍按 Q5：只有像素缓冲区真的被水平翻转（或 HAL 明确输出镜像）才置
+  `mirrored=true`；预览层镜像不算。
+
 ---
 
 ## 字段口径速查（A 侧承诺）

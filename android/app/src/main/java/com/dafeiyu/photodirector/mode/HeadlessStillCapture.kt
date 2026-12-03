@@ -253,7 +253,7 @@ class HeadlessStillCapture(
             s.capture(request.build(), metadataCallback, handler)
             handler.postDelayed({ timeout(p.captureId) }, STILL_TIMEOUT_MS)
         } catch (e: Exception) {
-            matcher.forceUnknown("CAPTURE_EXCEPTION")
+            matcher.forceUnknown(p.captureId, "CAPTURE_EXCEPTION")
             fail("CAMERA_ERROR", e.message ?: e.javaClass.simpleName)
         }
     }
@@ -283,7 +283,7 @@ class HeadlessStillCapture(
         ) {
             val p = pending ?: return
             if (request.tag != p.captureId) return
-            matcher.forceUnknown("CAPTURE_FAILED")?.let { finishUnknown(it) }
+            matcher.forceUnknown(p.captureId, "CAPTURE_FAILED")?.let { finishUnknown(it) }
         }
     }
 
@@ -375,7 +375,7 @@ class HeadlessStillCapture(
 
     private fun timeout(captureId: String) {
         if (pending?.captureId != captureId) return
-        matcher.forceUnknown("CAPTURE_TIMEOUT")?.let { finishUnknown(it) }
+        matcher.forceUnknown(captureId, "CAPTURE_TIMEOUT")?.let { finishUnknown(it) }
     }
 
     private fun failWithTerminal(code: String, message: String) {

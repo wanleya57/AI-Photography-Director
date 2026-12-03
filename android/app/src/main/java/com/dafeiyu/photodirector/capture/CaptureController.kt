@@ -70,7 +70,8 @@ class CaptureController(
     private val matcher get() = activeMatcher
     private var activeMatcher: StillCaptureMatcher = StillCaptureMatcher(0L)
     private var inflightPending: PendingCapture? = null
-    private var precaptureRunning = false
+    private var precaptureId: String? = null
+    private var precaptureTimeout: Runnable? = null
 
     private val generation = java.util.concurrent.atomic.AtomicInteger(0)
     private var closed = false
@@ -121,7 +122,7 @@ class CaptureController(
     private fun openCamera() {
         if (closed) return
         val gen = generation.incrementAndGet()
-        sessionEpoch = gen.toLong()
+        sessionEpoch = NEXT_EPOCH.incrementAndGet()
         activeMatcher = StillCaptureMatcher(sessionEpoch)
         try {
             val ch = manager.getCameraCharacteristics(cameraId)
@@ -265,14 +266,20 @@ class CaptureController(
      */
     private fun startPrecapture(gen: Int = generation.get()) {
         val s = session ?: return fail("BACKPRESSURE", "相机尚未就绪")
-        if (matcher.inFlight() || precaptureRunning) {
+        if (matcher.inFlight() || precaptureId != null) {
             listener.onCaptureFailed("-", "BACKPRESSURE", "已有在途拍摄")
             return
         }
         val ch = characteristics
         val hasAf = ch?.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
             ?.any { it != CaptureRequest.CONTROL_AF_MODE_OFF } == true
-        precaptureRunning = true
+        val captureId = UUID.randomUUID().toString()
+        precaptureId = captureId
+        fun finish(ae: Int?, af: Int?) {
+            if (precaptureId != captureId || gen != generation.get() || closed) return
+            clearPrecapture()
+            submitStill(gen, captureId, ae, af)
+        }
         val aeRequest = runCatching {
             val req = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(previewSurface)
@@ -286,47 +293,56 @@ class CaptureController(
         }.getOrNull()
 
         if (aeRequest == null) {
-            precaptureRunning = false
-            submitStill(gen, null, null)
+            finish(null, null)
             return
         }
-        val startNs = System.nanoTime()
-        s.setRepeatingRequest(aeRequest, object : CameraCaptureSession.CaptureCallback() {
+        val callback = object : CameraCaptureSession.CaptureCallback() {
             override fun onCaptureCompleted(
-                session: CameraCaptureSession,
-                request: CaptureRequest,
-                result: TotalCaptureResult
+                session: CameraCaptureSession, request: CaptureRequest, result: TotalCaptureResult
             ) {
                 val ae = result.get(CaptureResult.CONTROL_AE_STATE)
                 val af = result.get(CaptureResult.CONTROL_AF_STATE)
-                val aeOk = ae == CaptureResult.CONTROL_AE_STATE_CONVERGED ||
-                    ae == CaptureResult.CONTROL_AE_STATE_LOCKED
+                val aeOk = ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED
                 val afOk = !hasAf || af == CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED ||
                     af == CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED
-                val elapsed = System.nanoTime() - startNs
-                if ((aeOk && afOk) || elapsed > PRECAPTURE_TIMEOUT_NS) {
-                    precaptureRunning = false
-                    submitStill(gen, ae, af)
+                if (aeOk && afOk) finish(ae, af)
+            }
+        }
+        try {
+            val monitor = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
+                addTarget(previewSurface)
+                if (hasAf) set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO)
+            }.build()
+            s.capture(aeRequest, null, handler)
+            s.setRepeatingRequest(monitor, callback, handler)
+            val timeout = Runnable {
+                if (precaptureId == captureId) {
+                    listener.onStatus("预捕获超时，按当前 3A 状态直接拍摄")
+                    finish(null, null)
                 }
             }
-        }, handler)
-        handler.postDelayed({
-            if (precaptureRunning && gen == generation.get()) {
-                precaptureRunning = false
-                listener.onStatus("预捕获超时，按当前 3A 状态直接拍摄")
-                submitStill(gen, null, null)
-            }
-        }, PRECAPTURE_TIMEOUT_NS / 1_000_000L + 100)
+            precaptureTimeout = timeout
+            handler.postDelayed(timeout, PRECAPTURE_TIMEOUT_NS / 1_000_000L)
+        } catch (e: Exception) {
+            clearPrecapture()
+            listener.onCaptureFailed(captureId, "CAMERA_ERROR", e.message ?: "precapture failed")
+        }
     }
 
-    private fun submitStill(gen: Int, aeState: Int?, afState: Int?) {
+    private fun clearPrecapture() {
+        precaptureId = null
+        precaptureTimeout?.let(handler::removeCallbacks)
+        precaptureTimeout = null
+    }
+
+    private fun submitStill(gen: Int, captureId: String, aeState: Int?, afState: Int?) {
         if (closed || gen != generation.get()) return
         val s = session ?: return fail("BACKPRESSURE", "相机尚未就绪")
         val camera = device ?: return fail("BACKPRESSURE", "相机尚未就绪")
         val jpegReader = reader ?: return fail("BACKPRESSURE", "相机尚未就绪")
 
         val pending = PendingCapture(
-            captureId = UUID.randomUUID().toString(),
+            captureId = captureId,
             cameraId = cameraId,
             width = jpegReader.width,
             height = jpegReader.height,
@@ -359,7 +375,7 @@ class CaptureController(
                     request: CaptureRequest,
                     result: TotalCaptureResult
                 ) {
-                    if (request.tag != pending.captureId) return
+                    if (gen != generation.get() || request.tag != pending.captureId) return
                     pending.sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP)
                     pending.exposureTimeNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
                     pending.iso = result.get(CaptureResult.SENSOR_SENSITIVITY)
@@ -376,8 +392,8 @@ class CaptureController(
                     request: CaptureRequest,
                     failure: CaptureFailure
                 ) {
-                    if (request.tag != pending.captureId) return
-                    val outcome = matcher.forceUnknown("CAPTURE_FAILED")
+                    if (gen != generation.get() || request.tag != pending.captureId) return
+                    val outcome = matcher.forceUnknown(pending.captureId, "CAPTURE_FAILED")
                     if (outcome != null) finishUnknown(outcome)
                 }
             }, handler)
@@ -388,7 +404,7 @@ class CaptureController(
             previewRequest?.let { runCatching { s.setRepeatingRequest(it, null, handler) } }
         } catch (e: Exception) {
             inflightPending = null
-            matcher.forceUnknown("CAPTURE_EXCEPTION")
+            matcher.forceUnknown(pending.captureId, "CAPTURE_EXCEPTION")
             listener.onCaptureFailed(pending.captureId, "CAMERA_ERROR", e.message ?: "capture failed")
         }
     }
@@ -401,7 +417,7 @@ class CaptureController(
         } ?: return
 
         val p = inflightPending
-        if (p == null || !matcher.inFlight()) {
+        if (r !== reader || closed || p == null || !matcher.inFlight()) {
             // 没有正式请求时不复制字节（F10：预览级 JPEG 不占应用层带宽）
             image.close()
             return
@@ -461,7 +477,7 @@ class CaptureController(
     private fun onTimeout(captureId: String) {
         val p = inflightPending ?: return
         if (p.captureId != captureId) return
-        val outcome = matcher.forceUnknown("CAPTURE_TIMEOUT")
+        val outcome = matcher.forceUnknown(captureId, "CAPTURE_TIMEOUT")
         if (outcome != null) finishUnknown(outcome)
     }
 
@@ -485,7 +501,10 @@ class CaptureController(
         closed = true
         generation.incrementAndGet()
         closeCallback = onClosed
-        precaptureRunning = false
+        clearPrecapture()
+        inflightPending?.let { p ->
+            matcher.forceUnknown(p.captureId, "CAMERA_CLOSED")?.let { finishUnknown(it) }
+        }
         runCatching { session?.stopRepeating() }
         runCatching { session?.abortCaptures() }
         runCatching { session?.close() }
@@ -543,6 +562,7 @@ class CaptureController(
     }
 
     companion object {
+        private val NEXT_EPOCH = java.util.concurrent.atomic.AtomicLong()
         private const val STILL_TIMEOUT_MS = 3000L
         private const val PRECAPTURE_TIMEOUT_NS = 1_200_000_000L
         private const val CLOSE_TIMEOUT_MS = 1500L
