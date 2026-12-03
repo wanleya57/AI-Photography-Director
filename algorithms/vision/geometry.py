@@ -19,7 +19,7 @@ import math
 from dataclasses import dataclass
 from typing import Sequence
 
-from .pose_mapper import Pose2D, TOPOLOGY_SIZE
+from .pose_mapper import Pose2D, SourcePose2D, TOPOLOGY_SIZE
 
 # MEDIAPIPE_33 左右成对索引（0=nose 不成对）
 LEFT_RIGHT_PAIRS: tuple[tuple[int, int], ...] = (
@@ -131,6 +131,10 @@ class GeometryUnavailable(ValueError):
     """坐标映射不可用（缺失 H、无效标定等）。禁止用兜底坐标继续。"""
 
 
+class PointOutsideGeometry(GeometryUnavailable):
+    """Valid frame geometry, with no supported projection for this point."""
+
+
 @dataclass(frozen=True)
 class Intrinsics:
     """对应 11 号 intrinsics；ref_* 是 K 的定义域，width/height 是当前缓冲区尺寸（A 的 Q6）。"""
@@ -217,7 +221,7 @@ class CanonicalMapping:
     """对应 11 号 ImageGeometry.mapping_to_canonical。
 
     语义（与 A 的 Q4 对齐后确认）：
-      - kind=UNAVAILABLE：没有 canonical 映射，等价于"不需要映射"，按恒等处理；
+      - kind=UNAVAILABLE：成片映射未知，拒绝该帧；
       - kind=HOMOGRAPHY：必须给 9 个有限系数；
       - kind=ARCORE_RUNTIME / CALIBRATED_NONLINEAR：A 给的是投影参数/畸变参数，
         **不给 H**。C 侧目前只支持 H，按 A 的建议**拒绝整帧映射**，不拟合近似 H。
@@ -230,22 +234,9 @@ class CanonicalMapping:
     projection: dict | None = None  # ARCORE_RUNTIME 时的针孔参数，仅留存与溯源
     valid_polygon: Sequence[Sequence[float]] | None = None
 
-    @property
-    def is_identity(self) -> bool:
-        return self.kind in (None, "", "UNAVAILABLE")
-
-    @property
-    def needs_projection(self) -> bool:
-        return self.kind == "ARCORE_RUNTIME"
-
     def require_numeric(self) -> None:
-        """只有在确实需要套用数值映射时才调用。"""
-        if self.is_identity:
-            return
-        if not self.valid:
-            raise GeometryUnavailable(
-                f"mapping_to_canonical marked {self.kind} but valid=false"
-            )
+        if self.kind not in ("HOMOGRAPHY", "ARCORE_RUNTIME", "CALIBRATED_NONLINEAR") or not self.valid:
+            raise GeometryUnavailable(f"GEOMETRY_UNAVAILABLE: mapping kind={self.kind!r}, valid={self.valid}")
         if self.kind in ("ARCORE_RUNTIME", "CALIBRATED_NONLINEAR"):
             raise GeometryUnavailable(
                 f"mapping kind {self.kind} provides projection parameters, not H; "
@@ -316,7 +307,7 @@ class ImageGeometryLike:
             kind=mapping_payload.get("kind", "UNAVAILABLE"),
             H=mapping_payload.get("H"),
             mapping_revision=int(mapping_payload.get("mapping_revision", 0) or 0),
-            valid=bool(mapping_payload.get("valid", False)),
+            valid=mapping_payload.get("valid") is True,
             projection=mapping_payload.get("projection"),
             valid_polygon=mapping_payload.get("valid_polygon"),
         )
@@ -395,7 +386,7 @@ def _apply_h(u: float, v: float, H: Sequence[float]) -> tuple[float, float]:
     h = [float(c) for c in H]
     denom = h[6] * u + h[7] * v + h[8]
     if not math.isfinite(denom) or abs(denom) < 1e-12:
-        raise GeometryUnavailable("homography denominator is zero")
+        raise PointOutsideGeometry("homography denominator is zero")
     nu = (h[0] * u + h[1] * v + h[2]) / denom
     nv = (h[3] * u + h[4] * v + h[5]) / denom
     return nu, nv
@@ -416,7 +407,7 @@ def map_point(
     u1, v1 = _apply_crop(u, v, geometry.crop_rect, geometry.width, geometry.height)
     transform = orientation_transform or transform
     u2, v2 = transform(u1, v1)
-    if geometry.mapping is not None and not geometry.mapping.is_identity:
+    if geometry.mapping is not None:
         mapping = geometry.mapping
         mapping.require_numeric()
         if mapping.kind == "HOMOGRAPHY" and mapping.H is not None:
@@ -425,7 +416,11 @@ def map_point(
     # A 的 Q3/Q4：valid_polygon 之外的像素不是有效观测，不允许外推
     polygon = geometry.valid_polygon
     if polygon and not point_in_polygon(u2, v2, polygon):
-        raise GeometryUnavailable("point outside valid_polygon")
+        raise PointOutsideGeometry("point outside valid_polygon")
+    # Q7: reflect both the support polygon and points. Membership is invariant
+    # under reflection, so test in their common pre-reflection space above.
+    if geometry.mirrored and not _mirrored:
+        u2 = 1.0 - u2
     return u2, v2
 
 
@@ -439,10 +434,15 @@ def is_mirrored(geometry: ImageGeometryLike) -> bool:
 
 
 def remap_pose(
-    pose: Pose2D,
+    pose: SourcePose2D,
     geometry: ImageGeometryLike,
 ) -> Pose2D:
     """把源图坐标的 Pose2D 映射到 P_CANONICAL_NORM，并处理镜像的左右语义。"""
+    if not isinstance(pose, SourcePose2D):
+        raise GeometryUnavailable("remap_pose requires SOURCE_IMAGE_NORM; canonical poses cannot be mapped again")
+    if geometry.mapping is not None:
+        geometry.mapping.require_numeric()
+    resolve_orientation(geometry.orientation, geometry.orientation_kind)
     if pose.image_id != geometry.image_id:
         raise GeometryUnavailable(
             f"image_id mismatch: pose={pose.image_id} geometry={geometry.image_id}"
@@ -472,7 +472,7 @@ def remap_pose(
 
         try:
             nu, nv = map_point(point.u, point.v, geometry)
-        except GeometryUnavailable:
+        except PointOutsideGeometry:
             nu = nv = float("nan")
 
         in_range = (

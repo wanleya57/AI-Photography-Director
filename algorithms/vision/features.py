@@ -137,8 +137,13 @@ def _mark_unavailable(feat: FrameFeatures, keys, reason: str) -> FrameFeatures:
     return feat
 
 
-def composition_from_pose(pose: Pose2D | dict | None, feat: FrameFeatures) -> FrameFeatures:
-    """用 Pose2D 计算主体框相关属性；没有可用点就全部标 None + valid=False。"""
+def composition_from_pose(
+    pose: Pose2D | dict | None, feat: FrameFeatures, *, framing: str = "full_body"
+) -> FrameFeatures:
+    """Measure framing in the declared still-image coordinate system."""
+    if framing not in ("full_body", "half_body"):
+        raise ValueError("unknown framing")
+
     keys = (
         "subject_center_u",
         "subject_center_v",
@@ -154,6 +159,8 @@ def composition_from_pose(pose: Pose2D | dict | None, feat: FrameFeatures) -> Fr
         if pose is None:
             return _mark_unavailable(feat, keys, "pose_payload_without_points")
 
+    if pose.coord_frame != "P_CANONICAL_NORM" or pose.image_id != feat.image_id:
+        raise ValueError("pose must belong to this image in canonical coordinates")
     points = {p.index: p for p in pose.points}
     usable = [p for p in points.values() if p.valid and p.u is not None and p.v is not None]
     if len(usable) < 2:
@@ -176,7 +183,8 @@ def composition_from_pose(pose: Pose2D | dict | None, feat: FrameFeatures) -> Fr
 
     # 出画判定：关键点缺失 或 包围盒贴边（只说"可能被裁切"，不推断是谁的责任）
     missing_key = []
-    for i in KEY_INDICES:
+    required = KEY_INDICES if framing == "full_body" else (0, 11, 12)
+    for i in sorted(set(required).union(pose.required_visible)):
         point = points.get(i)
         if point is None or not point.valid:
             missing_key.append(i)
@@ -204,22 +212,19 @@ def extract(
     img_path: str | Path,
     pose: Pose2D | dict | None = None,
     image_id: str | None = None,
+    *, framing: str = "full_body",
 ) -> FrameFeatures:
     rgb = load_rgb(img_path, max_side=MAX_SIDE_FOR_BLUR)
     if image_id is None:
-        if isinstance(pose, Pose2D):
-            image_id = pose.image_id
-        elif isinstance(pose, dict) and pose.get("image_id"):
-            image_id = str(pose["image_id"])
-        else:
-            raise ValueError("need image_id when the pose payload carries none")
-
+        if pose is None:
+            raise ValueError("image_id required when no pose is supplied")
+        image_id = Path(img_path).stem
     feat = FrameFeatures(image_id=image_id)
     for key, value in technical_from_pixels(rgb).items():
         setattr(feat, key, value)
         feat.validity[key] = True
 
-    composition_from_pose(pose, feat)
+    composition_from_pose(pose, feat, framing=framing)
     return feat
 
 
@@ -258,10 +263,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--pose", default=None, help="Pose2D json; omit to compute technical features only")
     ap.add_argument("--image-id", default=None)
     ap.add_argument("--out", default="experiments/C04/features.csv")
+    ap.add_argument("--framing", choices=("half_body", "full_body"), default="full_body")
     args = ap.parse_args(argv)
 
     pose = json.loads(Path(args.pose).read_text(encoding="utf-8")) if args.pose else None
-    feat = extract(args.img, pose, image_id=args.image_id)
+    feat = extract(args.img, pose, image_id=args.image_id, framing=args.framing)
     out = append_csv(args.out, [feat])
     print(
         f"[OK] image_id={feat.image_id} center_offset={feat.center_offset} "

@@ -19,7 +19,8 @@ import math
 import time
 from pathlib import Path
 
-from .pose_mapper import TOPOLOGY, TOPOLOGY_SIZE, Pose2D
+from .pose_mapper import TOPOLOGY, TOPOLOGY_SIZE, SourcePose2D
+from .geometry import ImageGeometryLike, remap_pose
 
 # 占位阈值：未校准。C06 前只用于"明显无效"的过滤，不用于任何质量结论。
 DEFAULT_MIN_VISIBILITY = 0.5
@@ -80,7 +81,7 @@ def landmarks_to_pose2d(
     return {
         "topology": TOPOLOGY,
         "image_id": image_id,
-        "coord_frame": "P_CANONICAL_NORM",
+        "coord_frame": "SOURCE_IMAGE_NORM",
         "points": points,
         "required_visible": list(required_visible or []),
         "view_condition": view_condition,
@@ -117,6 +118,7 @@ def run(
     min_visibility: float = DEFAULT_MIN_VISIBILITY,
     min_presence: float = DEFAULT_MIN_PRESENCE,
     num_poses: int = 1,
+    geometry: ImageGeometryLike | None = None,
 ) -> tuple[dict, dict]:
     """跑一次推理。返回 (Pose2D 载荷, 诊断/元信息)。
 
@@ -148,6 +150,8 @@ def run(
 
     with vision.PoseLandmarker.create_from_options(options) as landmarker:
         mp_image = mp.Image.create_from_file(str(image_path))
+        if geometry is not None and (mp_image.width, mp_image.height) != (geometry.width, geometry.height):
+            raise ValueError("decoded image dimensions differ from frame geometry")
         result = landmarker.detect(mp_image)
         poses = list(getattr(result, "pose_landmarks", []) or [])
 
@@ -160,7 +164,9 @@ def run(
         min_visibility=min_visibility,
         min_presence=min_presence,
     )
-    Pose2D.model_validate(payload)  # 保证产出一定合规，否则直接抛
+    source = SourcePose2D.model_validate(payload)
+    if geometry is not None:
+        payload = remap_pose(source, geometry).model_dump()
 
     meta = {
         "image_id": image_id,
@@ -184,14 +190,20 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--model", default="models/pose_landmarker_full.task")
     ap.add_argument("--out", default=None)
     ap.add_argument("--image-id", default=None)
+    ap.add_argument("--frame-bundle", type=Path, help="包含本图 geometry 的 A 帧记录；提供时输出成片坐标")
     ap.add_argument("--min-visibility", type=float, default=DEFAULT_MIN_VISIBILITY)
     ap.add_argument("--min-presence", type=float, default=DEFAULT_MIN_PRESENCE)
     args = ap.parse_args(argv)
 
+    geometry = None
+    if args.frame_bundle:
+        bundle = json.loads(args.frame_bundle.read_text(encoding="utf-8"))
+        geometry = ImageGeometryLike.from_contract(bundle["geometry"])
     payload, meta = run(
         args.image,
         args.model,
         image_id=args.image_id,
+        geometry=geometry,
         min_visibility=args.min_visibility,
         min_presence=args.min_presence,
     )

@@ -17,7 +17,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageOps
 
-from .pose_mapper import Pose2D
+from .pose_mapper import Pose2D, SourcePose2D
 
 # MediaPipe 33 点骨架连接（仅可视化）
 EDGES: tuple[tuple[int, int], ...] = (
@@ -41,7 +41,7 @@ def load_image(path: str | Path, apply_exif: bool = True) -> Image.Image:
 
 def draw_pose(
     img: Image.Image,
-    pose: Pose2D,
+    pose: Pose2D | SourcePose2D,
     labels: bool = False,
     radius: int = 4,
     line_width: int = 2,
@@ -86,12 +86,15 @@ def draw_pose(
 
 def annotate(
     image_path: str | Path,
-    pose: Pose2D | dict,
+    pose: Pose2D | SourcePose2D | dict,
     out_path: str | Path,
     labels: bool = False,
     apply_exif: bool = True,
 ) -> Path:
-    pose_obj = pose if isinstance(pose, Pose2D) else Pose2D.model_validate(pose)
+    if isinstance(pose, dict):
+        model = SourcePose2D if pose.get("coord_frame") == "SOURCE_IMAGE_NORM" else Pose2D
+        pose = model.model_validate(pose)
+    pose_obj = pose
     img = load_image(image_path, apply_exif=apply_exif)
     canvas = draw_pose(img, pose_obj, labels=labels)
 
