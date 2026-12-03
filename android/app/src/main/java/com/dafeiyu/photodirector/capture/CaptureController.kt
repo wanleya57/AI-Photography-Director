@@ -70,8 +70,7 @@ class CaptureController(
     private val matcher get() = activeMatcher
     private var activeMatcher: StillCaptureMatcher = StillCaptureMatcher(0L)
     private var inflightPending: PendingCapture? = null
-    private var precaptureId: String? = null
-    private var precaptureTimeout: Runnable? = null
+    private val precapture = PrecaptureGate { handler.removeCallbacks(it) }
 
     private val generation = java.util.concurrent.atomic.AtomicInteger(0)
     private var closed = false
@@ -270,7 +269,7 @@ class CaptureController(
      */
     private fun startPrecapture(gen: Int = generation.get()) {
         val s = session ?: return fail("BACKPRESSURE", "相机尚未就绪")
-        if (matcher.inFlight() || precaptureId != null) {
+        if (matcher.inFlight() || precapture.busy) {
             listener.onCaptureFailed("-", "BACKPRESSURE", "已有在途拍摄")
             return
         }
@@ -278,12 +277,13 @@ class CaptureController(
         val hasAf = ch?.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
             ?.any { it != CaptureRequest.CONTROL_AF_MODE_OFF } == true
         val captureId = UUID.randomUUID().toString()
-        precaptureId = captureId
-        fun finish(ae: Int?, af: Int?) {
-            if (precaptureId != captureId || gen != generation.get() || closed) return
-            clearPrecapture()
+        fun finish(ae: Int?, af: Int?, timedOut: Boolean = false) {
+            if (gen != generation.get() || closed || !precapture.complete(captureId)) return
+            if (timedOut) listener.onStatus("预捕获超时，按当前 3A 状态直接拍摄")
             submitStill(gen, captureId, ae, af)
         }
+        val timeout = Runnable { finish(null, null, timedOut = true) }
+        precapture.begin(captureId, timeout)
         val aeRequest = runCatching {
             val req = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(previewSurface)
@@ -319,24 +319,12 @@ class CaptureController(
             }.build()
             s.capture(aeRequest, null, handler)
             s.setRepeatingRequest(monitor, callback, handler)
-            val timeout = Runnable {
-                if (precaptureId == captureId) {
-                    listener.onStatus("预捕获超时，按当前 3A 状态直接拍摄")
-                    finish(null, null)
-                }
-            }
-            precaptureTimeout = timeout
             handler.postDelayed(timeout, PRECAPTURE_TIMEOUT_NS / 1_000_000L)
         } catch (e: Exception) {
-            clearPrecapture()
-            listener.onCaptureFailed(captureId, "CAMERA_ERROR", e.message ?: "precapture failed")
+            if (precapture.complete(captureId)) {
+                listener.onCaptureFailed(captureId, "CAMERA_ERROR", e.message ?: "precapture failed")
+            }
         }
-    }
-
-    private fun clearPrecapture() {
-        precaptureId = null
-        precaptureTimeout?.let(handler::removeCallbacks)
-        precaptureTimeout = null
     }
 
     private fun submitStill(gen: Int, captureId: String, aeState: Int?, afState: Int?) {
@@ -505,7 +493,9 @@ class CaptureController(
         closed = true
         generation.incrementAndGet()
         closeCallback = onClosed
-        clearPrecapture()
+        precapture.cancel()?.let { id ->
+            listener.onCaptureFailed(id, "CAMERA_CLOSED", "相机在正式快门提交前关闭")
+        }
         inflightPending?.let { p ->
             matcher.forceUnknown(p.captureId, "CAMERA_CLOSED")?.let { finishUnknown(it) }
         }
@@ -525,15 +515,10 @@ class CaptureController(
             // 不把固定 sleep 当释放证明；这里只是兜底清理线程，回调会显式标记超时
             handler.postDelayed({
                 if (!closeNotified) {
-                    cameraThread.quitSafely()
                     mainHandler.post {
-                        if (!closeNotified) {
-                            closeNotified = true
-                            listener.onStatus("CAMERA_CLOSE_TIMEOUT：未收到 onClosed，按未知处理")
-                            closeCallback?.invoke()
-                            closeCallback = null
-                        }
+                        listener.onStatus("CAMERA_CLOSE_TIMEOUT：未收到 onClosed，按未知处理")
                     }
+                    notifyClosed()
                 }
             }, CLOSE_TIMEOUT_MS)
         }
