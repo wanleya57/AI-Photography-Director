@@ -164,7 +164,10 @@ class LiveGuidance internal constructor(
             pendingSpeech = null
             audioSource = null
         }
-        val result = if (flush == decision.flushSpeechQueue) decision else decision.copy(flushSpeechQueue = flush)
+        val result = decision.copy(
+            flushSpeechQueue = flush,
+            utteranceId = if (decision.shouldSpeak) java.util.UUID.randomUUID().toString() else null,
+        )
         latest = result
         if (result.shouldSpeak) {
             pendingSpeech = result

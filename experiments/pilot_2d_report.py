@@ -88,11 +88,13 @@ def summarize_pilot_pairs(
             raise ValueError(f"Duplicate pair_id '{r.pair_id}' in mode '{evidence_mode}'")
         seen_ids.add(r.pair_id)
 
-    missing_pair_ids = (
-        sorted(pid for pid in expected_pair_ids if pid not in seen_ids)
-        if expected_pair_ids is not None
-        else []
-    )
+    planned = None if expected_pair_ids is None else set(expected_pair_ids)
+    if planned is not None and len(planned) != len(expected_pair_ids):
+        raise ValueError("Duplicate pre-registered pair ID")
+    missing_pair_ids = sorted(planned - seen_ids) if planned is not None else []
+    extra_ids = sorted(seen_ids - planned) if planned is not None else []
+    if planned is not None:
+        filtered = [record for record in filtered if record.pair_id in planned]
 
     wins = ties = losses = unrated_complete = pending_review = incomplete = 0
     participants: set[str] = set()
@@ -145,6 +147,9 @@ def summarize_pilot_pairs(
         "losses_guided": losses,
         "completion_rate": (complete_pairs / total_attempted) if total_attempted > 0 else None,
         "missing_expected_pair_ids": missing_pair_ids,
+        "unexpected_pair_ids": extra_ids,
+        "planned_pairs": len(planned) if planned is not None else None,
+        "planned_completion_rate": complete_pairs / len(planned) if planned else None,
         "failures": failures,
     }
 
@@ -153,17 +158,35 @@ def summarize_trial_csv(csv_text: str, *, utterance_starts_csv: str | None = Non
     """Parse GuidanceTrialRecorder CSV export for 12/08 gate verification."""
     reader = csv.DictReader(io.StringIO(csv_text))
     rows = list(reader)
-    actual_starts = None
+    actual_starts = orphan_starts = duplicate_starts = None
     if utterance_starts_csv is not None:
         starts = csv.DictReader(io.StringIO(utterance_starts_csv))
-        if not {"round_id", "frame_id", "utterance_id", "started_at_ns"}.issubset(starts.fieldnames or []):
+        keys = ("round_id", "frame_id", "utterance_id")
+        if not {*keys, "started_at_ns"}.issubset(starts.fieldnames or []):
             raise ValueError("Invalid utterance-start CSV")
-        actual_starts = len({(event["round_id"], event["utterance_id"]) for event in starts})
+        if {*keys, "now_ns"}.issubset(reader.fieldnames or []):
+            requested = {
+                tuple(row[k] for k in keys): int(row["now_ns"])
+                for row in rows if row["should_speak"].lower() == "true" and all(row[k] for k in keys)
+            }
+            seen = set()
+            orphan_starts = duplicate_starts = 0
+            for event in starts:
+                key = tuple(event[k] for k in keys)
+                if key not in requested or int(event["started_at_ns"]) < requested[key]:
+                    orphan_starts += 1
+                elif key in seen:
+                    duplicate_starts += 1
+                else:
+                    seen.add(key)
+            actual_starts = len(seen)
     if not rows:
         return {
             "total_frames": 0,
             "spoken_cues": 0,
             "actually_started_cues": actual_starts,
+            "unmatched_starts": orphan_starts,
+            "duplicate_starts": duplicate_starts,
             "direction_reversals": 0,
             "time_to_first_ready_ms": None,
             "ready_frames": 0,
@@ -193,6 +216,8 @@ def summarize_trial_csv(csv_text: str, *, utterance_starts_csv: str | None = Non
         "total_frames": len(rows),
         "spoken_cues": spoken,
         "actually_started_cues": actual_starts,
+        "unmatched_starts": orphan_starts,
+        "duplicate_starts": duplicate_starts,
         "direction_reversals": reversals,
         "time_to_first_ready_ms": first_ready_ms,
         "ready_frames": ready_count,

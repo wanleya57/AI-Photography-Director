@@ -40,6 +40,14 @@ class TestMvpPilotAndContractSamples(unittest.TestCase):
         self.assertEqual(summary["losses_guided"], 0)
         self.assertEqual(summary["missing_expected_pair_ids"], ["p9"])
 
+    def test_unregistered_pairs_never_vote_in_the_frozen_study(self):
+        record = BlindPairRecord("calibration", "p", "s", "ON_DEVICE", True, True, ("GUIDED",)*3)
+        summary = summarize_pilot_pairs([record], expected_pair_ids=["formal"])
+        self.assertEqual(summary["wins_guided"], 0)
+        self.assertEqual(summary["unexpected_pair_ids"], ["calibration"])
+        self.assertEqual(summary["planned_completion_rate"], 0)
+        self.assertIsNone(summary["completion_rate"])
+
     def test_trial_csv_parser_counts_reversals_and_ready_time(self):
         csv_data = (
             "frame_id,timestamp_ns,now_ns,target_revision,cue,readiness,should_speak,"
@@ -52,7 +60,12 @@ class TestMvpPilotAndContractSamples(unittest.TestCase):
         self.assertEqual(m["spoken_cues"], 2)
         self.assertIsNone(m["actually_started_cues"])
         starts = "round_id,frame_id,utterance_id,started_at_ns\nr1,f1,u1,1015000000\n"
-        self.assertEqual(summarize_trial_csv(csv_data, utterance_starts_csv=starts)["actually_started_cues"], 1)
+        self.assertIsNone(summarize_trial_csv(csv_data, utterance_starts_csv=starts)["actually_started_cues"])
+        logged = ("round_id,frame_id,utterance_id,timestamp_ns,now_ns,cue,readiness,should_speak\n"
+                  "r1,f1,u1,1000000000,1010000000,HOLD_STILL,HOLD,true\n")
+        events = starts + "r1,f1,u1,1016000000\nold,f1,u1,1017000000\nr1,f1,u2,1018000000\n"
+        report = summarize_trial_csv(logged, utterance_starts_csv=events)
+        self.assertEqual((report["actually_started_cues"], report["duplicate_starts"], report["unmatched_starts"]), (1, 1, 2))
         self.assertEqual(m["direction_reversals"], 0)
         self.assertAlmostEqual(m["time_to_first_ready_ms"], 500.0, places=6)
 

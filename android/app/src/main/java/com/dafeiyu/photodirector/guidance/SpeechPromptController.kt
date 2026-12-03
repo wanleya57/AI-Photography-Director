@@ -16,6 +16,7 @@ data class SpeechCommand(
     val targetRevision: Long,
     val frameId: String,
     val roundId: String = "round_1",
+    val utteranceId: String? = null,
 )
 
 enum class CountdownAction {
@@ -63,6 +64,7 @@ internal object SpeechPromptController {
         return SpeechCommand(
             flushQueue = decision.flushSpeechQueue,
             textToSpeak = text,
+            utteranceId = decision.utteranceId.takeIf { text != null },
             validUntilNs = decision.validUntilNs,
             targetRevision = decision.targetRevision,
             frameId = decision.frameId,

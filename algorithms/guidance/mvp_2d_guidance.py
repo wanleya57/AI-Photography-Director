@@ -152,6 +152,7 @@ class BodyObservation2D:
     missing_reason: str | None = None
     round_id: str = "round_1"
     pose_status: PoseAssessmentStatus = PoseAssessmentStatus.NOT_EVALUATED
+    geometry_revision: int = 0
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,7 @@ class Framing2DConfig:
     max_frame_age_ns: int = 350_000_000
     max_frame_gap_ns: int = 1_000_000_000
     readiness_ttl_ns: int = 600_000_000
+    max_stable_span_change_fraction: float = 0.10
 
 
 class Framing2DGuidanceEngine:
@@ -231,6 +233,8 @@ class Framing2DGuidanceEngine:
         self._active_session_id: str | None = None
         self._active_round_id: str | None = None
         self._active_camera_epoch_id: str | None = None
+        self._active_mirror: bool | None = None
+        self._active_geometry_revision: int | None = None
         self._active_clock_id: str | None = None
         self._active_target_revision: int | None = None
         self._last_frame_id: str | None = None
@@ -338,6 +342,17 @@ class Framing2DGuidanceEngine:
         clock_switched = self._active_clock_id is not None and self._active_clock_id != obs.clock_id
         context_switched = target_switched or session_switched or round_switched or camera_switched or clock_switched
 
+        previous_revision = self._active_geometry_revision
+        same_epoch = not (camera_switched or session_switched or round_switched)
+        if obs.geometry_revision < 0 or (same_epoch and previous_revision is not None and obs.geometry_revision < previous_revision):
+            return self._fail_closed(target.target_revision, obs.frame_id, "stale_geometry_revision", round_id=target.round_id)
+        geometry_changed = previous_revision is not None and (
+            previous_revision != obs.geometry_revision or self._active_mirror != obs.image_horizontally_mirrored
+        )
+        if geometry_changed and not context_switched:
+            self._clear_temporal()
+            self._last_spoken_cue = None
+            self._last_spoken_now_ns = None
         if context_switched:
             self._clear_temporal()
             self._last_spoken_cue = None
@@ -350,6 +365,8 @@ class Framing2DGuidanceEngine:
         self._active_session_id = target.session_id
         self._active_round_id = target.round_id
         self._active_camera_epoch_id = obs.camera_session_epoch_id
+        self._active_mirror = obs.image_horizontally_mirrored
+        self._active_geometry_revision = obs.geometry_revision
         self._active_clock_id = obs.clock_id
         self._active_target_revision = target.target_revision
 
@@ -573,6 +590,9 @@ class Framing2DGuidanceEngine:
         if self._stable_samples and (obs.timestamp_ns - self._stable_samples[-1][0]) > self.config.max_stable_frame_gap_ns:
             self._stable_samples = []
 
+        if not self._stable_samples:
+            self._reference_span = span
+        scale_changed = abs(span - self._reference_span) > self._reference_span * self.config.max_stable_span_change_fraction
         self._stable_samples.append((obs.timestamp_ns, sc_x, sc_y))
         # Trim oldest samples only while remaining window still spans >= stable_window_ns and keeps >= min_stable_frames
         while (
@@ -583,11 +603,12 @@ class Framing2DGuidanceEngine:
 
         xs = [p[1] for p in self._stable_samples]
         ys = [p[2] for p in self._stable_samples]
-        jitter_exceeded = (
+        jitter_exceeded = scale_changed or (
             (max(xs) - min(xs)) > self.config.max_stable_jitter_norm
             or (max(ys) - min(ys)) > self.config.max_stable_jitter_norm
         )
         if jitter_exceeded:
+            self._reference_span = span
             self._stable_samples = [(obs.timestamp_ns, sc_x, sc_y)]
 
         stable_dur = obs.timestamp_ns - self._stable_samples[0][0]
