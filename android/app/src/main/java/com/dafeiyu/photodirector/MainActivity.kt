@@ -3,10 +3,11 @@ package com.dafeiyu.photodirector
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.SurfaceHolder
-import android.view.SurfaceView
 import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.ar.ArProbeActivity
@@ -14,6 +15,7 @@ import com.dafeiyu.photodirector.capture.CapabilityProbe
 import com.dafeiyu.photodirector.capture.CaptureController
 import com.dafeiyu.photodirector.capture.StillRecord
 import com.dafeiyu.photodirector.mode.ModeRouterActivity
+import com.dafeiyu.photodirector.ui.AspectRatioSurfaceView
 import java.util.Locale
 
 /**
@@ -22,7 +24,7 @@ import java.util.Locale
  */
 class MainActivity : Activity(), CaptureController.Listener {
 
-    private lateinit var previewView: SurfaceView
+    private lateinit var previewView: AspectRatioSurfaceView
     private lateinit var statusView: TextView
     private lateinit var captureButton: Button
 
@@ -33,6 +35,13 @@ class MainActivity : Activity(), CaptureController.Listener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 仅调试测试入口：--es orient portrait|landscape|reversePortrait|reverseLandscape
+        when (intent?.getStringExtra("orient")) {
+            "portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            "reversePortrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
+            "reverseLandscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+        }
         setContentView(R.layout.activity_main)
 
         previewView = findViewById(R.id.preview)
@@ -88,6 +97,12 @@ class MainActivity : Activity(), CaptureController.Listener {
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 屏幕旋转不重建 activity，避免旧 controller 未关闭又开新相机（F06）
+        controller?.onDisplayChanged()
+    }
+
     override fun onResume() {
         super.onResume()
         // 用户可能在系统设置里补授权后返回；此时重新探测并尝试开相机。
@@ -136,7 +151,13 @@ class MainActivity : Activity(), CaptureController.Listener {
     private fun startIfPossible() {
         if (!surfaceReady || controller != null || !hasCameraPermission()) return
         val id = preferredCameraId ?: return
-        val c = CaptureController(this, id, previewView.holder.surface, this)
+        val vw = previewView.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val vh = previewView.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
+        val c = CaptureController(
+            this, id, previewView.holder.surface,
+            vw.coerceAtLeast(1), vh.coerceAtLeast(1),
+            this
+        )
         controller = c
         c.start()
     }
@@ -154,8 +175,11 @@ class MainActivity : Activity(), CaptureController.Listener {
         runOnUiThread { statusView.text = text }
     }
 
-    override fun onPreviewReady() {
-        runOnUiThread { captureButton.isEnabled = true }
+    override fun onPreviewReady(previewWidth: Int, previewHeight: Int) {
+        runOnUiThread {
+            previewView.setAspectRatio(previewWidth, previewHeight)
+            captureButton.isEnabled = true
+        }
     }
 
     override fun onCaptureSaved(record: StillRecord) {
@@ -163,7 +187,9 @@ class MainActivity : Activity(), CaptureController.Listener {
         val mb = String.format(Locale.US, "%.1f", record.sizeBytes / 1024.0 / 1024.0)
         runOnUiThread {
             statusView.text = "已保存 #$savedCount ${record.file.name}\n" +
-                "${record.width}x${record.height}  ${mb}MB  ISO=${record.iso}\n" +
+                "request=${record.width}x${record.height} actual=${record.actualWidth}x${record.actualHeight} " +
+                "${mb}MB ISO=${record.iso ?: "?"}\n" +
+                "match=${record.matchMethod} valid=${record.matchValid} index=${record.indexState}\n" +
                 "sha256=${record.sha256.take(16)}…"
         }
     }

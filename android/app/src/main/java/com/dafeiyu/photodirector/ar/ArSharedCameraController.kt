@@ -14,51 +14,52 @@ import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.Looper
 import android.util.Log
 import android.util.Size
 import android.view.Surface
 import android.view.WindowManager
+import com.dafeiyu.photodirector.capture.AssociationPolicy
+import com.dafeiyu.photodirector.capture.GeometryMath
 import com.dafeiyu.photodirector.capture.PendingCapture
+import com.dafeiyu.photodirector.capture.StillCaptureMatcher
 import com.dafeiyu.photodirector.capture.StillRecord
 import com.dafeiyu.photodirector.capture.StillWriter
-import com.google.ar.core.CameraConfig
-import com.google.ar.core.CameraConfigFilter
 import com.google.ar.core.Config
+import com.google.ar.core.Frame
 import com.google.ar.core.Session
 import com.google.ar.core.SharedCamera
+import com.google.ar.core.TrackingState
+import java.io.File
 import java.util.EnumSet
-import java.util.LinkedHashMap
 import java.util.UUID
-import java.util.concurrent.ConcurrentLinkedDeque
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
-import kotlin.math.abs
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.abs
 
 /**
- * A02：ARCore SharedCamera 探针（框架版，未真机验证）。
+ * SharedCamera 采集控制器（A02/A03；按复审 F01/F02/F03/F06/F07/F08/F09/F10 重写关键路径）。
  *
- * 责任：
- * - 唯一持有 ARCore Session 与 CameraDevice；ARCore active 时由 ARCore 控制 repeating request；
- * - 提供一个 JPEG ImageReader 作为 app surface，用于 still capture；
- * - GL 线程只负责 session.update() 与背景纹理；
- * - 结果落盘复用 StillWriter（capture_id + SHA-256 + index.jsonl）。
+ * 生命周期严格按官方 SharedCameraActivity：
+ *   打开相机 → createCaptureSession（ARCore surfaces + JPEG app surface）
+ *   → onConfigured：提交初始 repeating（TEMPLATE_RECORD）
+ *   → onActive：resume()，成功后再注册 sharedCamera.setCaptureCallback
+ *   → 停止：先停新请求，GL 线程 pause/close，再关 Camera2，等 onClosed。
  *
- * 重要约束（01/11）：
- * - SharedCamera 模式固定 DepthMode.DISABLED；
- * - 不在 ARCore active 时另发 setRepeatingRequest；
- * - still 的 CaptureResult 与 ARCore frame 时间分别记录，不假设严格同帧；
- * - 失败/未知一律显式报错，不自动重拍。
+ * 采集正确性：
+ * - 正式 still 只允许一个在途，图像/结果按 SENSOR_TIMESTAMP 严格匹配；
+ * - 没有正式请求时不复制 JPEG 字节；
+ * - AR pose 关联要同时满足会话、tracking、时钟域、新鲜度和时间差，否则标无效并给 reason。
  */
 private const val TAG = "ArSharedCamera"
 
 class ArSharedCameraController(
     private val activity: Activity,
     private val glView: GLSurfaceView,
-    private val listener: Listener,
-    private val rotationOverride: Int = -1,
-    private val swapDims: Boolean = false
+    private val listener: Listener
 ) {
 
     interface Listener {
@@ -70,6 +71,7 @@ class ArSharedCameraController(
 
     private val cameraThread = HandlerThread("ar-camera").apply { start() }
     private val cameraHandler = Handler(cameraThread.looper)
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val cameraManager = activity.getSystemService(Activity.CAMERA_SERVICE) as CameraManager
     private val writer = StillWriter(activity)
 
@@ -78,7 +80,6 @@ class ArSharedCameraController(
         override fun onSurfaceCreated(gl: GL10?, config: EGLConfig?) {
             GLES20.glClearColor(0f, 0f, 0f, 1f)
             backgroundRenderer.createOnGlThread()
-            backgroundRenderer.debugGradient = false
             session?.setCameraTextureName(backgroundRenderer.textureId)
         }
 
@@ -86,15 +87,9 @@ class ArSharedCameraController(
             GLES20.glViewport(0, 0, width, height)
             viewWidth = width
             viewHeight = height
-            runCatching {
-                java.io.File(activity.filesDir, "ar_events.log").appendText(
-                    "${System.currentTimeMillis()} SURFACE ${width}x$height\n"
-                )
-            }
-            // 尺寸变化后重新探测正确的 display rotation
-            rotIdx = 0
-            rotLocked = false
-            session?.setDisplayGeometry(displayRotationDegrees(), width, height)
+            event("SURFACE ${width}x$height")
+            // setDisplayGeometry 只接受 Surface.ROTATION_* 常量 0..3
+            applyDisplayGeometry()
         }
 
         override fun onDrawFrame(gl: GL10?) {
@@ -110,106 +105,82 @@ class ArSharedCameraController(
     private var jpegReader: ImageReader? = null
 
     private var cameraId = "0"
-
-    /** 当前 ARCore 使用的 cameraId，供 handoff 使用。 */
     val activeCameraId: String get() = cameraId
     private var jpegSize = Size(1920, 1080)
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
+    private var timestampSource = "UNKNOWN"
 
     private var running = false
     private var cameraConfigured = false
+    private var cameraActive = false
     private var sessionResumed = false
+    private var callbackRegistered = false
     private var viewWidth = 0
     private var viewHeight = 0
+    private var lastRotationConstant = -1
+    private var lastGeometryW = -1
+    private var lastGeometryH = -1
 
-    // 部分国产 ROM（本机即如此）的 defaultDisplay.rotation 与 ARCore 需要的 display rotation 不一致，
-    // 会导致 transformCoordinates2d 返回 NaN。这里自动尝试候选值，选第一个能得到有限 UV 的。
-    private val rotCandidates = intArrayOf(0, 90, 270, 180)
-    private var rotIdx = 0
-    private var rotLocked = false
-
-    private var frameCount = 0
-    private var lastFrameTsNs = 0L
-    private var framesAtLastStatus = 0
-    private var lastStatusAt = 0L
-
-    // 烟测/长时间运行统计
-    private var imagesAcquired = 0
-    private var maxInflight = 0
-    private var lastTrackingName = ""
-
-    // 最近一帧 ARCore 时间，用于 still 与 AR frame 的近似关联
-    private var lastArCamTsNs = 0L
-    private var lastArTsNs = 0L
-    private val arFrameTimes = ConcurrentLinkedDeque<LongArray>()
     @Volatile private var stopping = false
+    @Volatile private var inUpdate = false
+    private var sessionEpoch = 0L
+    private var generation = 0
+    private val destroyed = AtomicBoolean(false)
+    private var closeNotified = false
+    private var closeCallback: (() -> Unit)? = null
+    /** 发起 close 时的 generation；旧相机的迟到 onClosed 不得影响新 session。 */
+    private var closingGeneration = -1
 
-    private val inflight = LinkedHashMap<String, PendingCapture>()
+    // 统计（F08）：循环次数 ≠ 真实帧；只对非零且严格递增的 ARCore camera timestamp 计数
+    private var loopFrames = 0
+    private var uniqueCameraTimestamps = 0L
+    private var lastCameraTimestamp = 0L
+    private var imagesAcquired = 0
+    private var cpuImagesAcquired = 0
+    private var cpuImagesFailed = 0
+    private var maxInflight = 0
+    private var lastStatusAt = 0L
+    private var lastDiagAt = 0L
+    private var framesAtLastStatus = 0
+    private var lastTracking = ""
+    private var lastTrackingFailure = ""
+    private var lastUvValid = true
+    private val cpuProbeRequested = AtomicBoolean(false)
 
-    // setAppSurfaces 会让 ARCore 持续向 JPEG surface 送帧（实测 ~30 张/秒）；
-    // 用 image.timestamp 与 CaptureResult.SENSOR_TIMESTAMP 精确匹配，避免把预览帧当成 still。
-    private val imageCache = object : LinkedHashMap<Long, ByteArray>(8, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, ByteArray>?): Boolean = size > 8
-    }
+    // 正式 still：单在途 + 严格时间戳匹配（F07）
+    private var matcher = StillCaptureMatcher(0L)
+    private var pending: PendingCapture? = null
 
-    // ARCore 会通过这个回调转发 capture metadata（也用于预览帧驱动重绘）
-    private val metadataCallback = object : CameraCaptureSession.CaptureCallback() {
-        override fun onCaptureCompleted(
-            session: CameraCaptureSession,
-            request: CaptureRequest,
-            result: TotalCaptureResult
-        ) {
-            val tag = request.tag as? String
-            if (tag != null) {
-                inflight[tag]?.let { p ->
-                    p.sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: 0L
-                    p.exposureTimeNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME) ?: 0L
-                    p.iso = result.get(CaptureResult.SENSOR_SENSITIVITY) ?: 0
-                    if (p.requestElapsedNs > 0 && p.arAndroidCameraTsNs > 0) {
-                        p.arFrameAgeNs = p.requestElapsedNs - p.arAndroidCameraTsNs
-                    }
-                    // 用离 still 曝光最近的 AR frame 做关联，而不是请求时的最后一个 frame
-                    if (p.sensorTimestampNs > 0 && arFrameTimes.isNotEmpty()) {
-                        var best: LongArray? = null
-                        var bestDiff = Long.MAX_VALUE
-                        for (f in arFrameTimes) {
-                            val d = abs(p.sensorTimestampNs - f[0])
-                            if (d < bestDiff) {
-                                bestDiff = d
-                                best = f
-                            }
-                        }
-                        best?.let { f ->
-                            p.arAndroidCameraTsNs = f[0]
-                            p.arFrameTsNs = f[1]
-                            p.stillMinusArCamNs = p.sensorTimestampNs - f[0]
-                            // 30fps 下相邻帧间隔 33.3ms，允许一帧 + 余量
-                            p.arAssociationValid = bestDiff <= 40_000_000L
-                        }
-                    }
-                    p.resultDone = true
-                    // 用 image.timestamp 精确匹配 JPEG（避免把持续预览帧当成 still）
-                    takeCachedImage(p)?.let { p.bytes = it }
-                    maybeFinish(p)
-                }
-            }
-            glView.requestRender()
-        }
-    }
+    // 最近的 AR frame（供 still 关联，F09）；只保存时间戳、tracking 和本会话 epoch
+    private data class ArFrameSample(
+        val androidCameraTsNs: Long,
+        val arTsNs: Long,
+        val tracking: TrackingState,
+        val epoch: Long,
+        val receivedAtNs: Long
+    )
 
-    // ------------------------------------------------------------- lifecycle
+    private val arFrames = ArrayDeque<ArFrameSample>()
+    private val maxArFrames = 90
+
+    // ------------------------------------------------------------------ 生命周期
 
     fun start() {
-        if (running) return
+        if (running || destroyed.get()) return
         stopping = false
+        closeNotified = false
+        closeCallback = null
         when (val ar = ArAvailability.check(activity, false)) {
             is ArAvailability.Result.Installed -> {
                 running = true
-                createArSession()
+                cameraHandler.post { createArSession() }
             }
             is ArAvailability.Result.InstallRequested -> {
-                listener.onStatus("ARCore 安装/更新已请求，返回后重试")
+                listener.onStatus("ARCore 安装/更新已请求：${ar.reason}")
+            }
+            is ArAvailability.Result.Checking -> {
+                listener.onStatus("ARCore 检查中：${ar.reason}（可稍后重试或继续 CAMERA2_ONLY）")
             }
             is ArAvailability.Result.Unsupported -> {
                 listener.onStatus("AR 不可用：${ar.reason}（可继续用 CAMERA2_ONLY）")
@@ -217,42 +188,114 @@ class ArSharedCameraController(
         }
     }
 
+    /** 兼容旧调用：只发起停止，不等关闭确认。 */
     fun stop() {
+        closeAsync(null)
+    }
+
+    /** 旋转/窗口变化：在 GL 线程更新 display geometry，不重建 session。 */
+    fun onDisplayChanged() {
+        glView.queueEvent {
+            viewWidth = glView.width
+            viewHeight = glView.height
+            lastRotationConstant = -1
+            applyDisplayGeometry()
+        }
+    }
+
+    /** 停止并等待 CameraDevice.onClosed；回调在主线程，供 handoff 串行化使用。 */
+    fun closeAsync(onClosed: (() -> Unit)?) {
+        if (!running) {
+            onClosed?.let { mainHandler.post(it) }
+            return
+        }
         running = false
         stopping = true
+        closeCallback = onClosed
+        val gen = generation
+        closingGeneration = gen
         val s = session
-        // ARCore 的 pause/close 必须在 GL 线程（与 update 同线程），否则 native 会 SIGSEGV
         val latch = CountDownLatch(1)
+        // ARCore 的 pause/close 必须在 GL 线程（与 update 同线程），否则 native SIGSEGV
         glView.queueEvent {
             runCatching { s?.pause() }
             runCatching { s?.close() }
             latch.countDown()
         }
-        runCatching { latch.await(1500, TimeUnit.MILLISECONDS) }
-        runCatching { captureSession?.close() }
-        runCatching { cameraDevice?.close() }
-        runCatching { jpegReader?.close() }
-        captureSession = null
-        cameraDevice = null
-        jpegReader = null
-        previewRequest = null
-        session = null
-        sharedCamera = null
-        cameraConfigured = false
-        sessionResumed = false
+        cameraHandler.post {
+            val glClosed = runCatching { latch.await(1500, TimeUnit.MILLISECONDS) }.getOrDefault(false)
+            if (!glClosed) {
+                event("GL_CLOSE_TIMEOUT inUpdate=$inUpdate")
+                if (!inUpdate && !isGlThreadRunning()) {
+                    // GL 线程已停：没有并发 update，允许在相机线程收尾
+                    runCatching { s?.pause() }
+                    runCatching { s?.close() }
+                    event("AR_SESSION_CLOSED_ON_CAMERA_THREAD")
+                }
+            }
+            runCatching { captureSession?.close() }
+            captureSession = null
+            previewRequest = null
+            runCatching { jpegReader?.close() }
+            jpegReader = null
+            val d = cameraDevice
+            cameraDevice = null
+            session = null
+            sharedCamera = null
+            cameraConfigured = false
+            cameraActive = false
+            sessionResumed = false
+            callbackRegistered = false
+            event("STOP epoch=$sessionEpoch glClosed=$glClosed gen=$gen")
+            if (d == null) {
+                notifyClosed()
+            } else {
+                runCatching { d.close() }
+                cameraHandler.postDelayed({
+                    if (!closeNotified && generation == gen && closingGeneration == gen) {
+                        closeNotified = true
+                        event("CAMERA_CLOSE_TIMEOUT")
+                        notifyClosedCallback()
+                    }
+                }, 1500L)
+            }
+        }
     }
 
     fun destroy() {
-        stop()
-        cameraThread.quitSafely()
+        destroyed.set(true)
+        closeAsync {
+            cameraThread.quitSafely()
+            writer.close()
+        }
     }
 
-    // ---------------------------------------------------------------- session
+    private fun isGlThreadRunning(): Boolean = glView.isAttachedToWindow
+
+    private fun notifyClosed() {
+        if (closeNotified) return
+        closeNotified = true
+        notifyClosedCallback()
+    }
+
+    /** 只回调关闭完成，不退出线程：close 后对象仍可再次 start（handoff 需要）。 */
+    private fun notifyClosedCallback() {
+        val cb = closeCallback
+        closeCallback = null
+        mainHandler.post { cb?.invoke() }
+    }
+
+    // ------------------------------------------------------------------ session
 
     private fun createArSession() {
+        if (destroyed.get() || stopping) return
         try {
+            generation += 1
+            sessionEpoch = generation.toLong()
+            matcher = StillCaptureMatcher(sessionEpoch)
             val s = Session(activity, EnumSet.of(Session.Feature.SHARED_CAMERA))
             session = s
+            // 不强制改 CameraConfig（F02）：默认配置优先，换配置在部分设备会持续 PAUSED
             s.configure(
                 Config(s).apply {
                     depthMode = Config.DepthMode.DISABLED
@@ -262,16 +305,27 @@ class ArSharedCameraController(
                     planeFindingMode = Config.PlaneFindingMode.HORIZONTAL_AND_VERTICAL
                 }
             )
-
-            val chosen = chooseCameraConfig(s)
-            s.cameraConfig = chosen
-            cameraId = chosen.cameraId
+            val arConfig = s.cameraConfig
+            cameraId = arConfig.cameraId
 
             val ch = cameraManager.getCameraCharacteristics(cameraId)
             sensorOrientation = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
             lensFacing = ch.get(CameraCharacteristics.LENS_FACING)
                 ?: CameraCharacteristics.LENS_FACING_BACK
-            jpegSize = pickJpegSize(ch)
+            timestampSource =
+                if (ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE) ==
+                    CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME
+                ) "REALTIME" else "UNKNOWN"
+
+            val jpegChoices = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                ?.getOutputSizes(ImageFormat.JPEG)?.map { intArrayOf(it.width, it.height) }
+                ?: emptyList()
+            val pick = GeometryMath.chooseJpegSize(jpegChoices)
+            if (pick == null) {
+                fail("CAPABILITY_UNAVAILABLE", "没有可用的 JPEG 输出尺寸")
+                return
+            }
+            jpegSize = Size(pick[0], pick[1])
 
             jpegReader = ImageReader.newInstance(
                 jpegSize.width, jpegSize.height, ImageFormat.JPEG, 2
@@ -286,12 +340,22 @@ class ArSharedCameraController(
             if (backgroundRenderer.textureId != -1) {
                 s.setCameraTextureName(backgroundRenderer.textureId)
             }
-            if (viewWidth > 0 && viewHeight > 0) {
-                s.setDisplayGeometry(displayRotationDegrees(), viewWidth, viewHeight)
-            }
+            // 新 session 必须强制重发 display geometry：旧 session 的去重状态不能复用，
+            // 否则恢复后的 epoch 拿不到 UV 变换，表现为黑屏 + GEOMETRY_UNAVAILABLE。
+            lastRotationConstant = -1
+            lastGeometryW = -1
+            lastGeometryH = -1
+            applyDisplayGeometry()
 
+            event(
+                "OPEN epoch=$sessionEpoch camera=$cameraId " +
+                    "arTexture=${arConfig.textureSize.width}x${arConfig.textureSize.height} " +
+                    "arImage=${arConfig.imageSize.width}x${arConfig.imageSize.height} " +
+                    "jpeg=${jpegSize.width}x${jpegSize.height} depth=DISABLED ts=$timestampSource"
+            )
             listener.onStatus(
-                "AR 会话：camera=$cameraId config=${chosen.textureSize.width}x${chosen.textureSize.height} " +
+                "AR 会话 epoch=$sessionEpoch camera=$cameraId " +
+                    "ar=${arConfig.textureSize.width}x${arConfig.textureSize.height} " +
                     "jpeg=${jpegSize.width}x${jpegSize.height} depth=DISABLED"
             )
 
@@ -302,38 +366,51 @@ class ArSharedCameraController(
         }
     }
 
-    private fun chooseCameraConfig(s: Session): CameraConfig {
-        return try {
-            val filter = CameraConfigFilter(s).apply {
-                depthSensorUsage = EnumSet.of(CameraConfig.DepthSensorUsage.DO_NOT_USE)
-                targetFps = EnumSet.of(CameraConfig.TargetFps.TARGET_FPS_30)
-            }
-            val configs = s.getSupportedCameraConfigs(filter)
-            configs.maxByOrNull { it.textureSize.width.toLong() * it.textureSize.height }
-                ?: s.cameraConfig
-        } catch (e: Exception) {
-            s.cameraConfig
-        }
+    private fun applyDisplayGeometry() {
+        val s = session ?: return
+        if (viewWidth <= 0 || viewHeight <= 0) return
+        val rot = displayRotationConstant()
+        if (rot == lastRotationConstant && viewWidth == lastGeometryW && viewHeight == lastGeometryH) return
+        lastRotationConstant = rot
+        lastGeometryW = viewWidth
+        lastGeometryH = viewHeight
+        runCatching { s.setDisplayGeometry(rot, viewWidth, viewHeight) }
+        event("DISPLAY_GEOMETRY rotConst=$rot surface=${viewWidth}x$viewHeight")
     }
 
-    // ----------------------------------------------------------------- camera
+    // ------------------------------------------------------------------ camera
 
     private val deviceCallback = object : CameraDevice.StateCallback() {
         override fun onOpened(camera: CameraDevice) {
+            if (destroyed.get() || stopping) {
+                camera.close()
+                return
+            }
             cameraDevice = camera
+            event("DEVICE_OPENED")
             createCaptureSession(camera)
+        }
+
+        override fun onClosed(camera: CameraDevice) {
+            if (cameraDevice === camera) cameraDevice = null
+            event("DEVICE_CLOSED")
+            // 只有当前 close 事务对应的相机才允许唤醒 handoff/停止回调；
+            // 旧相机的迟到 onClosed 在新 session 开始后必须被丢弃。
+            if (closingGeneration == generation) notifyClosed()
         }
 
         override fun onDisconnected(camera: CameraDevice) {
             camera.close()
             if (cameraDevice === camera) cameraDevice = null
             fail("AR_CAMERA_DISCONNECTED", "camera disconnected")
+            notifyClosed()
         }
 
         override fun onError(camera: CameraDevice, error: Int) {
             camera.close()
             if (cameraDevice === camera) cameraDevice = null
             fail("AR_CAMERA_ERROR", "camera onError=$error")
+            notifyClosed()
         }
     }
 
@@ -345,11 +422,12 @@ class ArSharedCameraController(
             surfaces.add(reader.surface)
 
             val builder = camera.createCaptureRequest(CameraDevice.TEMPLATE_RECORD)
-            shared.arCoreSurfaces.forEach { builder.addTarget(it) }
+            surfaces.forEach { builder.addTarget(it) }
             previewRequest = builder.build()
 
             val wrapped = shared.createARSessionStateCallback(sessionCallback, cameraHandler)
             camera.createCaptureSession(surfaces, wrapped, cameraHandler)
+            event("SESSION_CREATING surfaces=${surfaces.size}")
         } catch (e: Exception) {
             fail("AR_SESSION_CONFIG_FAILED", e.message ?: e.javaClass.simpleName)
         }
@@ -358,16 +436,23 @@ class ArSharedCameraController(
     private val sessionCallback = object : CameraCaptureSession.StateCallback() {
         override fun onConfigured(session: CameraCaptureSession) {
             captureSession = session
+            cameraConfigured = true
             try {
-                // 官方 sample：先设预览 repeating request，ARCore 在 onActive 后接管
+                // 官方流程：onConfigured 提交初始 repeating；此时还不 resume
                 previewRequest?.let {
                     session.setRepeatingRequest(it, metadataCallback, cameraHandler)
                 }
-                cameraConfigured = true
-                listener.onStatus("AR 相机已配置，等待 tracking…")
+                event("CONFIGURED repeating=true epoch=$sessionEpoch")
+                listener.onStatus("AR 相机已配置，等待 onActive…")
             } catch (e: Exception) {
                 fail("AR_PREVIEW_FAILED", e.message ?: e.javaClass.simpleName)
             }
+        }
+
+        override fun onActive(session: CameraCaptureSession) {
+            cameraActive = true
+            event("ACTIVE epoch=$sessionEpoch")
+            resumeArCoreOnce()
         }
 
         override fun onConfigureFailed(session: CameraCaptureSession) {
@@ -375,270 +460,357 @@ class ArSharedCameraController(
         }
     }
 
-    // ----------------------------------------------------------------- render
+    /** F01：resume 只能在同一 generation 的 onActive 之后发生，成功后再注册 capture callback。 */
+    private fun resumeArCoreOnce() {
+        val s = session ?: return
+        val shared = sharedCamera ?: return
+        if (sessionResumed || !cameraConfigured || !cameraActive) return
+        try {
+            s.resume()
+            sessionResumed = true
+            shared.setCaptureCallback(metadataCallback, cameraHandler)
+            callbackRegistered = true
+            event("RESUME epoch=$sessionEpoch callback=registered")
+            listener.onStatus("ARCore 已 resume（epoch=$sessionEpoch），等待 tracking")
+        } catch (e: Exception) {
+            fail("AR_RESUME_FAILED", e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    // ------------------------------------------------------------------ render
 
     private fun drawFrame() {
-        if (stopping) return
+        if (stopping || destroyed.get()) return
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
         val s = session ?: return
-        if (!cameraConfigured) return
-        if (viewWidth > 0 && viewHeight > 0) {
-            val w = if (swapDims) viewHeight else viewWidth
-            val h = if (swapDims) viewWidth else viewHeight
-            s.setDisplayGeometry(displayRotationDegrees(), w, h)
-        }
+        if (!cameraConfigured || !cameraActive) return
+        if (viewWidth > 0 && viewHeight > 0) applyDisplayGeometry()
         if (!sessionResumed) {
-            try {
-                s.resume()
-                sessionResumed = true
-            } catch (e: Exception) {
-                fail("AR_RESUME_FAILED", e.message ?: e.javaClass.simpleName)
-                return
-            }
+            resumeArCoreOnce()
+            if (!sessionResumed) return
         }
-        val frame = try {
+        val frame: Frame = try {
+            inUpdate = true
             s.update()
         } catch (e: Exception) {
             return
+        } finally {
+            inUpdate = false
         }
-        frameCount++
-        val ts = frame.timestamp
-        lastFrameTsNs = ts
-        lastArTsNs = frame.timestamp
-        lastArCamTsNs = frame.androidCameraTimestamp
-        val trackingName = frame.camera.trackingState.name
-        if (trackingName != lastTrackingName) {
-            lastTrackingName = trackingName
-            runCatching {
-                java.io.File(activity.filesDir, "ar_events.log").appendText(
-                    "${System.currentTimeMillis()} TRACKING $trackingName\n"
-                )
+        loopFrames++
+        val camTs = frame.androidCameraTimestamp
+        if (camTs > 0 && camTs > lastCameraTimestamp) {
+            uniqueCameraTimestamps++
+            lastCameraTimestamp = camTs
+        }
+        val tracking = frame.camera.trackingState
+        val failure = frame.camera.trackingFailureReason?.name ?: ""
+        if (tracking.name != lastTracking || failure != lastTrackingFailure) {
+            lastTracking = tracking.name
+            lastTrackingFailure = failure
+            event("TRACKING ${tracking.name} failure=$failure epoch=$sessionEpoch")
+        }
+        val sample = ArFrameSample(
+            androidCameraTsNs = camTs,
+            arTsNs = frame.timestamp,
+            tracking = tracking,
+            epoch = sessionEpoch,
+            receivedAtNs = android.os.SystemClock.elapsedRealtimeNanos()
+        )
+        arFrames.addLast(sample)
+        while (arFrames.size > maxArFrames) arFrames.removeFirst()
+
+        // F08：按需真正取一张 CPU image 并立刻关闭，验证 CPU 图像通路
+        if (cpuProbeRequested.compareAndSet(true, false)) {
+            try {
+                val cpuImage = frame.acquireCameraImage()
+                cpuImage.close()
+                cpuImagesAcquired++
+            } catch (t: Throwable) {
+                cpuImagesFailed++
             }
         }
-        arFrameTimes.addLast(longArrayOf(lastArCamTsNs, lastArTsNs))
-        while (arFrameTimes.size > 90) arFrameTimes.removeFirst()
 
         try {
             backgroundRenderer.draw(frame)
-            val err = GLES20.glGetError()
-            if (err != 0) Log.e(TAG, "GL error after background draw: $err")
         } catch (t: Throwable) {
             Log.e(TAG, "background draw failed", t)
         }
-
-        // 自动探测 display rotation：当前候选得到 NaN 就换下一个；成功即锁定
-        if (rotationOverride < 0 && !rotLocked) {
-            if (backgroundRenderer.lastUvValid) {
-                rotLocked = true
-                Log.i(TAG, "display rotation locked: ${rotCandidates[rotIdx]}")
-            } else if (rotIdx < rotCandidates.lastIndex) {
-                rotIdx++
-                Log.i(TAG, "try display rotation: ${rotCandidates[rotIdx]}")
-            } else {
-                rotLocked = true
-                Log.w(TAG, "no valid display rotation; keep fixed UV fallback")
-            }
+        val uv = if (backgroundRenderer.lastUv.isBlank()) null else
+            backgroundRenderer.lastUv.split(',').mapNotNull { it.toFloatOrNull() }?.toFloatArray()
+        val uvOk = GeometryMath.isFiniteUv(uv)
+        if (uvOk != lastUvValid) {
+            lastUvValid = uvOk
+            event("UV_OK=$uvOk rotConst=$lastRotationConstant surface=${viewWidth}x$viewHeight")
+        }
+        if (!uvOk) {
+            listener.onStatus("GEOMETRY_UNAVAILABLE：ARCore UV 无效，暂停 AR overlay/hit-test")
         }
 
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (now - lastStatusAt > 500) {
             val fps = if (lastStatusAt == 0L) 0f
-            else (frameCount - framesAtLastStatus) * 1000f / (now - lastStatusAt).toFloat()
-            framesAtLastStatus = frameCount
+            else (loopFrames - framesAtLastStatus) * 1000f / (now - lastStatusAt).toFloat()
+            framesAtLastStatus = loopFrames
             lastStatusAt = now
-            val tracking = frame.camera.trackingState
             listener.onStatus(
-                "AR ${tracking} | ${"%.1f".format(fps)} fps | frames=$frameCount | " +
-                    "jpeg=${jpegSize.width}x${jpegSize.height}"
+                "AR $tracking | loop ${"%.1f".format(fps)}/s | uniqueCamTs=$uniqueCameraTimestamps | " +
+                    "jpeg=${jpegSize.width}x${jpegSize.height} | epoch=$sessionEpoch"
             )
-            runCatching {
-                val cam = frame.camera
-                val ii = cam.imageIntrinsics
-                val ti = cam.textureIntrinsics
-                val iiDim = ii.imageDimensions
-                val tiDim = ti.imageDimensions
-                val iif = ii.focalLength
-                val tif = ti.focalLength
-                val iip = ii.principalPoint
-                val tip = ti.principalPoint
-                java.io.File(activity.filesDir, "ar_diag.txt").writeText(
-                    "tracking=$tracking\nframes=$frameCount\nfps=$fps\n" +
-                        "texture=${backgroundRenderer.textureId}\n" +
-                        "rot=${displayRotationDegrees()} vw=$viewWidth vh=$viewHeight\n" +
-                        "dispChanged=${frame.hasDisplayGeometryChanged()}\n" +
-                        "img=${iiDim[0]}x${iiDim[1]} fx=${iif[0]} fy=${iif[1]} " +
-                        "cx=${iip[0]} cy=${iip[1]}\n" +
-                        "tex=${tiDim[0]}x${tiDim[1]} fx=${tif[0]} fy=${tif[1]} " +
-                        "cx=${tip[0]} cy=${tip[1]}\n" +
-                        "arTs=${frame.timestamp} camTs=${frame.androidCameraTimestamp}\n" +
-                        "images=$imagesAcquired maxInflight=$maxInflight\n" +
-                        "uv=${backgroundRenderer.lastUv}\n"
-                )
+            // 诊断文件写盘移出 GL 线程，并限频到 2s（F10）
+            if (now - lastDiagAt > 2000) {
+                lastDiagAt = now
+                writeDiagnostics(fps)
             }
         }
     }
 
-    // ---------------------------------------------------------------- capture
+    private fun writeDiagnostics(fps: Float) {
+        val text = "run_epoch=$sessionEpoch\n" +
+            "tracking=$lastTracking\n" +
+            "tracking_failure=$lastTrackingFailure\n" +
+            "loop_frames=$loopFrames\n" +
+            "loop_fps=${"%.2f".format(fps)}\n" +
+            "unique_camera_timestamps=$uniqueCameraTimestamps\n" +
+            "last_camera_timestamp_ns=$lastCameraTimestamp\n" +
+            "images_acquired=$imagesAcquired max_inflight=$maxInflight\n" +
+            "cpu_images_acquired=$cpuImagesAcquired cpu_images_failed=$cpuImagesFailed\n" +
+            "rot_const=$lastRotationConstant surface=${viewWidth}x${viewHeight}\n" +
+            "uv_ok=$lastUvValid uv=${backgroundRenderer.lastUv.take(120)}\n" +
+            "camera=$cameraId jpeg=${jpegSize.width}x${jpegSize.height}\n" +
+            "timestamp_source=$timestampSource\n" +
+            "received_at_ms=${System.currentTimeMillis()}\n"
+        cameraHandler.post {
+            runCatching { File(activity.filesDir, "ar_diag.txt").writeText(text) }
+        }
+    }
+
+    // ----------------------------------------------------------------- capture
 
     fun captureStill() {
-        cameraHandler.post {
-            val s = captureSession
-            val d = cameraDevice
-            val r = jpegReader
-            if (s == null || d == null || r == null) {
-                listener.onCaptureFailed("-", "BACKPRESSURE", "AR 相机尚未就绪")
-                return@post
-            }
-            if (inflight.size >= 2) {
-                listener.onCaptureFailed("-", "BACKPRESSURE", "在途拍摄已满")
-                return@post
-            }
-            val p = PendingCapture(
-                captureId = UUID.randomUUID().toString(),
-                cameraId = cameraId,
-                width = r.width,
-                height = r.height,
-                jpegOrientation = computeJpegOrientation(),
-                captureMode = "SHARED_AR_NO_DEPTH"
-            ).apply {
-                requestElapsedNs = android.os.SystemClock.elapsedRealtimeNanos()
-                arAndroidCameraTsNs = lastArCamTsNs
-                arFrameTsNs = lastArTsNs
-            }
-            inflight[p.captureId] = p
-            try {
-                val req = d.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
-                    addTarget(r.surface)
-                    set(CaptureRequest.JPEG_ORIENTATION, p.jpegOrientation)
-                    set(CaptureRequest.JPEG_QUALITY, 95.toByte())
-                    setTag(p.captureId)
-                }
-                s.capture(req.build(), metadataCallback, cameraHandler)
-                listener.onStatus("已提交 AR still ${p.captureId.take(8)}")
-                cameraHandler.postDelayed({ onTimeout(p.captureId) }, 3500L)
-            } catch (e: Exception) {
-                inflight.remove(p.captureId)
-                listener.onCaptureFailed(
-                    p.captureId, "AR_CAPTURE_REJECTED", e.message ?: e.javaClass.simpleName
-                )
-            }
+        cameraHandler.post { doCapture() }
+    }
+
+    private fun doCapture() {
+        val s = captureSession
+        val d = cameraDevice
+        val r = jpegReader
+        if (s == null || d == null || r == null || !sessionResumed) {
+            listener.onCaptureFailed("-", "BACKPRESSURE", "AR 相机尚未就绪")
+            return
         }
+        if (pending != null) {
+            listener.onCaptureFailed("-", "BACKPRESSURE", "已有在途拍摄")
+            return
+        }
+        val p = PendingCapture(
+            captureId = UUID.randomUUID().toString(),
+            cameraId = cameraId,
+            width = r.width,
+            height = r.height,
+            jpegOrientation = GeometryMath.jpegOrientationDegrees(
+                sensorOrientation, displayRotationConstant(), lensFacing == CameraCharacteristics.LENS_FACING_FRONT
+            ),
+            captureMode = "SHARED_AR_NO_DEPTH",
+            sessionEpoch = sessionEpoch
+        )
+        if (!matcher.begin(p.captureId, System.nanoTime())) {
+            listener.onCaptureFailed(p.captureId, "BACKPRESSURE", "匹配器忙")
+            return
+        }
+        pending = p
+        try {
+            val req = d.createCaptureRequest(CameraDevice.TEMPLATE_STILL_CAPTURE).apply {
+                addTarget(r.surface)
+                set(CaptureRequest.JPEG_ORIENTATION, p.jpegOrientation)
+                set(CaptureRequest.JPEG_QUALITY, 95.toByte())
+                setTag(p.captureId)
+            }
+            s.capture(req.build(), metadataCallback, cameraHandler)
+            listener.onStatus("已提交 AR still ${p.captureId.take(8)} epoch=$sessionEpoch")
+            cameraHandler.postDelayed({ onTimeout(p.captureId) }, STILL_TIMEOUT_MS)
+        } catch (e: Exception) {
+            matcher.forceUnknown(p.captureId, "CAPTURE_EXCEPTION")
+            pending = null
+            listener.onCaptureFailed(p.captureId, "AR_CAPTURE_REJECTED", e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    private val metadataCallback = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            result: TotalCaptureResult
+        ) {
+            val tag = request.tag as? String
+            if (tag != null) {
+                val p = pending
+                if (p != null && p.captureId == tag) {
+                    p.sensorTimestampNs = result.get(CaptureResult.SENSOR_TIMESTAMP)
+                    p.exposureTimeNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME)
+                    p.iso = result.get(CaptureResult.SENSOR_SENSITIVITY)
+                    p.aeState = result.get(CaptureResult.CONTROL_AE_STATE)
+                    p.afState = result.get(CaptureResult.CONTROL_AF_STATE)
+                    p.resultDone = true
+                    p.arAndroidCameraTsNs = lastCameraTimestamp.takeIf { it > 0 }
+                    p.arFrameTsNs = arFrames.lastOrNull()?.arTsNs
+                    associateArPose(p)
+                    if (matcher.onResult(p.captureId, p.sensorTimestampNs)) finishMatched()
+                }
+            }
+            glView.requestRender()
+        }
+
+        override fun onCaptureFailed(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            failure: android.hardware.camera2.CaptureFailure
+        ) {
+            val tag = request.tag as? String ?: return
+            if (pending?.captureId != tag) return
+            matcher.forceUnknown(tag, "CAPTURE_FAILED")?.let { finishUnknown(it) }
+        }
+    }
+
+    /** F09：只有同会话、TRACKING、同钟域、pose 新鲜且在窗口内才允许标 valid。 */
+    private fun associateArPose(p: PendingCapture) {
+        val stillTs = p.sensorTimestampNs
+        if (stillTs == null) {
+            p.arAssociationValid = false
+            p.arAssociationReason = "NO_RESULT_TIMESTAMP"
+            return
+        }
+        val candidate = arFrames
+            .filter { it.epoch == p.sessionEpoch && it.androidCameraTsNs > 0 }
+            .minByOrNull { abs(stillTs - it.androidCameraTsNs) }
+        if (candidate == null) {
+            p.arAssociationValid = false
+            p.arAssociationReason = "NO_AR_FRAME"
+            return
+        }
+        val delta = stillTs - candidate.androidCameraTsNs
+        p.arAndroidCameraTsNs = candidate.androidCameraTsNs
+        p.arFrameTsNs = candidate.arTsNs
+        p.stillMinusArCamNs = delta
+        p.arFrameAgeNs = android.os.SystemClock.elapsedRealtimeNanos() - candidate.receivedAtNs
+        p.arTrackingState = candidate.tracking.name
+        val fresh = android.os.SystemClock.elapsedRealtimeNanos() - candidate.receivedAtNs <= 200_000_000L
+        val decision = AssociationPolicy.decide(
+            AssociationPolicy.Context(
+                sameSessionEpoch = candidate.epoch == p.sessionEpoch && p.sessionEpoch == sessionEpoch,
+                trackingTrusted = candidate.tracking == TrackingState.TRACKING,
+                sameClockDomain = timestampSource == "REALTIME" && candidate.androidCameraTsNs > 0,
+                poseFresh = fresh,
+                deltaNs = delta
+            )
+        )
+        p.arAssociationValid = decision.valid
+        p.arAssociationReason = decision.reason
     }
 
     private fun onImageAvailable(reader: ImageReader) {
         val image = try {
-            reader.acquireLatestImage()
+            reader.acquireNextImage()
         } catch (t: Throwable) {
             null
         } ?: return
         imagesAcquired++
-        if (inflight.size > maxInflight) maxInflight = inflight.size
-        val imgTs = image.timestamp
-
+        if (pending != null) maxInflight = maxOf(maxInflight, 1)
+        if (pending == null || !matcher.inFlight()) {
+            // 无正式请求：及时关闭，不复制字节（F10）
+            image.close()
+            return
+        }
+        val ts = image.timestamp
         val bytes = try {
             val buffer = image.planes[0].buffer
             ByteArray(buffer.remaining()).also { buffer.get(it) }
         } catch (t: Throwable) {
+            null
+        } finally {
             image.close()
-            return
         }
-        image.close()
+        if (bytes == null) return
+        val p = pending ?: return
+        p.imageTimestampNs = ts
+        if (matcher.onImage(ts, bytes)) finishMatched()
+    }
 
-        // 1) 已经有 CaptureResult 的 pending，按 SENSOR_TIMESTAMP 精确匹配
-        val matched = inflight.values.firstOrNull {
-            it.bytes == null && it.resultDone && it.sensorTimestampNs == imgTs
-        }
-        if (matched != null) {
-            matched.bytes = bytes
-            maybeFinish(matched)
-            return
-        }
-        // 2) 还有 pending 在等结果：先缓存，等 metadata 到达再按时间戳取
-        if (inflight.values.any { it.bytes == null && !it.resultDone }) {
-            imageCache[imgTs] = bytes
+    private fun finishMatched() {
+        val outcome = matcher.pollComplete() ?: return
+        val p = pending ?: return
+        p.bytes = outcome.bytes
+        p.sensorTimestampNs = outcome.resultTimestampNs
+        p.imageTimestampNs = outcome.imageTimestampNs
+        p.matchMethod = outcome.method
+        p.matchDeltaNs = outcome.deltaNs
+        p.matchValid = true
+        p.matchReason = null
+        pending = null
+        val data = outcome.bytes ?: return
+        if (!writer.save(p, data, writerListener)) {
+            // 背压已通过 writer 回调报告
         }
     }
 
-    private fun takeCachedImage(p: PendingCapture): ByteArray? {
-        if (p.sensorTimestampNs <= 0L) return null
-        imageCache.remove(p.sensorTimestampNs)?.let { return it }
-        var bestKey: Long? = null
-        var bestDiff = Long.MAX_VALUE
-        for (k in imageCache.keys) {
-            val d = abs(k - p.sensorTimestampNs)
-            if (d <= 2_000_000L && d < bestDiff) {
-                bestDiff = d
-                bestKey = k
-            }
-        }
-        return bestKey?.let { imageCache.remove(it) }
-    }
-
-    private fun maybeFinish(p: PendingCapture) {
-        val b = p.bytes ?: return
-        if (!p.resultDone) return
-        inflight.remove(p.captureId)
-        writer.save(p, b) { record ->
-            if (record == null) {
-                listener.onCaptureFailed(p.captureId, "AR_PERSIST_FAILED", "落盘失败")
-            } else {
-                listener.onCaptureSaved(record)
-            }
+    private fun finishUnknown(outcome: StillCaptureMatcher.Outcome) {
+        val p = pending ?: return
+        pending = null
+        p.sensorTimestampNs = outcome.resultTimestampNs
+        p.imageTimestampNs = outcome.imageTimestampNs
+        p.matchMethod = outcome.method
+        p.matchDeltaNs = outcome.deltaNs
+        p.matchValid = false
+        p.matchReason = outcome.reason
+        val data = outcome.bytes
+        if (data == null) {
+            listener.onCaptureFailed(p.captureId, "UNKNOWN_OUTCOME", outcome.reason ?: "未取得可核对图像")
+        } else {
+            writer.save(p, data, writerListener)
         }
     }
 
     private fun onTimeout(captureId: String) {
-        val p = inflight[captureId] ?: return
-        if (p.bytes != null) {
-            if (!p.resultDone) {
-                p.resultDone = true
-                maybeFinish(p)
-            }
-            return
+        if (pending?.captureId != captureId) return
+        matcher.forceUnknown(captureId, "CAPTURE_TIMEOUT")?.let { finishUnknown(it) }
+    }
+
+    private val writerListener = object : StillWriter.Listener {
+        override fun onSaved(record: StillRecord) {
+            mainHandler.post { listener.onCaptureSaved(record) }
         }
-        inflight.remove(captureId)
-        listener.onCaptureFailed(captureId, "UNKNOWN_OUTCOME", "3.5s 内未收到 AR JPEG，不自动重拍")
+
+        override fun onFailed(captureId: String, code: String, message: String) {
+            mainHandler.post { listener.onCaptureFailed(captureId, code, message) }
+        }
     }
 
     // ------------------------------------------------------------------ utils
 
-    private fun pickJpegSize(ch: CameraCharacteristics): Size {
-        val sizes = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
-            ?.getOutputSizes(ImageFormat.JPEG)
-        if (sizes.isNullOrEmpty()) return Size(1920, 1080)
-        val capped = sizes.filter { it.width.toLong() * it.height <= 12_000_000L }
-        val pool = if (capped.isNotEmpty()) capped else sizes.toList()
-        return pool.maxByOrNull { it.width.toLong() * it.height } ?: Size(1920, 1080)
+    fun requestCpuImageProbe() {
+        cpuProbeRequested.set(true)
     }
 
-    private fun computeJpegOrientation(): Int {
-        // 注意：JPEG EXIF 用“真实 display 旋转”，不能用 ARCore 自动探测出的 rotation（两者在本机不同）
-        val rotation = physicalDisplayRotationDegrees()
-        return if (lensFacing == CameraCharacteristics.LENS_FACING_FRONT) {
-            (sensorOrientation + rotation) % 360
-        } else {
-            (sensorOrientation - rotation + 360) % 360
+    private fun event(text: String) {
+        runCatching {
+            File(activity.filesDir, "ar_events.log").appendText(
+                "${System.currentTimeMillis()} $text\n"
+            )
         }
     }
 
     @Suppress("DEPRECATION")
-    private fun physicalDisplayRotationDegrees(): Int {
+    private fun displayRotationConstant(): Int {
         val wm = activity.getSystemService(Activity.WINDOW_SERVICE) as WindowManager
-        return when (wm.defaultDisplay.rotation) {
-            Surface.ROTATION_90 -> 90
-            Surface.ROTATION_180 -> 180
-            Surface.ROTATION_270 -> 270
-            else -> 0
-        }
-    }
-
-    private fun displayRotationDegrees(): Int {
-        if (rotationOverride >= 0) return rotationOverride
-        return rotCandidates[rotIdx]
+        return wm.defaultDisplay.rotation
     }
 
     private fun fail(code: String, message: String) {
         listener.onStatus("$code: $message")
-        listener.onArError(code, message)
+        mainHandler.post { listener.onArError(code, message) }
+    }
+
+    companion object {
+        private const val STILL_TIMEOUT_MS = 4000L
     }
 }

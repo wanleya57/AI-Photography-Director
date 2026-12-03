@@ -32,22 +32,37 @@
   },
   "geometry": {
     "image_id": "img-7f3a-000042",
+    "stream_kind": "ANALYSIS_YUV",
     "width": 1920,
     "height": 1080,
     "pixel_format": "YUV_420_888",
     "orientation": 90,
+    "orientation_definition": "CLOCKWISE_DEGREES_TO_UPRIGHT",
+    "display_rotation": 0,
+    "display_rotation_definition": "SURFACE_ROTATION_CONSTANT_0_3",
+    "sensor_orientation": 90,
     "mirrored": false,
-    "crop_rect": { "left": 0, "top": 0, "right": 1920, "bottom": 1080 },
+    "mirror_source": "NONE",
+    "crop_rect": { "left": 240, "top": 0, "right": 1680, "bottom": 1080, "bounds": "HALF_OPEN" },
     "camera_id": "0",
     "physical_camera_id": null,
     "calibration_epoch_id": "cal-1",
-    "intrinsics": { "fx": 1432.5, "fy": 1432.5, "cx": 959.5, "cy": 539.5, "ref_width": 1920, "ref_height": 1080 },
+    "intrinsics": {
+      "fx": 1432.5, "fy": 1432.5, "cx": 959.5, "cy": 539.5,
+      "ref_width": 1920, "ref_height": 1080
+    },
     "distortion_model": null,
     "distortion_coeffs": [],
-    "mapping_to_canonical": { "kind": "UNAVAILABLE", "mapping_revision": 0, "valid": false },
-    "canonical_width": null,
-    "canonical_height": null,
-    "valid_polygon": null
+    "mapping_to_canonical": {
+      "kind": "HOMOGRAPHY",
+      "mapping_revision": 1,
+      "valid": true,
+      "H": [1,0,0, 0,1,0, 0,0,1]
+    },
+    "canonical_width": 2880,
+    "canonical_height": 3840,
+    "canonical_source": "STILL_JPEG_4_3",
+    "valid_polygon": [[0,0], [1,0], [1,1], [0,1]]
   },
   "image_lease": "memory://local-lease-42（仅本机，不序列化）",
   "pose": null,
@@ -69,5 +84,5 @@
   },
   "quality": { "low_light": null, "motion_blur": null, "tracking_state": null },
   "tracking_state": null,
-  "_contract_note": "本机对象，不序列化 image_lease；网络侧只传 NetworkObservationEnvelope。字段语义以 11 号为准。"
+  "_contract_note": "本机对象，不序列化 image_lease。orientation=转正所需顺时针角度（0/90/180/270，等价 EXIF 1/6/3/8）；display_rotation 是 Surface.ROTATION_* 常量 0..3，仅溯源。crop_rect 半开区间 [left,right)×[top,bottom)。width/height 是该 image_id 的实际缓冲区尺寸；canonical 由 01 按成片 FOV 定义。此 Camera2 合成样例显式规定 1440×1080 ROI、顺时针 90° 及同视野竖屏成片；H 作用于裁剪转正之后。真机需要提供已验证的映射。"
 }
