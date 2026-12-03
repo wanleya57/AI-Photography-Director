@@ -1,0 +1,133 @@
+package com.dafeiyu.photodirector.capture
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GeometryMathTest {
+
+    @Test
+    fun displayRotationDegrees_mapsConstants() {
+        assertEquals(0, GeometryMath.displayRotationDegrees(0))
+        assertEquals(90, GeometryMath.displayRotationDegrees(1))
+        assertEquals(180, GeometryMath.displayRotationDegrees(2))
+        assertEquals(270, GeometryMath.displayRotationDegrees(3))
+        // 非法常量不猜测，返回 0，由调用方记录
+        assertEquals(0, GeometryMath.displayRotationDegrees(9))
+    }
+
+    @Test
+    fun jpegOrientation_backCamera_usesSensorMinusDisplay() {
+        // sensor 90，竖屏 ROTATION_0 -> 90
+        assertEquals(90, GeometryMath.jpegOrientationDegrees(90, 0, frontFacing = false))
+        // sensor 90，横屏 ROTATION_90 -> 0
+        assertEquals(0, GeometryMath.jpegOrientationDegrees(90, 1, frontFacing = false))
+        // sensor 90，反向横屏 ROTATION_270 -> 180
+        assertEquals(180, GeometryMath.jpegOrientationDegrees(90, 3, frontFacing = false))
+    }
+
+    @Test
+    fun jpegOrientation_frontCamera_addsDisplay() {
+        assertEquals(270, GeometryMath.jpegOrientationDegrees(270, 0, frontFacing = true))
+        assertEquals(0, GeometryMath.jpegOrientationDegrees(270, 1, frontFacing = true))
+        assertEquals(180, GeometryMath.jpegOrientationDegrees(270, 3, frontFacing = true))
+    }
+
+    @Test
+    fun isFiniteUv_rejectsNaNAndInfinity() {
+        assertFalse(GeometryMath.isFiniteUv(null))
+        assertFalse(GeometryMath.isFiniteUv(floatArrayOf()))
+        assertFalse(GeometryMath.isFiniteUv(floatArrayOf(0f, Float.NaN, 1f, 1f)))
+        assertFalse(GeometryMath.isFiniteUv(floatArrayOf(0f, Float.POSITIVE_INFINITY, 1f, 1f)))
+        assertTrue(GeometryMath.isFiniteUv(floatArrayOf(0f, 0f, 1f, 1f)))
+    }
+
+    @Test
+    fun chooseJpegSize_prefersLargestUnderBudget() {
+        val sizes = listOf(
+            intArrayOf(1920, 1080),
+            intArrayOf(4000, 3000),
+            intArrayOf(8000, 6000)
+        )
+        val picked = GeometryMath.chooseJpegSize(sizes, 12_000_000L)
+        assertEquals(4000, picked!![0])
+        assertEquals(3000, picked[1])
+    }
+
+    @Test
+    fun chooseJpegSize_allOverBudget_picksSmallestNotLargest() {
+        val sizes = listOf(
+            intArrayOf(8000, 6000),
+            intArrayOf(12000, 9000)
+        )
+        val picked = GeometryMath.chooseJpegSize(sizes, 12_000_000L)
+        assertEquals(8000, picked!![0])
+    }
+
+    @Test
+    fun chooseJpegSize_empty_returnsNull() {
+        assertNull(GeometryMath.chooseJpegSize(emptyList(), 12_000_000L))
+        assertNull(GeometryMath.chooseJpegSize(listOf(intArrayOf(0, 0)), 12_000_000L))
+    }
+
+    @Test
+    fun choosePreviewSize_matchesViewAspect() {
+        val sizes = listOf(
+            intArrayOf(1440, 1080),
+            intArrayOf(1920, 1080),
+            intArrayOf(640, 480)
+        )
+        val picked = GeometryMath.choosePreviewSize(sizes, 1920, 1080, 4_000_000L)
+        assertEquals(1920, picked!![0])
+        assertEquals(1080, picked[1])
+    }
+
+    @Test
+    fun choosePreviewSize_portraitView_acceptsRotatedAspect() {
+        val sizes = listOf(
+            intArrayOf(1440, 1080),
+            intArrayOf(1920, 1080)
+        )
+        val picked = GeometryMath.choosePreviewSize(sizes, 1080, 1920, 4_000_000L)
+        assertEquals(1920, picked!![0])
+        assertEquals(1080, picked[1])
+    }
+
+    @Test
+    fun choosePreviewSize_sensor4x3_avoidsAnamorphicStretch() {
+        // GT7 的 2624x1200 预览会把 4:3 sensor 画面纵向压扁；调用方传 4:3 目标比例时应避开它。
+        val sizes = listOf(
+            intArrayOf(2624, 1200),
+            intArrayOf(1920, 1440),
+            intArrayOf(1440, 1080)
+        )
+        val picked = GeometryMath.choosePreviewSize(sizes, 4, 3, 4_000_000L)
+        assertEquals(1920, picked!![0])
+        assertEquals(1440, picked[1])
+    }
+
+    @Test
+    fun previewDisplaySize_swapsOnlyFor90or270() {
+        // 竖屏：sensor 90 -> JPEG 90 -> 1200x2624
+        val portrait = GeometryMath.previewDisplaySize(2624, 1200, 90)
+        assertEquals(1200, portrait[0])
+        assertEquals(2624, portrait[1])
+        // 横屏：JPEG 0 -> 2624x1200
+        val landscape = GeometryMath.previewDisplaySize(2624, 1200, 0)
+        assertEquals(2624, landscape[0])
+        assertEquals(1200, landscape[1])
+    }
+
+    @Test
+    fun centerCropRect_keepsStreamAspect() {
+        // 1920x1080 流显示在 1080x1920 竖屏里：左右被裁
+        val rect = GeometryMath.centerCropRect(1920, 1080, 1080, 1920)
+        val width = rect[2] - rect[0]
+        val height = rect[3] - rect[1]
+        assertEquals(1080, height)
+        assertTrue(width < 1920)
+        assertEquals(1080.0 / 1920.0, width.toDouble() / height.toDouble(), 0.01)
+    }
+}

@@ -15,7 +15,7 @@ from algorithms.vision.infer import (
     landmarks_to_pose2d,
     diagnose,
 )
-from algorithms.vision.pose_mapper import Pose2D, observed_indices
+from algorithms.vision.pose_mapper import SourcePose2D, observed_indices
 
 
 @dataclass
@@ -37,7 +37,7 @@ def make_landmarks(n: int = 33, **overrides) -> list[LM]:
 
 def test_full_confident_landmarks_are_all_valid():
     payload = landmarks_to_pose2d(make_landmarks(), image_id="img-1")
-    pose = Pose2D.model_validate(payload)
+    pose = SourcePose2D.model_validate(payload)
     assert len(pose.points) == 33
     assert len(observed_indices(pose)) == 33
 
@@ -47,7 +47,7 @@ def test_low_visibility_point_is_invalid_but_keeps_diagnostic_coordinates():
         make_landmarks(**{"27": {"x": 0.42, "y": 0.91, "visibility": 0.10, "presence": 0.10}}),
         image_id="img-1",
     )
-    pose = Pose2D.model_validate(payload)
+    pose = SourcePose2D.model_validate(payload)
     p27 = next(p for p in pose.points if p.index == 27)
     assert p27.valid is False
     assert p27.u == pytest.approx(0.42)
@@ -60,7 +60,7 @@ def test_out_of_range_coordinate_is_not_clamped():
         make_landmarks(**{"0": {"x": 1.37, "y": -0.2, "visibility": 0.99, "presence": 0.99}}),
         image_id="img-1",
     )
-    pose = Pose2D.model_validate(payload)
+    pose = SourcePose2D.model_validate(payload)
     p0 = next(p for p in pose.points if p.index == 0)
     assert p0.u is None and p0.v is None
     assert p0.valid is False
@@ -72,14 +72,14 @@ def test_nan_becomes_null_not_zero():
         make_landmarks(**{"5": {"x": float("nan"), "y": 0.5, "visibility": 0.99, "presence": 0.99}}),
         image_id="img-1",
     )
-    pose = Pose2D.model_validate(payload)
+    pose = SourcePose2D.model_validate(payload)
     p5 = next(p for p in pose.points if p.index == 5)
     assert p5.u is None and p5.v is None and p5.valid is False
 
 
 def test_no_person_yields_contract_valid_empty_pose():
     payload = landmarks_to_pose2d([], image_id="img-empty")
-    pose = Pose2D.model_validate(payload)
+    pose = SourcePose2D.model_validate(payload)
     assert pose.points == []
     assert observed_indices(pose) == []
     d = diagnose(payload)
@@ -93,7 +93,7 @@ def test_thresholds_are_recorded_as_uncalibrated():
     assert infer.DEFAULT_MIN_VISIBILITY == 0.5
     # 阈值必须显式标记未校准，避免被当成结论引用
     payload = landmarks_to_pose2d(make_landmarks(), image_id="img-1")
-    assert Pose2D.model_validate(payload).topology == "MEDIAPIPE_33"
+    assert SourcePose2D.model_validate(payload).topology == "MEDIAPIPE_33"
 
 
 def test_extra_landmarks_beyond_33_are_ignored():

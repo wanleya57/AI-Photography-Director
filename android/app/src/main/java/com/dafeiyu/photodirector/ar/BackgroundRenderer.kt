@@ -2,7 +2,6 @@ package com.dafeiyu.photodirector.ar
 
 import android.opengl.GLES11Ext
 import android.opengl.GLES20
-import android.util.Log
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Frame
 import java.nio.ByteBuffer
@@ -10,22 +9,25 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 /**
- * A02 最小相机背景渲染：把 ARCore 的外部纹理画成全屏 quad。
- * 只做显示，不做任何场景渲染；A02 的目标是验证 SharedCamera + JPEG，而不是画面效果。
+ * ARCore 背景渲染（A02/A03 最小实现）。
+ *
+ * 只使用 ARCore 的 NDC→TEXTURE 变换；变换结果必须全部有限才绘制，
+ * 否则不画（黑屏）并由调用方标 GEOMETRY_UNAVAILABLE，禁止用固定 UV 伪装可用。
  */
 class BackgroundRenderer {
 
     var textureId = -1
         private set
 
-    /** 调试：true 时输出 v_TexCoord 渐变色，用来区分 GL 管线不通与纹理/坐标问题。 */
-    var debugGradient = false
+    var lastUv = ""
+
+    /** 最近一次变换是否全部有限。 */
+    var lastUvValid = false
 
     private var program = 0
     private var aPosition = 0
     private var aTexCoord = 0
     private var uTexture = 0
-    private var uDebug = 0
 
     private val quadCoords = floatArrayOf(
         -1f, -1f,
@@ -35,20 +37,8 @@ class BackgroundRenderer {
     )
     private val quadTexCoords = FloatArray(8)
 
-    private var uvLogged = false
-
-    /** 最近一次 transform 得到的 UV，供诊断落盘。 */
-    var lastUv = ""
-
-    /** 最近一次 transform 是否有效（非 NaN）；用于自动探测正确的 display rotation。 */
-    var lastUvValid = false
-
     private lateinit var vertexBuffer: FloatBuffer
     private lateinit var texBuffer: FloatBuffer
-    private lateinit var displayUvIn: FloatBuffer
-    private lateinit var displayUvOut: FloatBuffer
-    private lateinit var quadNdcBuf: FloatBuffer
-    private lateinit var uvOutBuf: FloatBuffer
 
     fun createOnGlThread() {
         val textures = IntArray(1)
@@ -72,7 +62,6 @@ class BackgroundRenderer {
         aPosition = GLES20.glGetAttribLocation(program, "a_Position")
         aTexCoord = GLES20.glGetAttribLocation(program, "a_TexCoord")
         uTexture = GLES20.glGetUniformLocation(program, "u_Texture")
-        uDebug = GLES20.glGetUniformLocation(program, "u_Debug")
 
         vertexBuffer = ByteBuffer.allocateDirect(quadCoords.size * 4)
             .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
@@ -84,56 +73,20 @@ class BackgroundRenderer {
                 put(quadTexCoords)
                 position(0)
             }
-        val uv = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
-        displayUvIn = ByteBuffer.allocateDirect(uv.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-                put(uv)
-                position(0)
-            }
-        displayUvOut = ByteBuffer.allocateDirect(uv.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
-
-        quadNdcBuf = ByteBuffer.allocateDirect(quadCoords.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer().apply {
-                put(quadCoords)
-                position(0)
-            }
-        uvOutBuf = ByteBuffer.allocateDirect(quadTexCoords.size * 4)
-            .order(ByteOrder.nativeOrder()).asFloatBuffer()
     }
 
     fun draw(frame: Frame) {
         if (program == 0) return
-        if (debugGradient) {
-            // 调试路径：不经过 ARCore transform，直接给一组固定 UV
-            quadTexCoords[0] = 0f; quadTexCoords[1] = 0f
-            quadTexCoords[2] = 1f; quadTexCoords[3] = 0f
-            quadTexCoords[4] = 0f; quadTexCoords[5] = 1f
-            quadTexCoords[6] = 1f; quadTexCoords[7] = 1f
-        } else {
-            // 优先用 ARCore 的 FloatBuffer 重载做 NDC→texture 变换；若仍 NaN 则退回固定 UV
-            quadNdcBuf.position(0)
-            uvOutBuf.clear()
-            frame.transformCoordinates2d(
-                Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
-                quadNdcBuf,
-                Coordinates2d.TEXTURE_NORMALIZED,
-                uvOutBuf
-            )
-            uvOutBuf.position(0)
-            uvOutBuf.get(quadTexCoords)
-            if (quadTexCoords.any { it.isNaN() }) {
-                quadTexCoords[0] = 0f; quadTexCoords[1] = 1f
-                quadTexCoords[2] = 1f; quadTexCoords[3] = 1f
-                quadTexCoords[4] = 0f; quadTexCoords[5] = 0f
-                quadTexCoords[6] = 1f; quadTexCoords[7] = 0f
-                lastUv = "fixed-flip"
-                lastUvValid = false
-            } else {
-                lastUv = "tf"
-                lastUvValid = true
-            }
-        }
+        frame.transformCoordinates2d(
+            Coordinates2d.OPENGL_NORMALIZED_DEVICE_COORDINATES,
+            quadCoords,
+            Coordinates2d.TEXTURE_NORMALIZED,
+            quadTexCoords
+        )
+        lastUv = quadTexCoords.joinToString(",")
+        lastUvValid = quadTexCoords.all { it.isFinite() }
+        if (!lastUvValid) return
+
         texBuffer.position(0)
         texBuffer.put(quadTexCoords)
         texBuffer.position(0)
@@ -148,7 +101,6 @@ class BackgroundRenderer {
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES11Ext.GL_TEXTURE_EXTERNAL_OES, textureId)
         GLES20.glUniform1i(uTexture, 0)
-        GLES20.glUniform1i(uDebug, if (debugGradient) 1 else 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
 
         GLES20.glDisableVertexAttribArray(aPosition)
@@ -202,13 +154,8 @@ class BackgroundRenderer {
             precision mediump float;
             varying vec2 v_TexCoord;
             uniform samplerExternalOES u_Texture;
-            uniform int u_Debug;
             void main() {
-                if (u_Debug == 1) {
-                    gl_FragColor = vec4(v_TexCoord, 0.0, 1.0);
-                } else {
-                    gl_FragColor = texture2D(u_Texture, v_TexCoord);
-                }
+                gl_FragColor = texture2D(u_Texture, v_TexCoord);
             }
         """
     }
