@@ -38,6 +38,7 @@ object CapabilityProbe {
         val root = JSONObject()
         val cameras = JSONArray()
         var preferred: String? = null
+        var fallbackBack: String? = null
 
         for (id in manager.cameraIdList) {
             val ch = manager.getCameraCharacteristics(id)
@@ -48,6 +49,12 @@ object CapabilityProbe {
             val focal = ch.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
             val level = ch.get(CameraCharacteristics.INFO_SUPPORTED_HARDWARE_LEVEL)
             val tsSource = ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
+            val caps = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            val backwardCompatible = caps?.contains(
+                CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE
+            ) ?: true
+            val jpegSizes = map?.getOutputSizes(ImageFormat.JPEG)
+            val hasJpeg = jpegSizes != null && jpegSizes.isNotEmpty()
 
             val cam = JSONObject()
                 .put("camera_id", id)
@@ -57,6 +64,7 @@ object CapabilityProbe {
                     else -> "EXTERNAL"
                 })
                 .put("hardware_level", hardwareLevelName(level))
+                .put("backward_compatible", backwardCompatible)
                 .put("sensor_orientation", ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0)
                 .put("timestamp_source", if (tsSource == CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME)
                     "REALTIME" else "UNKNOWN")
@@ -67,15 +75,20 @@ object CapabilityProbe {
                         .put("right", it.right).put("bottom", it.bottom)
                 })
                 .put("focal_lengths_mm", JSONArray(focal?.toList() ?: emptyList<Float>()))
-                .put("jpeg_sizes", stringSizes(map?.getOutputSizes(ImageFormat.JPEG)))
+                .put("jpeg_sizes", stringSizes(jpegSizes))
                 .put("yuv_sizes", stringSizes(map?.getOutputSizes(ImageFormat.YUV_420_888)))
                 .put("preview_sizes", stringSizes(map?.getOutputSizes(android.view.SurfaceHolder::class.java)))
 
             cameras.put(cam)
-            if (preferred == null && facing == CameraCharacteristics.LENS_FACING_BACK) {
-                preferred = id
+            if (facing == CameraCharacteristics.LENS_FACING_BACK && hasJpeg) {
+                if (preferred == null && backwardCompatible) {
+                    preferred = id
+                } else if (fallbackBack == null) {
+                    fallbackBack = id
+                }
             }
         }
+        if (preferred == null) preferred = fallbackBack
 
         val verification = readVerification(context)
         val verifiedModes = JSONArray()

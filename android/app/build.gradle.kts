@@ -47,7 +47,9 @@ android {
 }
 
 dependencies {
-    // A02：ARCore SDK（pin 1.51.0，PoC 通过前不追新）
+    // A02：ARCore SDK（pin 1.51.0，AR Optional，非 ARCore 设备自动降级 CAMERA2_ONLY）
     implementation("com.google.ar:core:1.51.0")
+    // C 端侧 2D 姿态运行时（Apache-2.0，pin 0.10.21 对齐 models/manifest.csv；权重 .task 外置校验）
+    implementation("com.google.mediapipe:tasks-vision:0.10.21")
     testImplementation("junit:junit:4.13.2")
 }

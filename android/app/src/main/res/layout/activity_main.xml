@@ -19,7 +19,7 @@
         android:padding="12dp"
         android:text="2D 引导待命"
         android:textColor="#FFF59D"
-        android:textSize="14sp" />
+        android:textSize="13sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -27,7 +27,7 @@
         android:layout_gravity="bottom"
         android:background="#99000000"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="12dp">
 
         <TextView
             android:id="@+id/status"
@@ -35,7 +35,7 @@
             android:layout_height="wrap_content"
             android:text="启动中…"
             android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textSize="12sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -46,65 +46,105 @@
             <Button
                 android:id="@+id/btn_guide_toggle"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="开始引导" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="开始引导"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_switch_target"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="换目标" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="换目标"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_timed_fallback"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="定时单拍" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="定时单拍"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_export_trial"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="导出日志" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="导出日志"
+                android:textSize="12sp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:paddingTop="6dp">
+            android:paddingTop="4dp">
 
             <Button
                 android:id="@+id/btn_probe"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="能力探测" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="能力探测"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_capture"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="拍照" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="拍照"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_ar"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="AR 探测" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="AR 探测"
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btn_mode"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="44dp"
                 android:layout_weight="1"
-                android:text="模式" />
+                android:maxLines="1"
+                android:minWidth="0dp"
+                android:paddingLeft="2dp"
+                android:paddingRight="2dp"
+                android:text="模式"
+                android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 

@@ -14,6 +14,7 @@ import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.media.Image
 import android.media.ImageReader
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
@@ -79,6 +80,11 @@ class CaptureController(
     private var analysisSize: Size? = null
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
+    private var repeatingAfMode: Int? = null
+    private var supportsAutoAfTrigger = false
+    private var supportsAePrecapture = true
+    private var nativeAspectW = 4
+    private var nativeAspectH = 3
     private var sensorClockId = CameraClockIds.CAMERA_UNKNOWN
     @Volatile private var activeEpochId: String? = null
     private var sessionEpoch = 0L
@@ -228,6 +234,12 @@ class CaptureController(
                 CameraClockIds.CAMERA_UNKNOWN
             }
 
+            val afModes = ch.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+            repeatingAfMode = GeometryMath.chooseRepeatingAfMode(afModes)
+            supportsAutoAfTrigger = GeometryMath.supportsAutoAfTrigger(afModes)
+            val aeModes = ch.get(CameraCharacteristics.CONTROL_AE_AVAILABLE_MODES)
+            supportsAePrecapture = aeModes == null || aeModes.any { it != CaptureRequest.CONTROL_AE_MODE_OFF }
+
             val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             val jpegSizes = map?.getOutputSizes(ImageFormat.JPEG)?.map { intArrayOf(it.width, it.height) }
                 ?: emptyList()
@@ -238,12 +250,21 @@ class CaptureController(
             }
             jpegSize = Size(chosenJpeg[0], chosenJpeg[1])
 
+            val active = ch.get(CameraCharacteristics.SENSOR_INFO_ACTIVE_ARRAY_SIZE)
+            val nativeAspect = GeometryMath.chooseNativeAspect(
+                active?.width() ?: 0,
+                active?.height() ?: 0,
+                jpegSize.width,
+                jpegSize.height,
+            )
+            nativeAspectW = nativeAspect[0]
+            nativeAspectH = nativeAspect[1]
+
             val previewSizes = map?.getOutputSizes(SurfaceHolder::class.java)
                 ?.map { intArrayOf(it.width, it.height) } ?: emptyList()
             // Camera2 的 scaler 不会为不同宽高比的输出自动保持像素为方形：
-            // 选一个与视口同宽的尺寸（如 2624x1200）会把 4:3 传感器画面纵向压扁。
-            // 预览统一选 4:3，再由 AspectRatioSurfaceView 等比 Fit/留黑，避免预览变形。
-            val chosenPreview = GeometryMath.choosePreviewSize(previewSizes, 4, 3)
+            // 预览统一按设备传感器原生宽高比（如 4:3/16:9/3:2）选取，再由 AspectRatioSurfaceView 等比 Fit。
+            val chosenPreview = GeometryMath.choosePreviewSize(previewSizes, nativeAspectW, nativeAspectH)
             if (chosenPreview == null) {
                 fail("CAPABILITY_UNAVAILABLE", "设备没有可用的预览输出尺寸")
                 return
@@ -349,7 +370,7 @@ class CaptureController(
                         val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                             addTarget(previewSurface)
                             if (yuvReader != null) addTarget(yuvReader.surface)
-                            set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                            repeatingAfMode?.let { set(CaptureRequest.CONTROL_AF_MODE, it) }
                         }
                         val built = req.build()
                         previewRequest = built
@@ -469,6 +490,12 @@ class CaptureController(
         val rev = geometryRevision.get()
         val canonicalDims = GeometryMath.previewDisplaySize(jpegSize.width, jpegSize.height, orientationDeg)
         val imageId = "ana-$epochId-$seq"
+        val yuv = YuvToJpeg.copyFrom(image)
+        val canonicalLabel = if (kotlin.math.abs(jpegSize.width * 3 - jpegSize.height * 4) <= jpegSize.height / 20) {
+            "STILL_JPEG_4_3"
+        } else {
+            "STILL_JPEG_${jpegSize.width}x${jpegSize.height}"
+        }
         val geometry = FrameGeometry(
             imageId = imageId,
             width = width,
@@ -482,9 +509,8 @@ class CaptureController(
             mappingToCanonical = CanonicalMapping.identityHomography(mappingRevision = rev),
             canonicalWidth = canonicalDims[0],
             canonicalHeight = canonicalDims[1],
-            canonicalSource = "STILL_JPEG_4_3",
+            canonicalSource = canonicalLabel,
         )
-        val luma = copyPackedLuma(image)
         return AnalysisFrame(
             frameId = "f-$epochId-$seq",
             cameraId = cameraId,
@@ -492,43 +518,10 @@ class CaptureController(
             timestampNs = image.timestamp,
             clockId = sensorClockId,
             geometry = geometry,
-            lumaBytes = luma,
+            lumaBytes = null,
+            yuvFrame = yuv,
             droppedBeforeCount = droppedAnalysisFrames.get(),
         )
-    }
-
-    private fun copyPackedLuma(image: Image): ByteArray {
-        val plane = image.planes[0]
-        val width = image.width
-        val height = image.height
-        val rowStride = plane.rowStride
-        val pixelStride = plane.pixelStride
-        val buf = plane.buffer
-        val out = ByteArray(width * height)
-        if (pixelStride == 1 && rowStride == width) {
-            buf.get(out, 0, out.size)
-            return out
-        }
-        val row = ByteArray(rowStride)
-        for (y in 0 until height) {
-            val remaining = buf.remaining()
-            if (remaining <= 0) break
-            val toRead = minOf(rowStride, remaining)
-            buf.get(row, 0, toRead)
-            val dstOffset = y * width
-            if (pixelStride == 1) {
-                System.arraycopy(row, 0, out, dstOffset, minOf(width, toRead))
-            } else {
-                var x = 0
-                var srcIdx = 0
-                while (x < width && srcIdx < toRead) {
-                    out[dstOffset + x] = row[srcIdx]
-                    x += 1
-                    srcIdx += pixelStride
-                }
-            }
-        }
-        return out
     }
 
     // -------------------------------------------------------------- capture
@@ -549,9 +542,11 @@ class CaptureController(
             dispatchCaptureFailed(captureId, "BACKPRESSURE", "已有在途拍摄")
             return
         }
-        val ch = characteristics
-        val hasAf = ch?.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
-            ?.any { it != CaptureRequest.CONTROL_AF_MODE_OFF } == true
+        val hasAf = supportsAutoAfTrigger
+        if (!supportsAePrecapture && !hasAf) {
+            submitStill(gen, captureId, null, null)
+            return
+        }
         fun finish(ae: Int?, af: Int?, timedOut: Boolean = false) {
             if (gen != generation.get() || closed || !precapture.complete(captureId)) return
             if (timedOut) dispatchStatus("预捕获超时，按当前 3A 状态直接拍摄")
@@ -564,7 +559,9 @@ class CaptureController(
             val req = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(previewSurface)
                 if (yuvSurface != null) addTarget(yuvSurface)
-                set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
+                if (supportsAePrecapture) {
+                    set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
+                }
                 if (hasAf) {
                     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO)
                     set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
@@ -583,7 +580,7 @@ class CaptureController(
             ) {
                 val ae = result.get(CaptureResult.CONTROL_AE_STATE)
                 val af = result.get(CaptureResult.CONTROL_AF_STATE)
-                val aeOk = ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED
+                val aeOk = !supportsAePrecapture || ae == CaptureResult.CONTROL_AE_STATE_CONVERGED || ae == CaptureResult.CONTROL_AE_STATE_LOCKED
                 val afOk = !hasAf || af == CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED ||
                     af == CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED
                 if (aeOk && afOk) finish(ae, af)
@@ -646,8 +643,10 @@ class CaptureController(
                 addTarget(jpegReader.surface)
                 set(CaptureRequest.JPEG_ORIENTATION, pending.jpegOrientation)
                 set(CaptureRequest.JPEG_QUALITY, 95.toByte())
-                set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_CANCEL)
-                set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
+                if (supportsAePrecapture) {
+                    set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_CANCEL)
+                }
+                repeatingAfMode?.let { set(CaptureRequest.CONTROL_AF_MODE, it) }
                 setTag(pending.captureId)
             }
             s.capture(req.build(), object : CameraCaptureSession.CaptureCallback() {
@@ -853,6 +852,9 @@ class CaptureController(
 
     @Suppress("DEPRECATION")
     private fun displayRotationConstant(): Int {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            runCatching { context.display?.rotation }.getOrNull()?.let { return it }
+        }
         val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         return wm.defaultDisplay.rotation
     }

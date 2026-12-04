@@ -122,6 +122,39 @@ object GeometryMath {
     }
 
     /**
+     * 通用机型原生宽高比选择：优先用 SENSOR_INFO_ACTIVE_ARRAY_SIZE，
+     * 缺失时退回已选 JPEG 尺寸比例，最后退回 4:3 默认值（兼容 4:3 / 16:9 / 3:2 / 1:1 各类传感器）。
+     */
+    fun chooseNativeAspect(
+        activeArrayWidth: Int,
+        activeArrayHeight: Int,
+        jpegWidth: Int,
+        jpegHeight: Int
+    ): IntArray = when {
+        activeArrayWidth > 0 && activeArrayHeight > 0 -> intArrayOf(activeArrayWidth, activeArrayHeight)
+        jpegWidth > 0 && jpegHeight > 0 -> intArrayOf(jpegWidth, jpegHeight)
+        else -> intArrayOf(4, 3)
+    }
+
+    /**
+     * 按设备真实支持的 CONTROL_AF_AVAILABLE_MODES 选择预览/连拍 AF 模式，
+     * 避免定焦/老旧 LEGACY 设备因设置不支持的 AF_MODE 触发 HAL 异常。
+     * 常量值等价 CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE(4) / AUTO(1)。
+     */
+    fun chooseRepeatingAfMode(availableModes: IntArray?): Int? {
+        if (availableModes == null || availableModes.isEmpty()) return null
+        return when {
+            availableModes.contains(4) -> 4
+            availableModes.contains(1) -> 1
+            else -> null
+        }
+    }
+
+    /** 仅当设备明确支持 CONTROL_AF_MODE_AUTO(1) 时才在预捕阶段触发 AF_TRIGGER_START。 */
+    fun supportsAutoAfTrigger(availableModes: IntArray?): Boolean =
+        availableModes != null && availableModes.contains(1)
+
+    /**
      * 预览流 buffer 是传感器坐标，显示端按 JPEG_ORIENTATION 旋转；
      * 90/270 时显示宽高需要交换，不能直接用 display rotation 常量判断。
      */

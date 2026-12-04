@@ -119,6 +119,8 @@ data class AnalysisFrame(
     val geometry: FrameGeometry,
     /** Copied packed luma plane (width * height) when available; raw android.media.Image is always closed first. */
     val lumaBytes: ByteArray? = null,
+    /** Copied full YUV_420_888 planes (arbitrary vendor strides) for on-device RGB pose inference. */
+    val yuvFrame: YuvToJpeg.YuvFrame? = null,
     val droppedBeforeCount: Long = 0L,
 ) {
     override fun equals(other: Any?): Boolean {
@@ -131,6 +133,7 @@ data class AnalysisFrame(
             clockId == other.clockId &&
             geometry == other.geometry &&
             (lumaBytes contentEquals other.lumaBytes) &&
+            yuvFrame == other.yuvFrame &&
             droppedBeforeCount == other.droppedBeforeCount
     }
 
@@ -142,6 +145,7 @@ data class AnalysisFrame(
         result = 31 * result + clockId.hashCode()
         result = 31 * result + geometry.hashCode()
         result = 31 * result + (lumaBytes?.contentHashCode() ?: 0)
+        result = 31 * result + (yuvFrame?.hashCode() ?: 0)
         result = 31 * result + droppedBeforeCount.hashCode()
         return result
     }

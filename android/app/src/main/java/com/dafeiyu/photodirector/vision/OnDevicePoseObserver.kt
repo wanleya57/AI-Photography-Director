@@ -25,6 +25,7 @@ class RegisteredModelPoseBackend(
     private val modelFile: File,
     private val expectedSha256: String = REGISTERED_POSE_FULL_SHA256,
     private val runtimeDetector: ((File, AnalysisFrame) -> SourcePose2D)? = null,
+    private val onClose: (() -> Unit)? = null,
 ) : PoseLandmarkerBackend {
 
     enum class AssetState {
@@ -67,6 +68,10 @@ class RegisteredModelPoseBackend(
             missingReason = "pose_runtime_not_bundled",
         )
         AssetState.READY -> runtimeDetector!!.invoke(modelFile, frame)
+    }
+
+    override fun close() {
+        runCatching { onClose?.invoke() }
     }
 
     companion object {

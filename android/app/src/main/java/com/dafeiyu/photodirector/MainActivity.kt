@@ -13,6 +13,7 @@ import android.widget.TextView
 import com.dafeiyu.photodirector.ar.ArProbeActivity
 import com.dafeiyu.photodirector.capture.AnalysisFrame
 import com.dafeiyu.photodirector.capture.AuthorizedCaptureRequest
+import com.dafeiyu.photodirector.capture.CameraClockIds
 import com.dafeiyu.photodirector.capture.CapabilityProbe
 import com.dafeiyu.photodirector.capture.CaptureController
 import com.dafeiyu.photodirector.capture.StillRecord
@@ -23,6 +24,7 @@ import com.dafeiyu.photodirector.director.DirectorUiState
 import com.dafeiyu.photodirector.director.GuidedCaptureOrchestrator
 import com.dafeiyu.photodirector.mode.ModeRouterActivity
 import com.dafeiyu.photodirector.ui.AspectRatioSurfaceView
+import com.dafeiyu.photodirector.vision.MediaPipePoseDetector
 import com.dafeiyu.photodirector.vision.OnDevicePoseObserver
 import com.dafeiyu.photodirector.vision.RegisteredModelPoseBackend
 import java.io.File
@@ -79,7 +81,14 @@ class MainActivity : Activity(), CaptureController.Listener {
         timedFallbackButton.isEnabled = false
 
         val modelFile = File(File(filesDir, "models"), "pose_landmarker_full.task")
-        poseObserver = OnDevicePoseObserver(RegisteredModelPoseBackend(modelFile))
+        val mpDetector = MediaPipePoseDetector(this)
+        poseObserver = OnDevicePoseObserver(
+            RegisteredModelPoseBackend(
+                modelFile = modelFile,
+                runtimeDetector = { file, frame -> mpDetector.detect(file, frame) },
+                onClose = { mpDetector.close() },
+            )
+        )
         val speechSink = AndroidTtsSpeechSink(this) { _, detail ->
             ttsStatusSummary = detail
             renderGuidanceState(orchestrator.state)
@@ -316,8 +325,11 @@ class MainActivity : Activity(), CaptureController.Listener {
             guideToggleButton.isEnabled = true
             timedFallbackButton.isEnabled = true
             orchestrator.onCameraEpochReady(cameraEpochId)
-            if (!analysisActive) {
-                status("提示：三路分析流已降级为预览+JPEG，仅支持手动或定时单拍（clock=$clockId）")
+            when {
+                !analysisActive ->
+                    status("提示：当前设备三路分析流已降级为预览+JPEG，仅支持手动或定时单拍（clock=$clockId）")
+                clockId == CameraClockIds.CAMERA_UNKNOWN ->
+                    status("提示：当前设备相机时间戳域为 UNKNOWN，实时 2D 引导已按安全策略暂停，可使用「定时单拍」或「拍照」")
             }
         }
     }
