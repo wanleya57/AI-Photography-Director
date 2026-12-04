@@ -130,4 +130,28 @@ class GeometryMathTest {
         assertTrue(width < 1920)
         assertEquals(1080.0 / 1920.0, width.toDouble() / height.toDouble(), 0.01)
     }
+
+    @Test
+    fun chooseAnalysisSize_prefers4x3WithinBudgetAndFallsBackToSmallest() {
+        val sizes = listOf(
+            intArrayOf(1920, 1080),
+            intArrayOf(1280, 960),
+            intArrayOf(640, 360),
+            intArrayOf(640, 480),
+            intArrayOf(320, 240),
+        )
+        val picked = GeometryMath.chooseAnalysisSize(sizes, 4, 3, GeometryMath.DEFAULT_MAX_ANALYSIS_PIXELS)
+        assertEquals(640, picked!![0])
+        assertEquals(480, picked[1])
+
+        val overBudget = listOf(
+            intArrayOf(1920, 1440),
+            intArrayOf(1280, 960),
+        )
+        val smallest = GeometryMath.chooseAnalysisSize(overBudget, 4, 3, GeometryMath.DEFAULT_MAX_ANALYSIS_PIXELS)
+        assertEquals(1280, smallest!![0])
+        assertEquals(960, smallest[1])
+
+        assertNull(GeometryMath.chooseAnalysisSize(emptyList()))
+    }
 }

@@ -349,6 +349,7 @@ class Framing2DGuidanceEngine:
         geometry_changed = previous_revision is not None and (
             previous_revision != obs.geometry_revision or self._active_mirror != obs.image_horizontally_mirrored
         )
+        invalidated = context_switched or geometry_changed
         if geometry_changed and not context_switched:
             self._clear_temporal()
             self._last_spoken_cue = None
@@ -371,14 +372,14 @@ class Framing2DGuidanceEngine:
         self._active_target_revision = target.target_revision
 
         if self._last_now_ns is not None and now_ns < self._last_now_ns:
-            return self._fail_closed(target.target_revision, obs.frame_id, "monotonic_now_regression", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "monotonic_now_regression", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         self._last_now_ns = now_ns
 
         age_ns = now_ns - obs.timestamp_ns
         if obs.timestamp_ns < 0 or age_ns < 0 or age_ns >= self.config.max_frame_age_ns:
-            return self._fail_closed(target.target_revision, obs.frame_id, "frame_expired_or_future", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "frame_expired_or_future", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         if self._last_ts_ns is not None and (obs.timestamp_ns <= self._last_ts_ns or obs.frame_id == self._last_frame_id):
-            return self._fail_closed(target.target_revision, obs.frame_id, "duplicate_or_out_of_order_frame", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "duplicate_or_out_of_order_frame", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         long_gap_reset = self._last_valid_ts_ns is not None and (obs.timestamp_ns - self._last_valid_ts_ns) > self.config.max_frame_gap_ns
         if long_gap_reset:
@@ -388,16 +389,16 @@ class Framing2DGuidanceEngine:
 
         decision_valid_until = min(2**63 - 1, obs.timestamp_ns + self.config.max_frame_age_ns, now_ns + self.config.readiness_ttl_ns)
         if obs.coordinate_space != CoordinateSpace.P_CANONICAL_NORM:
-            return self._fail_closed(target.target_revision, obs.frame_id, "unsupported_coordinate_space", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "unsupported_coordinate_space", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         if not obs.orientation_verified:
-            return self._fail_closed(target.target_revision, obs.frame_id, "orientation_unverified", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "orientation_unverified", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         if obs.subject_status == SubjectCountStatus.NONE:
-            return self._fail_closed(target.target_revision, obs.frame_id, obs.missing_reason or "subject_missing", valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, obs.missing_reason or "subject_missing", valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         if obs.subject_status == SubjectCountStatus.MULTIPLE:
-            return self._fail_closed(target.target_revision, obs.frame_id, "multiple_subjects_detected", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "multiple_subjects_detected", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         if obs.subject_status == SubjectCountStatus.UNKNOWN:
-            return self._fail_closed(target.target_revision, obs.frame_id, "subject_uniqueness_unknown", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "subject_uniqueness_unknown", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         ls, rs = obs.left_shoulder, obs.right_shoulder
         if (
@@ -407,21 +408,21 @@ class Framing2DGuidanceEngine:
             or ls.visibility < self.config.min_shoulder_visibility
             or rs.visibility < self.config.min_shoulder_visibility
         ):
-            return self._fail_closed(target.target_revision, obs.frame_id, "shoulders_unreliable", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "shoulders_unreliable", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         m = self.config.edge_margin_norm
         if ls.x < m or ls.x > 1.0 - m or rs.x < m or rs.x > 1.0 - m:
-            return self._fail_closed(target.target_revision, obs.frame_id, "subject_near_frame_edge", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "subject_near_frame_edge", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         span = abs(ls.x - rs.x)
         if span < self.config.min_shoulder_span_norm:
-            return self._fail_closed(target.target_revision, obs.frame_id, "shoulder_span_too_narrow_turned_or_far", cue=GuidanceCue.ADJUST_POSE, valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "shoulder_span_too_narrow_turned_or_far", cue=GuidanceCue.ADJUST_POSE, valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         if span > self.config.max_shoulder_span_norm:
-            return self._fail_closed(target.target_revision, obs.frame_id, "subject_too_close", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "subject_too_close", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         facing_camera = (rs.x < ls.x) if not obs.image_horizontally_mirrored else (rs.x > ls.x)
         if not facing_camera:
-            return self._fail_closed(target.target_revision, obs.frame_id, "subject_not_facing_camera_or_mirror_mismatch", cue=GuidanceCue.ADJUST_POSE, valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "subject_not_facing_camera_or_mirror_mismatch", cue=GuidanceCue.ADJUST_POSE, valid_until_ns=decision_valid_until, now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         sc_x = 0.5 * (ls.x + rs.x)
         sc_y = 0.5 * (ls.y + rs.y)
@@ -437,9 +438,9 @@ class Framing2DGuidanceEngine:
             hc_x = 0.5 * (lh.x + rh.x)
             hc_y = 0.5 * (lh.y + rh.y)
             if hc_y <= sc_y + self.config.min_torso_height_norm:
-                return self._fail_closed(target.target_revision, obs.frame_id, "torso_geometry_inverted", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+                return self._fail_closed(target.target_revision, obs.frame_id, "torso_geometry_inverted", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
             if abs(hc_x - sc_x) > self.config.max_torso_lateral_drift_norm:
-                return self._fail_closed(target.target_revision, obs.frame_id, "torso_lateral_inconsistency", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+                return self._fail_closed(target.target_revision, obs.frame_id, "torso_lateral_inconsistency", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
 
         raw_err_x = target.target_box.center_x - sc_x
         self._last_valid_ts_ns = obs.timestamp_ns
@@ -498,8 +499,8 @@ class Framing2DGuidanceEngine:
                 ready=False,
                 valid_until_ns=decision_valid_until,
                 should_speak=speak,
-                flush_speech_queue=context_switched or reversed_dir or was_ready,
-                abort_countdown=context_switched or was_ready,
+                flush_speech_queue=invalidated or reversed_dir or was_ready,
+                abort_countdown=invalidated or was_ready,
                 reason="guiding_after_gap_reset" if long_gap_reset else ("outside_target_box_x" if not in_box_x else "horizontal_adjustment_needed"),
                 shoulder_center_x=sc_x,
                 raw_horizontal_error_norm=raw_err_x,
@@ -525,8 +526,8 @@ class Framing2DGuidanceEngine:
                 ready=False,
                 valid_until_ns=decision_valid_until,
                 should_speak=speak,
-                flush_speech_queue=context_switched or was_ready,
-                abort_countdown=context_switched or was_ready,
+                flush_speech_queue=invalidated or was_ready,
+                abort_countdown=invalidated or was_ready,
                 reason="vertical_framing_out_of_box",
                 shoulder_center_x=sc_x,
                 raw_horizontal_error_norm=raw_err_x,
@@ -536,7 +537,7 @@ class Framing2DGuidanceEngine:
             )
 
         if target.require_pose_assessment and obs.pose_status == PoseAssessmentStatus.NOT_EVALUATED and not obs.pose_adjustment_needed:
-            return self._fail_closed(target.target_revision, obs.frame_id, "pose_not_evaluated", force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "pose_not_evaluated", force_flush=invalidated, round_id=target.round_id)
 
         if obs.pose_adjustment_needed or obs.pose_status == PoseAssessmentStatus.NEEDS_ADJUSTMENT:
             self._stable_samples = []
@@ -554,8 +555,8 @@ class Framing2DGuidanceEngine:
                 ready=False,
                 valid_until_ns=decision_valid_until,
                 should_speak=speak,
-                flush_speech_queue=context_switched or was_ready,
-                abort_countdown=context_switched or was_ready,
+                flush_speech_queue=invalidated or was_ready,
+                abort_countdown=invalidated or was_ready,
                 reason="pose_adjustment_needed",
                 shoulder_center_x=sc_x,
                 raw_horizontal_error_norm=raw_err_x,
@@ -577,8 +578,8 @@ class Framing2DGuidanceEngine:
                 ready=False,
                 valid_until_ns=decision_valid_until,
                 should_speak=False,
-                flush_speech_queue=context_switched or was_ready,
-                abort_countdown=context_switched or was_ready,
+                flush_speech_queue=invalidated or was_ready,
+                abort_countdown=invalidated or was_ready,
                 reason="raw_error_outside_settle_band",
                 shoulder_center_x=sc_x,
                 raw_horizontal_error_norm=raw_err_x,
@@ -630,8 +631,8 @@ class Framing2DGuidanceEngine:
                 ready=False,
                 valid_until_ns=decision_valid_until,
                 should_speak=speak_hold,
-                flush_speech_queue=context_switched or urgent_stop or (was_ready and jitter_exceeded),
-                abort_countdown=context_switched or was_ready,
+                flush_speech_queue=invalidated or urgent_stop or (was_ready and jitter_exceeded),
+                abort_countdown=invalidated or was_ready,
                 reason="subject_not_settled" if jitter_exceeded else "stabilizing",
                 shoulder_center_x=sc_x,
                 raw_horizontal_error_norm=raw_err_x,
@@ -640,7 +641,7 @@ class Framing2DGuidanceEngine:
             )
 
         if decision_valid_until <= now_ns:
-            return self._fail_closed(target.target_revision, obs.frame_id, "readiness_expired", now_ns=now_ns, force_flush=context_switched, round_id=target.round_id)
+            return self._fail_closed(target.target_revision, obs.frame_id, "readiness_expired", now_ns=now_ns, force_flush=invalidated, round_id=target.round_id)
         self._last_readiness = ReadinessState.READY
         return GuidanceDecision(
             target_revision=target.target_revision,
@@ -650,8 +651,8 @@ class Framing2DGuidanceEngine:
             ready=True,
             valid_until_ns=decision_valid_until,
             should_speak=speak_hold,
-            flush_speech_queue=context_switched or urgent_stop,
-            abort_countdown=context_switched,
+            flush_speech_queue=invalidated or urgent_stop,
+            abort_countdown=invalidated,
             reason="ready_for_countdown_or_capture",
             shoulder_center_x=sc_x,
             raw_horizontal_error_norm=raw_err_x,

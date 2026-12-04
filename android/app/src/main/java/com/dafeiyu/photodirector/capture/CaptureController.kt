@@ -7,20 +7,25 @@ import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
+import android.hardware.camera2.CameraMetadata
 import android.hardware.camera2.CaptureFailure
 import android.hardware.camera2.CaptureRequest
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
+import android.media.Image
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.util.Size
 import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.WindowManager
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Camera2-only 相机 actor（A01 主线；对应复审 F04/F06/F07/F13 的修正）。
@@ -39,7 +44,9 @@ class CaptureController(
     /** 视口像素尺寸，记录到状态文本；预览流固定选 4:3，避免 Camera2 scaler 非等比压缩 */
     private val viewWidthPx: Int,
     private val viewHeightPx: Int,
-    private val listener: Listener
+    private val listener: Listener,
+    /** 可选持续 YUV_420_888 低分辨率分析帧监听（单在途丢帧背压，不阻塞预览/JPEG）。 */
+    private val analysisListener: AnalysisFrameListener? = null,
 ) {
 
     interface Listener {
@@ -47,6 +54,10 @@ class CaptureController(
         fun onPreviewReady(previewWidth: Int, previewHeight: Int)
         fun onCaptureSaved(record: StillRecord)
         fun onCaptureFailed(captureId: String, code: String, message: String)
+        fun onCameraEpochReady(cameraEpochId: String, clockId: String, analysisActive: Boolean) {}
+        fun onCaptureDuplicate(captureId: String, knownCode: String, message: String) {
+            onCaptureFailed(captureId, knownCode, message)
+        }
     }
 
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
@@ -58,19 +69,31 @@ class CaptureController(
     private var device: CameraDevice? = null
     private var session: CameraCaptureSession? = null
     private var reader: ImageReader? = null
+    private var analysisReader: ImageReader? = null
+    private var analysisSurfaceAttached = false
     private var characteristics: CameraCharacteristics? = null
     private var previewRequest: CaptureRequest? = null
 
     private var jpegSize: Size = Size(1920, 1080)
     private var previewSize: Size = Size(1920, 1080)
+    private var analysisSize: Size? = null
     private var sensorOrientation = 0
     private var lensFacing = CameraCharacteristics.LENS_FACING_BACK
+    private var sensorClockId = CameraClockIds.CAMERA_UNKNOWN
+    @Volatile private var activeEpochId: String? = null
     private var sessionEpoch = 0L
 
     private val matcher get() = activeMatcher
     private var activeMatcher: StillCaptureMatcher = StillCaptureMatcher(0L)
     private var inflightPending: PendingCapture? = null
+    private var stillTimeoutRunnable: Runnable? = null
     private val precapture = PrecaptureGate { handler.removeCallbacks(it) }
+    private val arbiter = CaptureRequestArbiter()
+
+    private val analysisBusy = AtomicBoolean(false)
+    private val droppedAnalysisFrames = AtomicLong(0L)
+    private val analysisFrameSeq = AtomicLong(0L)
+    private val geometryRevision = AtomicLong(0L)
 
     private val generation = java.util.concurrent.atomic.AtomicInteger(0)
     private var closed = false
@@ -79,20 +102,87 @@ class CaptureController(
 
     val currentPreviewSize: Size get() = previewSize
     val currentJpegSize: Size get() = jpegSize
+    val currentAnalysisSize: Size? get() = analysisSize
+    fun activeCameraEpochId(): String? = activeEpochId
+    fun droppedAnalysisFrameCount(): Long = droppedAnalysisFrames.get()
 
     fun start() {
         if (closed) return
         handler.post { openCamera() }
     }
 
+    /** 兼容原有手动拍照入口：在当前相机 epoch 上分配唯一请求 ID 并走单在途仲裁。 */
     fun captureStill() {
-        handler.post { startPrecapture() }
+        handler.post {
+            val epoch = activeEpochId
+            if (closed || epoch == null) {
+                dispatchCaptureFailed("-", "BACKPRESSURE", "相机尚未就绪")
+                return@post
+            }
+            val nowNs = SystemClock.elapsedRealtimeNanos()
+            val req = AuthorizedCaptureRequest(
+                captureRequestId = UUID.randomUUID().toString(),
+                roundId = "manual",
+                expectedCameraEpochId = epoch,
+                validUntilNs = nowNs + MANUAL_AUTH_TTL_NS,
+                clockId = CameraClockIds.ANDROID_ELAPSED_REALTIME,
+                evidenceMode = "MANUAL",
+            )
+            handleAuthorizedCapture(req)
+        }
     }
 
-    /** 旋转/窗口变化：不重建相机，只更新显示比例回调（F04/F06）。 */
+    /** D 侧授权自动拍摄入口：严格校对 requestId 幂等、epoch、时钟域与有效期。 */
+    fun captureAuthorizedStill(request: AuthorizedCaptureRequest) {
+        handler.post { handleAuthorizedCapture(request) }
+    }
+
+    /** 取消尚未提交到硬件快门的授权拍摄请求；若已提交则等待原请求 ID 对账回执。 */
+    fun cancelAuthorizedStill(captureRequestId: String, reason: String = "用户取消") {
+        handler.post {
+            when (arbiter.cancelBeforeSubmit(captureRequestId, reason)) {
+                CaptureRequestArbiter.CancelResult.CANCELLED_PRE_SUBMIT -> {
+                    if (precapture.complete(captureRequestId)) {
+                        previewRequest?.let { req ->
+                            runCatching { session?.setRepeatingRequest(req, null, handler) }
+                        }
+                    }
+                    dispatchCaptureFailed(captureRequestId, "USER_CANCELLED", reason)
+                }
+                CaptureRequestArbiter.CancelResult.ALREADY_SUBMITTED_WAIT_RECEIPT -> {
+                    dispatchStatus("请求 ${captureRequestId.take(8)} 已提交硬件，等待原请求回执对账")
+                }
+                CaptureRequestArbiter.CancelResult.ALREADY_TERMINAL -> Unit
+            }
+        }
+    }
+
+    private fun handleAuthorizedCapture(request: AuthorizedCaptureRequest) {
+        val decision = arbiter.tryAccept(
+            request = request,
+            activeCameraEpochId = activeEpochId,
+            nowNs = SystemClock.elapsedRealtimeNanos(),
+            activeClockId = CameraClockIds.ANDROID_ELAPSED_REALTIME,
+            cameraClosed = closed || session == null,
+        )
+        when (decision) {
+            CaptureRequestArbiter.AcceptDecision.Accepted -> {
+                startPrecapture(generation.get(), request.captureRequestId)
+            }
+            is CaptureRequestArbiter.AcceptDecision.Duplicate -> {
+                dispatchCaptureDuplicate(request.captureRequestId, decision.code, decision.message)
+            }
+            is CaptureRequestArbiter.AcceptDecision.Rejected -> {
+                dispatchCaptureFailed(request.captureRequestId, decision.code, decision.message)
+            }
+        }
+    }
+
+    /** 旋转/窗口变化：不重建相机，递增 geometryRevision 并更新显示比例回调（F04/F06）。 */
     fun onDisplayChanged() {
         handler.post {
             if (closed) return@post
+            geometryRevision.incrementAndGet()
             val jpegRot = GeometryMath.jpegOrientationDegrees(
                 sensorOrientation, displayRotationConstant(), isFrontFacing()
             )
@@ -122,6 +212,8 @@ class CaptureController(
         if (closed) return
         val gen = generation.incrementAndGet()
         sessionEpoch = NEXT_EPOCH.incrementAndGet()
+        activeEpochId = "cam-$cameraId-epoch-$sessionEpoch"
+        geometryRevision.incrementAndGet()
         activeMatcher = StillCaptureMatcher(sessionEpoch)
         try {
             val ch = manager.getCameraCharacteristics(cameraId)
@@ -129,6 +221,12 @@ class CaptureController(
             sensorOrientation = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
             lensFacing = ch.get(CameraCharacteristics.LENS_FACING)
                 ?: CameraCharacteristics.LENS_FACING_BACK
+            val tsSource = ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
+            sensorClockId = if (tsSource == CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME) {
+                CameraClockIds.ANDROID_ELAPSED_REALTIME
+            } else {
+                CameraClockIds.CAMERA_UNKNOWN
+            }
 
             val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
             val jpegSizes = map?.getOutputSizes(ImageFormat.JPEG)?.map { intArrayOf(it.width, it.height) }
@@ -158,9 +256,29 @@ class CaptureController(
                 setOnImageAvailableListener({ r -> onImageAvailable(r) }, handler)
             }
 
-            listener.onStatus(
+            analysisSurfaceAttached = false
+            analysisSize = null
+            if (analysisListener != null) {
+                val yuvSizes = map?.getOutputSizes(ImageFormat.YUV_420_888)
+                    ?.map { intArrayOf(it.width, it.height) } ?: emptyList()
+                val chosenAnalysis = GeometryMath.chooseAnalysisSize(
+                    yuvSizes, jpegSize.width, jpegSize.height, GeometryMath.DEFAULT_MAX_ANALYSIS_PIXELS
+                )
+                if (chosenAnalysis != null) {
+                    val sz = Size(chosenAnalysis[0], chosenAnalysis[1])
+                    analysisSize = sz
+                    analysisReader = ImageReader.newInstance(
+                        sz.width, sz.height, ImageFormat.YUV_420_888, 2
+                    ).apply {
+                        setOnImageAvailableListener({ r -> onAnalysisImageAvailable(r, gen) }, handler)
+                    }
+                }
+            }
+
+            val analysisDesc = analysisSize?.let { "${it.width}x${it.height}" } ?: "off"
+            dispatchStatus(
                 "打开相机 $cameraId，预览 ${previewSize.width}x${previewSize.height}，" +
-                    "JPEG ${jpegSize.width}x${jpegSize.height}，" +
+                    "JPEG ${jpegSize.width}x${jpegSize.height}，分析 $analysisDesc，" +
                     "viewport=${viewWidthPx}x${viewHeightPx}，epoch=$sessionEpoch"
             )
             manager.openCamera(cameraId, deviceCallback(gen), handler)
@@ -210,10 +328,15 @@ class CaptureController(
         }
     }
 
-    private fun createSession(gen: Int, camera: CameraDevice) {
+    private fun createSession(gen: Int, camera: CameraDevice, includeAnalysis: Boolean = analysisReader != null) {
         val jpegReader = reader ?: return
+        val yuvReader = if (includeAnalysis) analysisReader else null
+        val outputs = buildList {
+            add(previewSurface)
+            add(jpegReader.surface)
+            if (yuvReader != null) add(yuvReader.surface)
+        }
         try {
-            val outputs = listOf(previewSurface, jpegReader.surface)
             camera.createCaptureSession(outputs, object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(s: CameraCaptureSession) {
                     if (closed || gen != generation.get()) {
@@ -221,17 +344,25 @@ class CaptureController(
                         return
                     }
                     session = s
+                    analysisSurfaceAttached = yuvReader != null
                     try {
                         val req = camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                             addTarget(previewSurface)
+                            if (yuvReader != null) addTarget(yuvReader.surface)
                             set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE)
                         }
                         val built = req.build()
                         previewRequest = built
                         s.setRepeatingRequest(built, null, handler)
-                        listener.onStatus(
-                            "预览就绪（CAMERA2_ONLY）${previewSize.width}x${previewSize.height}"
-                        )
+                        val modeLabel = if (analysisSurfaceAttached) {
+                            "预览+分析就绪 ${previewSize.width}x${previewSize.height} / YUV ${analysisSize?.width}x${analysisSize?.height}"
+                        } else {
+                            "预览就绪（仅手动拍摄）${previewSize.width}x${previewSize.height}"
+                        }
+                        dispatchStatus(modeLabel)
+                        val epochSnapshot = activeEpochId ?: "cam-$cameraId-epoch-$sessionEpoch"
+                        val clockSnapshot = sensorClockId
+                        val analysisSnapshot = analysisSurfaceAttached
                         mainHandler.post {
                             // 预览 buffer 是传感器坐标：按 JPEG_ORIENTATION 的 90/270 交换显示宽高。
                             // 不能用 display rotation 常量直接判断（ROTATION_0 是竖屏，恰好需要交换）。
@@ -242,6 +373,7 @@ class CaptureController(
                                 previewSize.width, previewSize.height, jpegRot
                             )
                             listener.onPreviewReady(swap[0], swap[1])
+                            listener.onCameraEpochReady(epochSnapshot, clockSnapshot, analysisSnapshot)
                         }
                     } catch (e: Exception) {
                         fail("CAMERA_ERROR", "startPreview: ${e.message}")
@@ -249,16 +381,154 @@ class CaptureController(
                 }
 
                 override fun onConfigureFailed(s: CameraCaptureSession) {
-                    fail("CAPABILITY_UNAVAILABLE", "createCaptureSession 配置失败")
+                    if (includeAnalysis) {
+                        Log.w(
+                            TAG,
+                            "3-surface session failed (camera=$cameraId preview=$previewSize " +
+                                "jpeg=$jpegSize analysis=$analysisSize); falling back to preview+JPEG"
+                        )
+                        runCatching { analysisReader?.close() }
+                        analysisReader = null
+                        analysisSize = null
+                        analysisSurfaceAttached = false
+                        createSession(gen, camera, includeAnalysis = false)
+                    } else {
+                        fail("CAPABILITY_UNAVAILABLE", "createCaptureSession 配置失败")
+                    }
                 }
             }, handler)
         } catch (e: CameraAccessException) {
             fail("CAMERA_ERROR", "createSession: ${e.message}")
         } catch (e: IllegalArgumentException) {
-            fail("CAPABILITY_UNAVAILABLE", "surface 组合不被支持: ${e.message}")
+            if (includeAnalysis) {
+                Log.w(TAG, "3-surface combo rejected (${e.message}); falling back to preview+JPEG")
+                runCatching { analysisReader?.close() }
+                analysisReader = null
+                analysisSize = null
+                analysisSurfaceAttached = false
+                createSession(gen, camera, includeAnalysis = false)
+            } else {
+                fail("CAPABILITY_UNAVAILABLE", "surface 组合不被支持: ${e.message}")
+            }
         } catch (e: Exception) {
             fail("CAMERA_ERROR", "createSession: ${e.message}")
         }
+    }
+
+    private fun onAnalysisImageAvailable(r: ImageReader, gen: Int) {
+        val image = try {
+            r.acquireLatestImage()
+        } catch (_: Throwable) {
+            null
+        } ?: return
+        val consumer = analysisListener
+        val epoch = activeEpochId
+        if (r !== analysisReader || closed || gen != generation.get() || consumer == null || epoch == null) {
+            image.close()
+            return
+        }
+        if (!analysisBusy.compareAndSet(false, true)) {
+            droppedAnalysisFrames.incrementAndGet()
+            image.close()
+            return
+        }
+        val frame = try {
+            buildAnalysisFrame(image, epoch)
+        } catch (t: Throwable) {
+            analysisBusy.set(false)
+            Log.w(TAG, "Failed to extract analysis frame: ${t.message}")
+            null
+        } finally {
+            image.close()
+        }
+        if (frame == null) return
+        val released = AtomicBoolean(false)
+        val releaseSlot = {
+            if (released.compareAndSet(false, true)) {
+                analysisBusy.set(false)
+            }
+        }
+        try {
+            consumer.onAnalysisFrame(frame, releaseSlot)
+        } catch (t: Throwable) {
+            releaseSlot()
+            Log.w(TAG, "AnalysisFrameListener threw: ${t.message}")
+        }
+    }
+
+    private fun buildAnalysisFrame(image: Image, epochId: String): AnalysisFrame {
+        val seq = analysisFrameSeq.incrementAndGet()
+        val width = image.width
+        val height = image.height
+        val displayRot = displayRotationConstant()
+        val orientationDeg = GeometryMath.jpegOrientationDegrees(
+            sensorOrientation, displayRot, isFrontFacing()
+        )
+        val cropArr = GeometryMath.centerCropRect(width, height, jpegSize.width, jpegSize.height)
+        val cropRect = CropRectPx(cropArr[0], cropArr[1], cropArr[2], cropArr[3])
+        val rev = geometryRevision.get()
+        val canonicalDims = GeometryMath.previewDisplaySize(jpegSize.width, jpegSize.height, orientationDeg)
+        val imageId = "ana-$epochId-$seq"
+        val geometry = FrameGeometry(
+            imageId = imageId,
+            width = width,
+            height = height,
+            orientationDegrees = orientationDeg,
+            displayRotationConstant = displayRot,
+            sensorOrientation = sensorOrientation,
+            mirrored = false, // Per docs/A_geometry_contract_qa.md Q5: raw Camera2 YUV is un-mirrored.
+            mirrorSource = "NONE",
+            cropRect = cropRect,
+            mappingToCanonical = CanonicalMapping.identityHomography(mappingRevision = rev),
+            canonicalWidth = canonicalDims[0],
+            canonicalHeight = canonicalDims[1],
+            canonicalSource = "STILL_JPEG_4_3",
+        )
+        val luma = copyPackedLuma(image)
+        return AnalysisFrame(
+            frameId = "f-$epochId-$seq",
+            cameraId = cameraId,
+            cameraSessionEpochId = epochId,
+            timestampNs = image.timestamp,
+            clockId = sensorClockId,
+            geometry = geometry,
+            lumaBytes = luma,
+            droppedBeforeCount = droppedAnalysisFrames.get(),
+        )
+    }
+
+    private fun copyPackedLuma(image: Image): ByteArray {
+        val plane = image.planes[0]
+        val width = image.width
+        val height = image.height
+        val rowStride = plane.rowStride
+        val pixelStride = plane.pixelStride
+        val buf = plane.buffer
+        val out = ByteArray(width * height)
+        if (pixelStride == 1 && rowStride == width) {
+            buf.get(out, 0, out.size)
+            return out
+        }
+        val row = ByteArray(rowStride)
+        for (y in 0 until height) {
+            val remaining = buf.remaining()
+            if (remaining <= 0) break
+            val toRead = minOf(rowStride, remaining)
+            buf.get(row, 0, toRead)
+            val dstOffset = y * width
+            if (pixelStride == 1) {
+                System.arraycopy(row, 0, out, dstOffset, minOf(width, toRead))
+            } else {
+                var x = 0
+                var srcIdx = 0
+                while (x < width && srcIdx < toRead) {
+                    out[dstOffset + x] = row[srcIdx]
+                    x += 1
+                    srcIdx += pixelStride
+                }
+            }
+        }
+        return out
     }
 
     // -------------------------------------------------------------- capture
@@ -267,26 +537,33 @@ class CaptureController(
      * 3A 预捕获（F13）：先发 precapture 触发，等 AE 收敛（有 AF 的设备再等对焦），
      * 有界超时；无法收敛也显式记录并继续，不伪造成“已收敛”。
      */
-    private fun startPrecapture(gen: Int = generation.get()) {
-        val s = session ?: return fail("BACKPRESSURE", "相机尚未就绪")
+    private fun startPrecapture(gen: Int, captureId: String) {
+        val s = session
+        if (s == null) {
+            arbiter.recordFailed(captureId, "BACKPRESSURE", "相机尚未就绪")
+            dispatchCaptureFailed(captureId, "BACKPRESSURE", "相机尚未就绪")
+            return
+        }
         if (matcher.inFlight() || precapture.busy) {
-            listener.onCaptureFailed("-", "BACKPRESSURE", "已有在途拍摄")
+            arbiter.recordFailed(captureId, "BACKPRESSURE", "已有在途拍摄")
+            dispatchCaptureFailed(captureId, "BACKPRESSURE", "已有在途拍摄")
             return
         }
         val ch = characteristics
         val hasAf = ch?.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
             ?.any { it != CaptureRequest.CONTROL_AF_MODE_OFF } == true
-        val captureId = UUID.randomUUID().toString()
         fun finish(ae: Int?, af: Int?, timedOut: Boolean = false) {
             if (gen != generation.get() || closed || !precapture.complete(captureId)) return
-            if (timedOut) listener.onStatus("预捕获超时，按当前 3A 状态直接拍摄")
+            if (timedOut) dispatchStatus("预捕获超时，按当前 3A 状态直接拍摄")
             submitStill(gen, captureId, ae, af)
         }
         val timeout = Runnable { finish(null, null, timedOut = true) }
         precapture.begin(captureId, timeout)
+        val yuvSurface = if (analysisSurfaceAttached) analysisReader?.surface else null
         val aeRequest = runCatching {
             val req = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(previewSurface)
+                if (yuvSurface != null) addTarget(yuvSurface)
                 set(CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER, CaptureRequest.CONTROL_AE_PRECAPTURE_TRIGGER_START)
                 if (hasAf) {
                     set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO)
@@ -315,6 +592,7 @@ class CaptureController(
         try {
             val monitor = device!!.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW).apply {
                 addTarget(previewSurface)
+                if (yuvSurface != null) addTarget(yuvSurface)
                 if (hasAf) set(CaptureRequest.CONTROL_AF_MODE, CaptureRequest.CONTROL_AF_MODE_AUTO)
             }.build()
             s.capture(aeRequest, null, handler)
@@ -322,16 +600,26 @@ class CaptureController(
             handler.postDelayed(timeout, PRECAPTURE_TIMEOUT_NS / 1_000_000L)
         } catch (e: Exception) {
             if (precapture.complete(captureId)) {
-                listener.onCaptureFailed(captureId, "CAMERA_ERROR", e.message ?: "precapture failed")
+                val msg = e.message ?: "precapture failed"
+                arbiter.recordFailed(captureId, "CAMERA_ERROR", msg)
+                dispatchCaptureFailed(captureId, "CAMERA_ERROR", msg)
             }
         }
     }
 
     private fun submitStill(gen: Int, captureId: String, aeState: Int?, afState: Int?) {
         if (closed || gen != generation.get()) return
-        val s = session ?: return fail("BACKPRESSURE", "相机尚未就绪")
-        val camera = device ?: return fail("BACKPRESSURE", "相机尚未就绪")
-        val jpegReader = reader ?: return fail("BACKPRESSURE", "相机尚未就绪")
+        val s = session
+        val camera = device
+        val jpegReader = reader
+        if (s == null || camera == null || jpegReader == null) {
+            arbiter.recordFailed(captureId, "BACKPRESSURE", "相机尚未就绪")
+            dispatchCaptureFailed(captureId, "BACKPRESSURE", "相机尚未就绪")
+            return
+        }
+        if (!arbiter.markSubmittedToHardware(captureId)) {
+            return
+        }
 
         val pending = PendingCapture(
             captureId = captureId,
@@ -347,7 +635,8 @@ class CaptureController(
         pending.aeState = aeState
         pending.afState = afState
         if (!activeMatcher.begin(pending.captureId, System.nanoTime())) {
-            listener.onCaptureFailed(pending.captureId, "BACKPRESSURE", "匹配器忙")
+            arbiter.recordFailed(pending.captureId, "BACKPRESSURE", "匹配器忙")
+            dispatchCaptureFailed(pending.captureId, "BACKPRESSURE", "匹配器忙")
             return
         }
         inflightPending = pending
@@ -390,14 +679,20 @@ class CaptureController(
                 }
             }, handler)
 
-            listener.onStatus("已提交 capture ${pending.captureId.take(8)}（epoch=$sessionEpoch）")
-            handler.postDelayed({ onTimeout(pending.captureId) }, STILL_TIMEOUT_MS)
+            dispatchStatus("已提交 capture ${pending.captureId.take(8)}（epoch=$sessionEpoch）")
+            clearStillTimeout()
+            val timeoutTask = Runnable { onTimeout(pending.captureId) }
+            stillTimeoutRunnable = timeoutTask
+            handler.postDelayed(timeoutTask, STILL_TIMEOUT_MS)
             // 拍完恢复预览 repeating（不带 precapture 触发）
             previewRequest?.let { runCatching { s.setRepeatingRequest(it, null, handler) } }
         } catch (e: Exception) {
+            clearStillTimeout()
             inflightPending = null
             matcher.forceUnknown(pending.captureId, "CAPTURE_EXCEPTION")
-            listener.onCaptureFailed(pending.captureId, "CAMERA_ERROR", e.message ?: "capture failed")
+            val msg = e.message ?: "capture failed"
+            arbiter.recordFailed(pending.captureId, "CAMERA_ERROR", msg)
+            dispatchCaptureFailed(pending.captureId, "CAMERA_ERROR", msg)
         }
     }
 
@@ -432,6 +727,7 @@ class CaptureController(
     private fun finishMatched() {
         val outcome = matcher.pollComplete() ?: return
         val p = inflightPending ?: return
+        clearStillTimeout()
         p.bytes = outcome.bytes
         p.sensorTimestampNs = outcome.resultTimestampNs
         p.imageTimestampNs = outcome.imageTimestampNs
@@ -442,7 +738,8 @@ class CaptureController(
         inflightPending = null
         val data = outcome.bytes
         if (data == null) {
-            listener.onCaptureFailed(p.captureId, "UNKNOWN_OUTCOME", "匹配完成但无图像字节")
+            arbiter.recordFailed(p.captureId, "UNKNOWN_OUTCOME", "匹配完成但无图像字节")
+            dispatchCaptureFailed(p.captureId, "UNKNOWN_OUTCOME", "匹配完成但无图像字节")
             return
         }
         writer.save(p, data, writerListener)
@@ -450,6 +747,7 @@ class CaptureController(
 
     private fun finishUnknown(outcome: StillCaptureMatcher.Outcome) {
         val p = inflightPending ?: return
+        clearStillTimeout()
         inflightPending = null
         p.sensorTimestampNs = outcome.resultTimestampNs
         p.imageTimestampNs = outcome.imageTimestampNs
@@ -459,11 +757,18 @@ class CaptureController(
         p.matchReason = outcome.reason
         val data = outcome.bytes
         if (data == null) {
-            listener.onCaptureFailed(p.captureId, "UNKNOWN_OUTCOME", outcome.reason ?: "未取得可核对图像")
+            val msg = outcome.reason ?: "未取得可核对图像"
+            arbiter.recordFailed(p.captureId, "UNKNOWN_OUTCOME", msg)
+            dispatchCaptureFailed(p.captureId, "UNKNOWN_OUTCOME", msg)
         } else {
             // 有图但时间戳未能证实：保留为 UNKNOWN_OUTCOME 证据，不当作正式原图
             writer.save(p, data, writerListener)
         }
+    }
+
+    private fun clearStillTimeout() {
+        stillTimeoutRunnable?.let(handler::removeCallbacks)
+        stillTimeoutRunnable = null
     }
 
     private fun onTimeout(captureId: String) {
@@ -475,10 +780,12 @@ class CaptureController(
 
     private val writerListener = object : StillWriter.Listener {
         override fun onSaved(record: StillRecord) {
+            handler.post { arbiter.recordSaved(record.captureId, record.file.name, record.matchValid) }
             mainHandler.post { listener.onCaptureSaved(record) }
         }
 
         override fun onFailed(captureId: String, code: String, message: String) {
+            handler.post { arbiter.recordFailed(captureId, code, message) }
             mainHandler.post { listener.onCaptureFailed(captureId, code, message) }
         }
     }
@@ -491,18 +798,26 @@ class CaptureController(
             return
         }
         closed = true
+        activeEpochId = null
+        analysisSurfaceAttached = false
         generation.incrementAndGet()
         closeCallback = onClosed
+        clearStillTimeout()
         precapture.cancel()?.let { id ->
-            listener.onCaptureFailed(id, "CAMERA_CLOSED", "相机在正式快门提交前关闭")
+            arbiter.recordFailed(id, "CAMERA_CLOSED", "相机在正式快门提交前关闭")
+            dispatchCaptureFailed(id, "CAMERA_CLOSED", "相机在正式快门提交前关闭")
         }
         inflightPending?.let { p ->
             matcher.forceUnknown(p.captureId, "CAMERA_CLOSED")?.let { finishUnknown(it) }
         }
+        arbiter.releaseOnCameraClose()
         runCatching { session?.stopRepeating() }
         runCatching { session?.abortCaptures() }
         runCatching { session?.close() }
         session = null
+        runCatching { analysisReader?.close() }
+        analysisReader = null
+        analysisSize = null
         runCatching { reader?.close() }
         reader = null
         val d = device
@@ -545,15 +860,29 @@ class CaptureController(
     private fun isFrontFacing(): Boolean =
         lensFacing == CameraCharacteristics.LENS_FACING_FRONT
 
+    private fun dispatchStatus(text: String) {
+        mainHandler.post { listener.onStatus(text) }
+    }
+
+    private fun dispatchCaptureFailed(captureId: String, code: String, message: String) {
+        mainHandler.post { listener.onCaptureFailed(captureId, code, message) }
+    }
+
+    private fun dispatchCaptureDuplicate(captureId: String, knownCode: String, message: String) {
+        mainHandler.post { listener.onCaptureDuplicate(captureId, knownCode, message) }
+    }
+
     private fun fail(code: String, message: String) {
-        listener.onStatus("$code: $message")
-        mainHandler.post { listener.onCaptureFailed("-", code, message) }
+        dispatchStatus("$code: $message")
+        dispatchCaptureFailed("-", code, message)
     }
 
     companion object {
+        private const val TAG = "CaptureController"
         private val NEXT_EPOCH = java.util.concurrent.atomic.AtomicLong()
         private const val STILL_TIMEOUT_MS = 3000L
         private const val PRECAPTURE_TIMEOUT_NS = 1_200_000_000L
+        private const val MANUAL_AUTH_TTL_NS = 5_000_000_000L
         private const val CLOSE_TIMEOUT_MS = 1500L
     }
 }

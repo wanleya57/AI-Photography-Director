@@ -16,6 +16,7 @@ import kotlin.math.abs
 object GeometryMath {
 
     const val DEFAULT_MAX_JPEG_PIXELS: Long = 12_000_000L
+    const val DEFAULT_MAX_ANALYSIS_PIXELS: Long = 640L * 480L
 
     /** Surface.ROTATION_* 常量 -> 角度。非法值显式返回 0 并由调用方记录。 */
     fun displayRotationDegrees(rotationConstant: Int): Int = when (rotationConstant) {
@@ -97,6 +98,27 @@ object GeometryMath {
             val areaBonus = -size[0].toLong() * size[1].toLong() / 1_000_000.0
             aspectPenalty + areaBonus
         }
+    }
+
+    /**
+     * 低分辨率 YUV 分析流尺寸选择（对齐 4:3 成片 FOV 且受像素上限约束）。
+     * 在 <= maxPixels 中优先选宽高比最接近 targetWidth:targetHeight 且面积最大的尺寸；
+     * 若全部超出上限，则返回面积最小的有效尺寸，列表为空返回 null。
+     */
+    fun chooseAnalysisSize(
+        sizes: List<IntArray>,
+        targetWidth: Int = 4,
+        targetHeight: Int = 3,
+        maxPixels: Long = DEFAULT_MAX_ANALYSIS_PIXELS
+    ): IntArray? {
+        if (sizes.isEmpty()) return null
+        val valid = sizes.filter { it.size >= 2 && it[0] > 0 && it[1] > 0 }
+        if (valid.isEmpty()) return null
+        val capped = valid.filter { it[0].toLong() * it[1].toLong() <= maxPixels }
+        if (capped.isEmpty()) {
+            return valid.minByOrNull { it[0].toLong() * it[1].toLong() }
+        }
+        return choosePreviewSize(capped, targetWidth, targetHeight, maxPixels)
     }
 
     /**

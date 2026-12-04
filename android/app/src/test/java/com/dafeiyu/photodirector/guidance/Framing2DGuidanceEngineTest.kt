@@ -245,4 +245,35 @@ class Framing2DGuidanceEngineTest {
         val mult = engParity.update(t2, obs("p2", 200_000_000L, 0.35, subjectStatus = SubjectCountStatus.MULTIPLE), 210_000_000L, "mono_0")
         assertTrue(mult.flushSpeechQueue)
     }
+
+    @Test
+    fun geometryRevisionAndMirrorChangeFlushStaleSpeechAndCountdown() {
+        val t = target()
+        // Case 1: geometryRevision bump while READY must flush countdown speech
+        val eng = Framing2DGuidanceEngine()
+        lateinit var last: GuidanceDecision
+        for (i in 0 until 6) {
+            val ts = (i + 1) * 100_000_000L
+            last = eng.update(t, obs("g$i", ts, 0.50), ts + 10_000_000L, "mono_0")
+        }
+        assertTrue(last.ready)
+        val revBumped = eng.update(
+            t,
+            obs("g_rev", 700_000_000L, 0.50).copy(geometryRevision = 1L),
+            710_000_000L,
+            "mono_0",
+        )
+        assertFalse(revBumped.ready)
+        assertTrue(revBumped.abortCountdown)
+        assertTrue(revBumped.flushSpeechQueue)
+
+        // Case 2: mirror flip while speaking directional cue must flush stale opposite speech
+        val eng2 = Framing2DGuidanceEngine()
+        val d1 = eng2.update(t, obs("m0", 100_000_000L, 0.35, mirrored = false), 110_000_000L, "mono_0")
+        assertEquals(GuidanceCue.MOVE_LEFT_A_BIT, d1.cue)
+        assertTrue(d1.shouldSpeak)
+        val d2 = eng2.update(t, obs("m1", 200_000_000L, 0.35, mirrored = true), 210_000_000L, "mono_0")
+        assertEquals(GuidanceCue.MOVE_RIGHT_A_BIT, d2.cue)
+        assertTrue(d2.flushSpeechQueue)
+    }
 }

@@ -139,4 +139,55 @@ class LiveGuidanceTest {
         assertTrue(events.any { it.cue == GuidanceCue.MOVE_LEFT_A_BIT && it.shouldSpeak })
         assertNull(live.countdownPermit(round))
     }
+
+    @Test fun countdownAbortFlushesSpeechEvenWhenReadyHadNoActiveGuidanceAudioSource() {
+        // Initial NONE speaks OBSERVATION_MISSING, then returning to center flushes it (audioSource becomes null)
+        // and settles into READY during cooldown without re-speaking HOLD_STILL.
+        timer.now = 0L
+        live.update(round, BodyObservation2D(
+            "s", "camera1", "n0", 0L, "boot", CoordinateSpace.P_CANONICAL_NORM, true, false,
+            SubjectCountStatus.NONE, roundId = "r1",
+        ))
+        assertTrue(events.last().shouldSpeak)
+        for (t in 100L..600L step 100) frame(t, x = .50)
+        val permit = live.countdownPermit(round)
+        assertNotNull(permit)
+
+        // Sudden departure while countdown is active must both abort countdown and flush countdown audio.
+        frame(700L, x = .25)
+        assertFalse(live.canCapture(permit!!, "camera1"))
+        assertTrue(events.last().abortCountdown)
+        assertTrue(events.last().flushSpeechQueue)
+    }
+
+    @Test fun consecutiveNoneFramesAndMissingExpiryDoNotTruncateMissingSubjectPrompt() {
+        timer.now = 10 * ms
+        live.update(round, BodyObservation2D(
+            "s", "camera1", "n0", 0L, "boot", CoordinateSpace.P_CANONICAL_NORM, true, false,
+            SubjectCountStatus.NONE, roundId = "r1",
+        ))
+        val firstMissing = events.last()
+        assertTrue(firstMissing.shouldSpeak)
+        assertEquals("请站回画面中", live.takeSpeech(round, firstMissing)?.textToSpeak)
+
+        // 10 consecutive NONE frames must not flush the active OBSERVATION_MISSING prompt.
+        var flushes = 0
+        for (i in 1..10) {
+            val ts = i * 100L
+            timer.now = (ts + 10) * ms
+            live.update(round, BodyObservation2D(
+                "s", "camera1", "n$i", ts * ms, "boot", CoordinateSpace.P_CANONICAL_NORM, true, false,
+                SubjectCountStatus.NONE, roundId = "r1",
+            ))
+            if (events.last().flushSpeechQueue) flushes += 1
+        }
+        assertEquals(0, flushes)
+
+        // Watchdog expiry of OBSERVATION_MISSING (no countdown active) must not truncate that prompt either.
+        val deadline = events.last().validUntilNs!!
+        timer.now = deadline
+        timer.task!!.run()
+        assertEquals("evidence_expired", events.last().reason)
+        assertFalse(events.last().flushSpeechQueue)
+    }
 }

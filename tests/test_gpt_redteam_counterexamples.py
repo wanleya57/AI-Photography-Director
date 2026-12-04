@@ -234,6 +234,56 @@ class TestGptRedTeamCounterexamples(unittest.TestCase):
         with self.assertRaises(ValueError):
             BlindPairRecord("p2", "u1", "s1", "ON_DEVICE", True, True, ("GUIDED", "GUIDED"), judge_ids=("j1", "j1"))
 
+    def test_geometry_revision_and_mirror_change_flush_stale_speech_and_countdown(self):
+        from dataclasses import replace
+
+        # Case 1: READY countdown invalidated by geometry_revision bump must flush countdown audio
+        eng = Framing2DGuidanceEngine()
+        t = _target()
+        for i in range(6):
+            ts = (i + 1) * 100_000_000
+            dec = eng.update(t, _obs(f"g{i}", ts, 0.50), ts + 10_000_000, "mono_0")
+        self.assertTrue(dec.ready)
+        rev_bumped = eng.update(
+            t,
+            replace(_obs("g_rev", 700_000_000, 0.50), geometry_revision=1),
+            710_000_000,
+            "mono_0",
+        )
+        self.assertFalse(rev_bumped.ready)
+        self.assertTrue(rev_bumped.abort_countdown)
+        self.assertTrue(
+            rev_bumped.flush_speech_queue,
+            "geometry_revision change while READY must flush stale countdown audio",
+        )
+
+        # Case 2: active directional cue flushed when image_horizontally_mirrored flips
+        eng2 = Framing2DGuidanceEngine()
+        d1 = eng2.update(t, _obs("m0", 100_000_000, 0.35), 110_000_000, "mono_0")
+        self.assertEqual(d1.cue, GuidanceCue.MOVE_LEFT_A_BIT)
+        self.assertTrue(d1.should_speak)
+        obs_flipped = BodyObservation2D(
+            session_id="sess_1",
+            camera_session_epoch_id="cam_1",
+            frame_id="m1",
+            timestamp_ns=200_000_000,
+            clock_id="mono_0",
+            coordinate_space=CoordinateSpace.P_CANONICAL_NORM,
+            orientation_verified=True,
+            pose_status=PoseAssessmentStatus.SATISFIED,
+            image_horizontally_mirrored=True,
+            subject_status=SubjectCountStatus.SINGLE_CONFIRMED,
+            left_shoulder=Keypoint2D(0.35 - 0.10, 0.35, 0.95, presence=1.0, is_valid=True),
+            right_shoulder=Keypoint2D(0.35 + 0.10, 0.35, 0.95, presence=1.0, is_valid=True),
+            round_id="round_1",
+        )
+        d2 = eng2.update(t, obs_flipped, 210_000_000, "mono_0")
+        self.assertEqual(d2.cue, GuidanceCue.MOVE_RIGHT_A_BIT)
+        self.assertTrue(
+            d2.flush_speech_queue,
+            "mirror flip after active directional cue must flush stale opposite speech",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -119,10 +119,12 @@ class LiveGuidance internal constructor(
         if (active !== round) return null
         val previous = latest ?: return null
         if (previous.validUntilNs?.let { timer.nowNs() >= it } == true) {
-            // Expire consumer permissions. Sampling continuity is evaluated on capture timestamps by B.
+            // Expire consumer permissions. Keep an already-playing OBSERVATION_MISSING prompt intact
+            // when no countdown is active so repeated NONE/missing intervals do not truncate speech.
+            val flushOnExpiry = permit != null || previous.cue != GuidanceCue.OBSERVATION_MISSING
             publish(round, previous.copy(
                 cue = GuidanceCue.OBSERVATION_MISSING, readiness = ReadinessState.UNKNOWN, ready = false,
-                validUntilNs = null, shouldSpeak = false, flushSpeechQueue = true, abortCountdown = true,
+                validUntilNs = null, shouldSpeak = false, flushSpeechQueue = flushOnExpiry, abortCountdown = true,
                 reason = "evidence_expired", continuousStableNs = 0L, poseHintDetail = null,
             ))
         }
@@ -157,9 +159,11 @@ class LiveGuidance internal constructor(
     private fun publish(round: GuidanceRound, decision: GuidanceDecision) {
         clearTimeout()
         if (decision.readiness == ReadinessState.UNKNOWN) freshSinceNs = null
-        val flush = audioSource?.let {
+        val revokingPermit = permit != null &&
+            (decision.abortCountdown || !decision.ready || decision.readiness != ReadinessState.READY)
+        val flush = revokingPermit || (audioSource?.let {
             decision.flushSpeechQueue || it.cue != decision.cue || it.poseHintDetail != decision.poseHintDetail
-        } ?: false
+        } ?: false)
         if (flush) {
             pendingSpeech = null
             audioSource = null

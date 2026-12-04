@@ -123,4 +123,88 @@ class MvpGuidanceIntegrationTest {
         assertEquals(1, summary.actuallySpokenCount)
         assertTrue(recorder.utteranceStartsCsv().contains("round_1,f2,utt_1,215000000"))
     }
+
+    @Test
+    fun sharedContractSamplesMatchPythonReferenceExactly() {
+        val target = FramingTargetSpec(
+            sessionId = "sess_demo_01",
+            targetRevision = 1L,
+            targetBox = NormalizedBox(0.30, 0.14, 0.70, 0.86),
+            poseTemplateId = "half_body_front_a",
+            poseTemplateVersion = "v1",
+            standingZoneConfirmed = true,
+        )
+        // Case 1: valid_rear_non_mirrored_subject_on_image_left_moves_subject_left
+        val c1 = Framing2DGuidanceEngine().update(
+            target,
+            BodyObservation2D(
+                sessionId = "sess_demo_01",
+                cameraSessionEpochId = "cam_1",
+                frameId = "frame_001",
+                timestampNs = 1_000_000_000L,
+                clockId = "mono_0",
+                coordinateSpace = CoordinateSpace.P_CANONICAL_NORM,
+                orientationVerified = true,
+                imageHorizontallyMirrored = false,
+                subjectStatus = SubjectCountStatus.SINGLE_CONFIRMED,
+                leftShoulder = Keypoint2D(0.45, 0.35, 0.95, 0.95, true),
+                rightShoulder = Keypoint2D(0.25, 0.35, 0.94, 0.95, true),
+            ),
+            nowNs = 1_020_000_000L,
+            nowClockId = "mono_0",
+        )
+        assertEquals(GuidanceCue.MOVE_LEFT_A_BIT, c1.cue)
+        assertEquals(ReadinessState.HOLD, c1.readiness)
+        assertFalse(c1.ready)
+        assertTrue(c1.shouldSpeak)
+        assertFalse(c1.abortCountdown)
+
+        // Case 2: failure_multiple_subjects_revokes_direction_and_aborts_countdown
+        val c2 = Framing2DGuidanceEngine().update(
+            target,
+            BodyObservation2D(
+                sessionId = "sess_demo_01",
+                cameraSessionEpochId = "cam_1",
+                frameId = "frame_002",
+                timestampNs = 2_000_000_000L,
+                clockId = "mono_0",
+                coordinateSpace = CoordinateSpace.P_CANONICAL_NORM,
+                orientationVerified = true,
+                imageHorizontallyMirrored = false,
+                subjectStatus = SubjectCountStatus.MULTIPLE,
+                leftShoulder = Keypoint2D(0.60, 0.35, 0.90, 0.95, true),
+                rightShoulder = Keypoint2D(0.40, 0.35, 0.90, 0.95, true),
+            ),
+            nowNs = 2_020_000_000L,
+            nowClockId = "mono_0",
+        )
+        assertEquals(GuidanceCue.OBSERVATION_MISSING, c2.cue)
+        assertEquals(ReadinessState.UNKNOWN, c2.readiness)
+        assertFalse(c2.ready)
+        assertTrue(c2.abortCountdown)
+
+        // Case 3: failure_clock_domain_mismatch_returns_unknown
+        val c3 = Framing2DGuidanceEngine().update(
+            target,
+            BodyObservation2D(
+                sessionId = "sess_demo_01",
+                cameraSessionEpochId = "cam_1",
+                frameId = "frame_003",
+                timestampNs = 3_000_000_000L,
+                clockId = "mono_0",
+                coordinateSpace = CoordinateSpace.P_CANONICAL_NORM,
+                orientationVerified = true,
+                imageHorizontallyMirrored = false,
+                subjectStatus = SubjectCountStatus.SINGLE_CONFIRMED,
+                leftShoulder = Keypoint2D(0.60, 0.35, 0.95, 0.95, true),
+                rightShoulder = Keypoint2D(0.40, 0.35, 0.95, 0.95, true),
+            ),
+            nowNs = 3_020_000_000L,
+            nowClockId = "mono_other",
+        )
+        assertEquals(GuidanceCue.OBSERVATION_MISSING, c3.cue)
+        assertEquals(ReadinessState.UNKNOWN, c3.readiness)
+        assertFalse(c3.ready)
+        assertTrue(c3.abortCountdown)
+    }
 }

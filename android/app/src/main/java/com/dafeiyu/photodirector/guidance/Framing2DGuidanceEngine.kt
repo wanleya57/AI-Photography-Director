@@ -209,6 +209,7 @@ internal class Framing2DGuidanceEngine(
         }
         val geometryChanged = previousRevision != null &&
             (previousRevision != obs.geometryRevision || activeMirror != obs.imageHorizontallyMirrored)
+        val invalidated = contextSwitched || geometryChanged
         if (geometryChanged && !contextSwitched) {
             clearTemporalFilterAndStability()
             lastSpokenCue = null
@@ -232,15 +233,15 @@ internal class Framing2DGuidanceEngine(
         activeTargetRevision = target.targetRevision
 
         if (lastNowNs != null && nowNs < lastNowNs!!) {
-            return failClosed(target.targetRevision, obs.frameId, "monotonic_now_regression", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "monotonic_now_regression", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
         lastNowNs = nowNs
 
         if (obs.timestampNs < 0L || nowNs < obs.timestampNs || nowNs - obs.timestampNs >= config.maxFrameAgeNs) {
-            return failClosed(target.targetRevision, obs.frameId, "frame_expired_or_future", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "frame_expired_or_future", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
         if (lastTimestampNs != null && (obs.timestampNs <= lastTimestampNs!! || obs.frameId == lastFrameId)) {
-            return failClosed(target.targetRevision, obs.frameId, "duplicate_or_out_of_order_frame", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "duplicate_or_out_of_order_frame", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
 
         val prevValidNs = lastValidTimestampNs
@@ -256,19 +257,19 @@ internal class Framing2DGuidanceEngine(
             nowNs + minOf(config.readinessTtlNs, Long.MAX_VALUE - nowNs),
         )
         if (obs.coordinateSpace != CoordinateSpace.P_CANONICAL_NORM) {
-            return failClosed(target.targetRevision, obs.frameId, "unsupported_coordinate_space", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "unsupported_coordinate_space", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
         if (!obs.orientationVerified) {
-            return failClosed(target.targetRevision, obs.frameId, "orientation_unverified", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "orientation_unverified", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
 
         when (obs.subjectStatus) {
             SubjectCountStatus.NONE ->
-                return failClosed(target.targetRevision, obs.frameId, obs.missingReason ?: "subject_missing", validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+                return failClosed(target.targetRevision, obs.frameId, obs.missingReason ?: "subject_missing", validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
             SubjectCountStatus.MULTIPLE ->
-                return failClosed(target.targetRevision, obs.frameId, "multiple_subjects_detected", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+                return failClosed(target.targetRevision, obs.frameId, "multiple_subjects_detected", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
             SubjectCountStatus.UNKNOWN ->
-                return failClosed(target.targetRevision, obs.frameId, "subject_uniqueness_unknown", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+                return failClosed(target.targetRevision, obs.frameId, "subject_uniqueness_unknown", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
             SubjectCountStatus.SINGLE_CONFIRMED -> Unit
         }
 
@@ -280,30 +281,30 @@ internal class Framing2DGuidanceEngine(
             ls.visibility < config.minShoulderVisibility ||
             rs.visibility < config.minShoulderVisibility
         ) {
-            return failClosed(target.targetRevision, obs.frameId, "shoulders_unreliable", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "shoulders_unreliable", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
 
         val margin = config.edgeMarginNorm
         if (ls.x < margin || ls.x > 1.0 - margin || rs.x < margin || rs.x > 1.0 - margin) {
-            return failClosed(target.targetRevision, obs.frameId, "subject_near_frame_edge", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "subject_near_frame_edge", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
 
         val shoulderSpan = abs(ls.x - rs.x)
         if (shoulderSpan < config.minShoulderSpanNorm) {
             return failClosed(
                 target.targetRevision, obs.frameId, "shoulder_span_too_narrow_turned_or_far",
-                cue = GuidanceCue.ADJUST_POSE, validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId,
+                cue = GuidanceCue.ADJUST_POSE, validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId,
             )
         }
         if (shoulderSpan > config.maxShoulderSpanNorm) {
-            return failClosed(target.targetRevision, obs.frameId, "subject_too_close", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "subject_too_close", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
 
         val facingCamera = if (!obs.imageHorizontallyMirrored) (rs.x < ls.x) else (rs.x > ls.x)
         if (!facingCamera) {
             return failClosed(
                 target.targetRevision, obs.frameId, "subject_not_facing_camera_or_mirror_mismatch",
-                cue = GuidanceCue.ADJUST_POSE, validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId,
+                cue = GuidanceCue.ADJUST_POSE, validUntilNs = decisionValidUntil, nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId,
             )
         }
 
@@ -321,10 +322,10 @@ internal class Framing2DGuidanceEngine(
             val hipCenterX = 0.5 * (lh.x + rh.x)
             val hipCenterY = 0.5 * (lh.y + rh.y)
             if (hipCenterY <= shoulderCenterY + config.minTorsoHeightNorm) {
-                return failClosed(target.targetRevision, obs.frameId, "torso_geometry_inverted", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+                return failClosed(target.targetRevision, obs.frameId, "torso_geometry_inverted", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
             }
             if (abs(hipCenterX - shoulderCenterX) > config.maxTorsoLateralDriftNorm) {
-                return failClosed(target.targetRevision, obs.frameId, "torso_lateral_inconsistency", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+                return failClosed(target.targetRevision, obs.frameId, "torso_lateral_inconsistency", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
             }
         }
 
@@ -383,8 +384,8 @@ internal class Framing2DGuidanceEngine(
                 ready = false,
                 validUntilNs = decisionValidUntil,
                 shouldSpeak = speak,
-                flushSpeechQueue = contextSwitched || directionReversed || wasReady,
-                abortCountdown = contextSwitched || wasReady,
+                flushSpeechQueue = invalidated || directionReversed || wasReady,
+                abortCountdown = invalidated || wasReady,
                 reason = if (longGapReset) {
                     "guiding_after_gap_reset"
                 } else if (!inBoxX) {
@@ -417,8 +418,8 @@ internal class Framing2DGuidanceEngine(
                 ready = false,
                 validUntilNs = decisionValidUntil,
                 shouldSpeak = speak,
-                flushSpeechQueue = contextSwitched || wasReady,
-                abortCountdown = contextSwitched || wasReady,
+                flushSpeechQueue = invalidated || wasReady,
+                abortCountdown = invalidated || wasReady,
                 reason = "vertical_framing_out_of_box",
                 shoulderCenterX = shoulderCenterX,
                 rawHorizontalErrorNorm = rawErrorX,
@@ -429,7 +430,7 @@ internal class Framing2DGuidanceEngine(
         }
 
         if (target.requirePoseAssessment && obs.poseStatus == PoseAssessmentStatus.NOT_EVALUATED && !obs.poseAdjustmentNeeded) {
-            return failClosed(target.targetRevision, obs.frameId, "pose_not_evaluated", forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "pose_not_evaluated", forceFlush = invalidated, roundId = target.roundId)
         }
 
         if (obs.poseAdjustmentNeeded || obs.poseStatus == PoseAssessmentStatus.NEEDS_ADJUSTMENT) {
@@ -449,8 +450,8 @@ internal class Framing2DGuidanceEngine(
                 ready = false,
                 validUntilNs = decisionValidUntil,
                 shouldSpeak = speak,
-                flushSpeechQueue = contextSwitched || wasReady,
-                abortCountdown = contextSwitched || wasReady,
+                flushSpeechQueue = invalidated || wasReady,
+                abortCountdown = invalidated || wasReady,
                 reason = "pose_adjustment_needed",
                 shoulderCenterX = shoulderCenterX,
                 rawHorizontalErrorNorm = rawErrorX,
@@ -472,8 +473,8 @@ internal class Framing2DGuidanceEngine(
                 ready = false,
                 validUntilNs = decisionValidUntil,
                 shouldSpeak = false,
-                flushSpeechQueue = contextSwitched || wasReady,
-                abortCountdown = contextSwitched || wasReady,
+                flushSpeechQueue = invalidated || wasReady,
+                abortCountdown = invalidated || wasReady,
                 reason = "raw_error_outside_settle_band",
                 shoulderCenterX = shoulderCenterX,
                 rawHorizontalErrorNorm = rawErrorX,
@@ -532,8 +533,8 @@ internal class Framing2DGuidanceEngine(
                 ready = false,
                 validUntilNs = decisionValidUntil,
                 shouldSpeak = speakHold,
-                flushSpeechQueue = contextSwitched || urgentStop || (wasReady && jitterExceeded),
-                abortCountdown = contextSwitched || wasReady,
+                flushSpeechQueue = invalidated || urgentStop || (wasReady && jitterExceeded),
+                abortCountdown = invalidated || wasReady,
                 reason = if (jitterExceeded) "subject_not_settled" else "stabilizing",
                 shoulderCenterX = shoulderCenterX,
                 rawHorizontalErrorNorm = rawErrorX,
@@ -543,7 +544,7 @@ internal class Framing2DGuidanceEngine(
         }
 
         if (decisionValidUntil <= nowNs) {
-            return failClosed(target.targetRevision, obs.frameId, "readiness_expired", nowNs = nowNs, forceFlush = contextSwitched, roundId = target.roundId)
+            return failClosed(target.targetRevision, obs.frameId, "readiness_expired", nowNs = nowNs, forceFlush = invalidated, roundId = target.roundId)
         }
         lastReadiness = ReadinessState.READY
         return GuidanceDecision(
@@ -554,8 +555,8 @@ internal class Framing2DGuidanceEngine(
             ready = true,
             validUntilNs = decisionValidUntil,
             shouldSpeak = speakHold,
-            flushSpeechQueue = contextSwitched || urgentStop,
-            abortCountdown = contextSwitched,
+            flushSpeechQueue = invalidated || urgentStop,
+            abortCountdown = invalidated,
             reason = "ready_for_countdown_or_capture",
             shoulderCenterX = shoulderCenterX,
             rawHorizontalErrorNorm = rawErrorX,
