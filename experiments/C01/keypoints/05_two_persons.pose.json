@@ -1,0 +1,8 @@
+{
+  "topology": "MEDIAPIPE_33",
+  "image_id": "05_two_persons",
+  "coord_frame": "P_CANONICAL_NORM",
+  "points": [],
+  "required_visible": [],
+  "view_condition": null
+}

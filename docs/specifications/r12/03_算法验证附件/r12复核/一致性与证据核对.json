@@ -1,0 +1,79 @@
+{
+  "scope": "r12 consistency and provenance; no rerun of all historical experiments",
+  "historical_original_evidence_files": 56,
+  "reference_files_checked": 51,
+  "missing_evidence_references": [],
+  "r1_initial_rows": 2400,
+  "r1_extended_rows": 3600,
+  "initial_exact_subset": true,
+  "r3_rows": 7200,
+  "r11_rows": 720,
+  "historical_citation_occurrences": 209,
+  "recovered_occurrences": 209,
+  "recovered_unique_urls": 56,
+  "remaining_unmatched": 0,
+  "marker_multiset_match": true,
+  "revision_tree_checks": [
+    {
+      "revision": "r2",
+      "files": 15,
+      "sha256_tree": "cfa55ec5604a3e77680ac9eb7dfcaec9bb9904d2f07a668fff85389b691ac012",
+      "match": true
+    },
+    {
+      "revision": "r3",
+      "files": 15,
+      "sha256_tree": "f6e8d5a90fc20a3cfaafb59d4c22939fb67d6716d8082cce9cf9b06a743dcecf",
+      "match": true
+    },
+    {
+      "revision": "r4",
+      "files": 15,
+      "sha256_tree": "aee6b6b5f8e5423d7d1d264da927a1b7cc0dbd0c6419eeea52476d20beec3f22",
+      "match": true
+    },
+    {
+      "revision": "r5",
+      "files": 15,
+      "sha256_tree": "b39f6173a2bbe38fe782d035fd51aaa16871ca508a68e3e348b2c71e0ff55090",
+      "match": true
+    },
+    {
+      "revision": "r6",
+      "files": 15,
+      "sha256_tree": "0bc2b5a60553b305c96e5fe64e6530c12a335d83b790c9a8705881743fa698e0",
+      "match": true
+    },
+    {
+      "revision": "r7",
+      "files": 15,
+      "sha256_tree": "43aed25fe712de79aafed962ab9e2f65fba567dc90fb533f34c0e759da604084",
+      "match": true
+    },
+    {
+      "revision": "r8",
+      "files": 15,
+      "sha256_tree": "6ab3b5b183b2d7da0946bbc55ee3c09fe4f2304006f956b5ca0170aa7900648f",
+      "match": true
+    },
+    {
+      "revision": "r9",
+      "files": 15,
+      "sha256_tree": "e7e0ef586d94f7e63baea1fd8a030ccbe1fefca206aba04568edcf0b4324d891",
+      "match": true
+    }
+  ],
+  "current_gate_tables": 1,
+  "r6_contract_rerun": {
+    "run": 14,
+    "failures": 0,
+    "errors": 0,
+    "scope": "reference subset, simulated data, no hardware"
+  },
+  "not_recovered": [
+    "r1 revised 14-input test original independent script/log",
+    "r1 bootstrap standalone script",
+    "historical third-party webpage snapshots"
+  ],
+  "limitations": "No full-text citation audit, no all-history rerun, no hardware tests. Non-evidence source repository references/design placeholders excluded from evidence file existence check."
+}

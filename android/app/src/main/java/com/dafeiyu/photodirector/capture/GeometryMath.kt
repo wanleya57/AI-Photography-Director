@@ -16,6 +16,7 @@ import kotlin.math.abs
 object GeometryMath {
 
     const val DEFAULT_MAX_JPEG_PIXELS: Long = 12_000_000L
+    const val DEFAULT_MAX_ANALYSIS_PIXELS: Long = 640L * 480L
 
     /** Surface.ROTATION_* 常量 -> 角度。非法值显式返回 0 并由调用方记录。 */
     fun displayRotationDegrees(rotationConstant: Int): Int = when (rotationConstant) {
@@ -98,6 +99,60 @@ object GeometryMath {
             aspectPenalty + areaBonus
         }
     }
+
+    /**
+     * 低分辨率 YUV 分析流尺寸选择（对齐 4:3 成片 FOV 且受像素上限约束）。
+     * 在 <= maxPixels 中优先选宽高比最接近 targetWidth:targetHeight 且面积最大的尺寸；
+     * 若全部超出上限，则返回面积最小的有效尺寸，列表为空返回 null。
+     */
+    fun chooseAnalysisSize(
+        sizes: List<IntArray>,
+        targetWidth: Int = 4,
+        targetHeight: Int = 3,
+        maxPixels: Long = DEFAULT_MAX_ANALYSIS_PIXELS
+    ): IntArray? {
+        if (sizes.isEmpty()) return null
+        val valid = sizes.filter { it.size >= 2 && it[0] > 0 && it[1] > 0 }
+        if (valid.isEmpty()) return null
+        val capped = valid.filter { it[0].toLong() * it[1].toLong() <= maxPixels }
+        if (capped.isEmpty()) {
+            return valid.minByOrNull { it[0].toLong() * it[1].toLong() }
+        }
+        return choosePreviewSize(capped, targetWidth, targetHeight, maxPixels)
+    }
+
+    /**
+     * 通用机型原生宽高比选择：优先用 SENSOR_INFO_ACTIVE_ARRAY_SIZE，
+     * 缺失时退回已选 JPEG 尺寸比例，最后退回 4:3 默认值（兼容 4:3 / 16:9 / 3:2 / 1:1 各类传感器）。
+     */
+    fun chooseNativeAspect(
+        activeArrayWidth: Int,
+        activeArrayHeight: Int,
+        jpegWidth: Int,
+        jpegHeight: Int
+    ): IntArray = when {
+        activeArrayWidth > 0 && activeArrayHeight > 0 -> intArrayOf(activeArrayWidth, activeArrayHeight)
+        jpegWidth > 0 && jpegHeight > 0 -> intArrayOf(jpegWidth, jpegHeight)
+        else -> intArrayOf(4, 3)
+    }
+
+    /**
+     * 按设备真实支持的 CONTROL_AF_AVAILABLE_MODES 选择预览/连拍 AF 模式，
+     * 避免定焦/老旧 LEGACY 设备因设置不支持的 AF_MODE 触发 HAL 异常。
+     * 常量值等价 CaptureRequest.CONTROL_AF_MODE_CONTINUOUS_PICTURE(4) / AUTO(1)。
+     */
+    fun chooseRepeatingAfMode(availableModes: IntArray?): Int? {
+        if (availableModes == null || availableModes.isEmpty()) return null
+        return when {
+            availableModes.contains(4) -> 4
+            availableModes.contains(1) -> 1
+            else -> null
+        }
+    }
+
+    /** 仅当设备明确支持 CONTROL_AF_MODE_AUTO(1) 时才在预捕阶段触发 AF_TRIGGER_START。 */
+    fun supportsAutoAfTrigger(availableModes: IntArray?): Boolean =
+        availableModes != null && availableModes.contains(1)
 
     /**
      * 预览流 buffer 是传感器坐标，显示端按 JPEG_ORIENTATION 旋转；

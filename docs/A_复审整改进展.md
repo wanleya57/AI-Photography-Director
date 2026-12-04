@@ -10,6 +10,10 @@
 
 > 口径：没有真机证据不写 PASS。第 7 节是 2026-11-30 GT7 真机结果（含已修问题），
 > 未列入第 7 节的项仍按 PARTIAL / NOT_RUN 处理。
+>
+> 2026-12-04 已把 `origin/develop@4f490ea` 合入 `dev-a`。本文件第 1/7 节的
+> 29 tests 与旧 APK 是 r12 验收时点，不是当前 `dev-a` tip；最新集成状态见
+> `docs/development/develop-sync-2026-12-04.md`。
 
 
 

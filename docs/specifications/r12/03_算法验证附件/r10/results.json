@@ -1,0 +1,28 @@
+{
+  "geometry_projection_guidance_cases": 500,
+  "clock_cases": 1000,
+  "posterior_EI_envelope_cases": 400,
+  "max_envelope_error": 3.297362383136715e-14,
+  "degenerate_cases": 5,
+  "policy_cases": 320,
+  "policy_action_counts": {
+    "SAVED": 17,
+    "CAPTURE": 170,
+    "OBSERVE": 115,
+    "NO_ARTIFACT": 18
+  },
+  "max_policy_oracle_error": 3.866573727862033e-12,
+  "constructed_policy_cases": 8,
+  "strict_gain_example": 0.07978845608028651,
+  "additional_budget_and_failure_cases": 6,
+  "matched_example_MC": {
+    "n": 100000,
+    "mean_gain": 0.07931523358790109,
+    "standard_error": 0.0003669084450987918,
+    "expected_gain": 0.07978845608028651
+  },
+  "MAD_zero_case": 1,
+  "rule_ranking_arithmetic_cases": 100,
+  "filter_preference_arithmetic_cases": 100,
+  "units_checks": 2
+}

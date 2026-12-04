@@ -51,3 +51,14 @@ logs/
 .DS_Store
 Thumbs.db
 .vscode/
+
+# Historical research evidence
+!docs/specifications/r12/03_算法验证附件/**/*.log
+
+# Authorized media: person photos never enter the repo (doc 00/10/12)
+data/
+
+# MediaPipe / TFLite model bundles
+*.task
+*.tflite
+models/NOTICE/

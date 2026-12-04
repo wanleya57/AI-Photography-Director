@@ -145,14 +145,25 @@ object ModeRouter {
     private fun escape(v: String): String =
         if (v.contains(',') || v.contains('"')) "\"" + v.replace("\"", "\"\"") + "\"" else v
 
-    /** 没有后摄返回 null，调用方必须显式失败，不允许假设 ID="0"。 */
+    /** 没有可用后摄返回 null，优先选择 BACKWARD_COMPATIBLE 且支持 JPEG 的后摄，避开纯景深/红外副摄。 */
     fun backCameraIdOrNull(context: Context): String? {
         val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
         return try {
-            manager.cameraIdList.firstOrNull { id ->
-                manager.getCameraCharacteristics(id)
-                    .get(CameraCharacteristics.LENS_FACING) == CameraCharacteristics.LENS_FACING_BACK
+            var fallback: String? = null
+            for (id in manager.cameraIdList) {
+                val ch = manager.getCameraCharacteristics(id)
+                if (ch.get(CameraCharacteristics.LENS_FACING) != CameraCharacteristics.LENS_FACING_BACK) continue
+                val map = ch.get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
+                val hasJpeg = map?.getOutputSizes(android.graphics.ImageFormat.JPEG)?.isNotEmpty() == true
+                if (!hasJpeg) continue
+                val caps = ch.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+                val backward = caps?.contains(
+                    CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_BACKWARD_COMPATIBLE
+                ) ?: true
+                if (backward) return id
+                if (fallback == null) fallback = id
             }
+            fallback
         } catch (e: Exception) {
             null
         }

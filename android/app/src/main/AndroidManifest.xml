@@ -12,6 +12,13 @@
         android:name="android.hardware.camera.ar"
         android:required="false" />
 
+    <!-- Android 11+ (API 30+) 包可见性：确保所有机型均可绑定系统 TTS 引擎 -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
         android:label="@string/app_name"

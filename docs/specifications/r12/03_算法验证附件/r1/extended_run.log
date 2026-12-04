@@ -1,0 +1,87 @@
+[
+  {
+    "test": "posterior & KG",
+    "status": "PASS",
+    "detail": {
+      "cases": 200,
+      "max_exact_quad_error": 1.2411664562783642e-07,
+      "max_GH64_error": 0.0011517869960764315
+    }
+  },
+  {
+    "test": "noise counterexample",
+    "status": "PASS",
+    "detail": "old truncation=0; noisy observation EI=.05; known latent KG=0"
+  },
+  {
+    "test": "geometry",
+    "status": "PASS",
+    "detail": [
+      {
+        "angle_deg": 5,
+        "distance_m": 17.145078454142013,
+        "p90_abs_error_m": 2.8581476408544857,
+        "linear_sd_m": 1.7232433622855399
+      },
+      {
+        "angle_deg": 10,
+        "distance_m": 8.506922729426565,
+        "p90_abs_error_m": 0.714393059161396,
+        "linear_sd_m": 0.43410838144658853
+      },
+      {
+        "angle_deg": 20,
+        "distance_m": 4.121216129181934,
+        "p90_abs_error_m": 0.18171597926403074,
+        "linear_sd_m": 0.11190133343671228
+      },
+      {
+        "angle_deg": 40,
+        "distance_m": 1.7876303888913152,
+        "p90_abs_error_m": 0.05190393984932247,
+        "linear_sd_m": 0.03168134694251676
+      }
+    ]
+  },
+  {
+    "test": "clocks",
+    "status": "PASS",
+    "detail": {
+      "cases": 1000,
+      "max_error_ms": 47.627134500899615,
+      "assumption": "constant clock rate; synthetic"
+    }
+  },
+  {
+    "test": "transaction proxy",
+    "status": "PASS",
+    "detail": "SQLite durable intent, duplicate, reopen, distinct ID; not hardware or concurrency test"
+  },
+  {
+    "test": "simulation",
+    "status": "PASS",
+    "detail": {
+      "runs": 3600,
+      "scenarios": 5,
+      "trials": 120,
+      "budget": "1.6m, <=4 additional observations, 1 terminal capture; 1D proxy"
+    }
+  },
+  {
+    "test": "inventory",
+    "status": "PASS",
+    "detail": {
+      "files": 15,
+      "fences": 153,
+      "unique_urls": 495,
+      "unresolved_citation_occurrences": 209,
+      "code_status": {
+        "NOT_RUN": 136,
+        "SYNTAX_PASS": 9,
+        "PARSE_PASS": 3,
+        "STATIC_FAIL": 4,
+        "FAIL": 1
+      }
+    }
+  }
+]

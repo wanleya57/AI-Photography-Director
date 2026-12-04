@@ -1,0 +1,32 @@
+[
+  {
+    "test": "valid point",
+    "accepted": true,
+    "expected": true,
+    "status": "PASS"
+  },
+  {
+    "test": "out of bounds",
+    "accepted": false,
+    "expected": false,
+    "status": "PASS"
+  },
+  {
+    "test": "unknown state",
+    "accepted": false,
+    "expected": false,
+    "status": "PASS"
+  },
+  {
+    "test": "missing point",
+    "accepted": false,
+    "expected": true,
+    "status": "CONTRACT_MISMATCH"
+  },
+  {
+    "test": "valid advice",
+    "accepted": true,
+    "expected": true,
+    "status": "PASS"
+  }
+]

@@ -1,0 +1,154 @@
+﻿file,line,language,status,detail
+00_总体技术架构.md,19,mermaid,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,31,mermaid,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,107,mermaid,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,203,text,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,230,text,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,288,kotlin,NOT_RUN,no Android SDK/standalone project
+01_影像采集系统.md,307,kotlin,NOT_RUN,no Android SDK/standalone project
+01_影像采集系统.md,321,text,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,437,text,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,457,mermaid,NOT_RUN,illustrative or incomplete language context
+01_影像采集系统.md,526,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,49,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,72,mermaid,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,115,mermaid,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,151,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,164,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,402,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,421,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,459,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,479,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,518,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,524,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,546,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,557,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,569,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,581,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,608,python,SYNTAX_PASS,not runtime
+02_空间感知系统.md,626,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,638,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,647,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,655,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,677,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,691,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,700,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,719,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,733,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,771,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,788,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,795,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,808,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,832,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,845,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,854,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,864,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,917,protobuf,NOT_RUN,no protoc; incomplete dependencies
+02_空间感知系统.md,938,protobuf,NOT_RUN,no protoc; incomplete dependencies
+02_空间感知系统.md,966,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,974,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,994,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1006,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1016,kotlin,NOT_RUN,no Android SDK/standalone project
+02_空间感知系统.md,1048,protobuf,STATIC_FAIL,missing field numbers: uint64 frame_id;; int64 timestamp_ns;; Rect bbox_px;; repeated Landmark2D landmarks;; TensorRef person_mask;; float detector_score;
+02_空间感知系统.md,1063,protobuf,STATIC_FAIL,missing field numbers: uint64 map_version;; repeated Pose3 candidate_camera_poses;; EntityId target_person;; State state;; float geometry_score;; float observed_fraction;; string reason;
+02_空间感知系统.md,1098,protobuf,STATIC_FAIL,missing field numbers: string source_device;; string target_shared_frame;; TransformType type; // SE3 / SIM3; repeated float matrix_4x4;; float scale;; float quality;; int64 estimated_at_ns;; string registration_method;
+02_空间感知系统.md,1115,protobuf,STATIC_FAIL,missing field numbers: State state;; string reason;; bool metric_position_valid;; Vec3 desired_displacement;; bool displacement_supported_by_observation;; float max_supported_distance_m;; repeated RiskRegion risks;
+02_空间感知系统.md,1145,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1153,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1199,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1244,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1264,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1319,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1331,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1346,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1358,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1369,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1396,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1409,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1415,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1421,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1436,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1448,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1463,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1471,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1483,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1493,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1506,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1524,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1530,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1539,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1547,json,FAIL,Expecting value: line 11 column 12 (char 211)
+02_空间感知系统.md,1570,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1593,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1605,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1637,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1678,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1687,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1698,text,NOT_RUN,illustrative or incomplete language context
+02_空间感知系统.md,1755,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,26,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,38,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,108,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,129,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,151,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,163,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,247,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,265,python,SYNTAX_PASS,not runtime
+03_多模态视觉理解系统.md,278,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,321,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,339,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,361,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,375,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,403,json,PARSE_PASS,not schema validation
+03_多模态视觉理解系统.md,424,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,450,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,485,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,491,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,529,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,595,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,609,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,667,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,683,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,707,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,741,kotlin,NOT_RUN,no Android SDK/standalone project
+03_多模态视觉理解系统.md,764,json,PARSE_PASS,not schema validation
+03_多模态视觉理解系统.md,806,python,SYNTAX_PASS,not runtime
+03_多模态视觉理解系统.md,837,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,851,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,862,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,887,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,901,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,914,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,933,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,944,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,990,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1000,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1023,python,SYNTAX_PASS,not runtime
+03_多模态视觉理解系统.md,1034,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1048,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1062,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1072,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1086,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1105,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1116,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1144,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1157,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1168,text,NOT_RUN,illustrative or incomplete language context
+03_多模态视觉理解系统.md,1188,text,NOT_RUN,illustrative or incomplete language context
+04_主动摄影决策引擎.md,338,mermaid,NOT_RUN,illustrative or incomplete language context
+04_主动摄影决策引擎.md,371,python,SYNTAX_PASS,not runtime
+04_主动摄影决策引擎.md,404,python,SYNTAX_PASS,not runtime
+04_主动摄影决策引擎.md,426,python,SYNTAX_PASS,not runtime
+04_主动摄影决策引擎.md,446,python,SYNTAX_PASS,not runtime
+04_主动摄影决策引擎.md,470,python,SYNTAX_PASS,not runtime
+04_主动摄影决策引擎.md,525,text,NOT_RUN,illustrative or incomplete language context
+04_主动摄影决策引擎.md,561,text,NOT_RUN,illustrative or incomplete language context
+04_主动摄影决策引擎.md,582,text,NOT_RUN,illustrative or incomplete language context
+04_主动摄影决策引擎.md,656,text,NOT_RUN,illustrative or incomplete language context
+05_多设备协同引擎.md,213,,NOT_RUN,illustrative or incomplete language context
+07_个性化影像处理系统.md,111,,NOT_RUN,illustrative or incomplete language context
+07_个性化影像处理系统.md,118,jsonc,NOT_RUN,illustrative or incomplete language context
+11_统一接口与数据协议.md,11,json,PARSE_PASS,not schema validation
+11_统一接口与数据协议.md,93,text,NOT_RUN,illustrative or incomplete language context
+13_关键技术原型验证方案.md,45,yaml,NOT_RUN,illustrative or incomplete language context
