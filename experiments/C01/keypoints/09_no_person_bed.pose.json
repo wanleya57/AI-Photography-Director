@@ -1,7 +1,7 @@
 {
   "topology": "MEDIAPIPE_33",
   "image_id": "09_no_person_bed",
-  "coord_frame": "P_CANONICAL_NORM",
+  "coord_frame": "SOURCE_IMAGE_NORM",
   "points": [],
   "required_visible": [],
   "view_condition": null

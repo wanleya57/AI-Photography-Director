@@ -1,7 +1,7 @@
 {
   "topology": "MEDIAPIPE_33",
   "image_id": "02_fullbody_front_b",
-  "coord_frame": "P_CANONICAL_NORM",
+  "coord_frame": "SOURCE_IMAGE_NORM",
   "points": [
     {
       "index": 0,
