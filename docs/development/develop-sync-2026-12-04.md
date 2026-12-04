@@ -7,8 +7,9 @@
 - 已将 `origin/develop` 合入 `dev-a`。冲突集中在 Camera2 控制器、几何工具、模式路由、主界面和 AR 共享相机；冲突处采用 `develop` 的集成实现，A 侧台账、Q7、T05/T07 证据保留。
 - 合并后 JVM 单测：**87 tests / 0 failures**（12 个测试类）。
 - `:app:assembleDebug`：**BUILD SUCCESSFUL**。
-- 合并后 Debug APK：46,927,788 B，SHA-256 `72684b9e8187154139b519475cfe0817b621e2c546bbc57c56d771531e54f665`，versionCode 7 / versionName `0.3.1-a03`。
-- 该 APK **尚未安装到 GT7 复测**，不能据此写设备 PASS。
+- 合并后 Debug APK（临时工作树构建）：46,927,788 B，SHA-256 `72684b9e8187154139b519475cfe0817b621e2c546bbc57c56d771531e54f665`，versionCode 7 / versionName `0.3.1-a03`。
+- 2026-12-04 GT7 烟测实际安装包：47,341,942 B，SHA-256 `d118f75b33ba3f94c45726554587d7d3c38e773b5c8a1d4e023f4c63bb485c06`；真机结果见 `experiments/a08_2026-12-04_mvp_smoke/README.md`。
+- 设备包只完成了相机/分析/引导烟测，**不能据此写整条 MVP PASS**；T05 也仍是 PARTIAL。
 
 ## develop 的最新项目口径
 

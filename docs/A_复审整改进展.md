@@ -14,6 +14,10 @@
 > 2026-12-04 已把 `origin/develop@4f490ea` 合入 `dev-a`。本文件第 1/7 节的
 > 29 tests 与旧 APK 是 r12 验收时点，不是当前 `dev-a` tip；最新集成状态见
 > `docs/development/develop-sync-2026-12-04.md`。
+>
+> 2026-12-04 GT7 单机 MVP 烟测见
+> `experiments/a08_2026-12-04_mvp_smoke/README.md`；分析流、姿态推理、
+> TTS 和引导中拍照已有设备证据，T05 仍按 PARTIAL 保留。
 
 
 
