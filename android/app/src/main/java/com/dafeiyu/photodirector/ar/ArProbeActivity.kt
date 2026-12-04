@@ -2,11 +2,13 @@ package com.dafeiyu.photodirector.ar
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.opengl.GLSurfaceView
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.R
@@ -54,6 +56,10 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
             android.util.Log.i("ArProbe", "handoff button clicked")
             startHandoff()
         }
+        findViewById<Button>(R.id.btn_ar_exclusive).apply {
+            visibility = View.VISIBLE
+            setOnClickListener { switchToExclusiveAr() }
+        }
         findViewById<Button>(R.id.btn_ar_back).setOnClickListener {
             android.util.Log.i("ArProbe", "back button clicked")
             finish()
@@ -66,6 +72,23 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
 
         if (!hasCameraPermission()) {
             requestPermissions(arrayOf(Manifest.permission.CAMERA), REQ_CAMERA)
+        }
+    }
+
+    /** 释放 SharedCamera 并等待 onClosed 后切换到独占 ARCore（适用于不兼容 SharedCamera 的设备）。 */
+    private fun switchToExclusiveAr() {
+        if (handoffState != HandoffState.IDLE) return
+        handoffState = HandoffState.CLOSING_AR
+        val cameraId = controller.activeCameraId
+        status("正在关闭 SharedCamera，切换到独占 AR…")
+        controller.closeAsync {
+            handoffState = HandoffState.IDLE
+            if (isFinishing || isDestroyed) return@closeAsync
+            startActivity(
+                Intent(this, ExclusiveArActivity::class.java)
+                    .putExtra("camera_id", cameraId)
+            )
+            finish()
         }
     }
 
