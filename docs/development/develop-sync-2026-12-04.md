@@ -55,8 +55,8 @@
 $env:JAVA_HOME="D:\Program Files (x86)\Microsoft Visual Studio\Shared\Android\openjdk\jdk-21.0.8"
 $env:ANDROID_HOME="D:\Program Files (x86)\Microsoft Visual Studio\Shared\Android\android-sdk"
 C:\Users\Lenovo\tools\gradle-8.11.1\bin\gradle.bat `
-  -p C:\pdsync-dev-a\android :app:testDebugUnitTest :app:assembleDebug `
+  -p <ASCII路径>\android :app:testDebugUnitTest :app:assembleDebug `
   --no-build-cache --console=plain
 ```
 
-使用 ASCII 工作树 `C:\pdsync-dev-a`，避免中文工程路径触发 Gradle test worker 的 `ClassNotFoundException`。
+本次验证用的是一个临时 ASCII 工作树（已清理）。复现时请把仓库另拷到任意 ASCII 路径，避免中文工程路径触发 Gradle test worker 的 `ClassNotFoundException`；仓库本身仍可留在中文目录。
