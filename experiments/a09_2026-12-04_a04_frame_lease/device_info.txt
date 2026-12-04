@@ -1,0 +1,11 @@
+device serial: 3B1F5LE9ZUZ6VHKY
+model: RMX6688
+brand: realme
+android release: 16
+sdk: 36
+build fingerprint: realme/RMX6688/RE602AL1:16/BP2A.250605.015/V.15d2115_f539b5_f32670:user/release-keys
+--- package ---
+versionCode=7 minSdk=26 targetSdk=35
+versionName=0.3.1-a03
+lastUpdateTime=2026-12-04 20:43:10
+firstInstallTime=2026-11-28 12:12:16

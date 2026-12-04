@@ -151,11 +151,6 @@ data class AnalysisFrame(
     }
 }
 
-fun interface AnalysisFrameListener {
-    /** Called once per non-dropped frame; consumer MUST invoke [releaseSlot] when done to accept the next frame. */
-    fun onAnalysisFrame(frame: AnalysisFrame, releaseSlot: () -> Unit)
-}
-
 /** D -> A authorized capture transaction payload arbitrated by the single Camera2 owner. */
 data class AuthorizedCaptureRequest(
     val captureRequestId: String,

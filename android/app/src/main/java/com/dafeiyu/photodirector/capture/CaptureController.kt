@@ -25,7 +25,6 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.WindowManager
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -47,7 +46,9 @@ class CaptureController(
     private val viewHeightPx: Int,
     private val listener: Listener,
     /** 可选持续 YUV_420_888 低分辨率分析帧监听（单在途丢帧背压，不阻塞预览/JPEG）。 */
-    private val analysisListener: AnalysisFrameListener? = null,
+    private val analysisListener: FrameBundleListener? = null,
+    /** 本次 App 进程的本地设备会话 ID；只用于本地 FrameBundle，不跨进程复用。 */
+    private val deviceSessionId: String = "ds-${UUID.randomUUID()}",
 ) {
 
     interface Listener {
@@ -96,7 +97,8 @@ class CaptureController(
     private val precapture = PrecaptureGate { handler.removeCallbacks(it) }
     private val arbiter = CaptureRequestArbiter()
 
-    private val analysisBusy = AtomicBoolean(false)
+    private val analysisLeaseGate = ImageLeaseGate()
+    private var loggedAnalysisBundles = 0
     private val droppedAnalysisFrames = AtomicLong(0L)
     private val analysisFrameSeq = AtomicLong(0L)
     private val geometryRevision = AtomicLong(0L)
@@ -111,6 +113,7 @@ class CaptureController(
     val currentAnalysisSize: Size? get() = analysisSize
     fun activeCameraEpochId(): String? = activeEpochId
     fun droppedAnalysisFrameCount(): Long = droppedAnalysisFrames.get()
+    fun analysisLeaseSnapshot(): ImageLeaseTracker.Snapshot = analysisLeaseGate.snapshot()
 
     fun start() {
         if (closed) return
@@ -448,7 +451,8 @@ class CaptureController(
             image.close()
             return
         }
-        if (!analysisBusy.compareAndSet(false, true)) {
+        if (analysisLeaseGate.isBusy()) {
+            // 上一帧消费者尚未释放：latest-only，直接丢新帧，不复制 YUV。
             droppedAnalysisFrames.incrementAndGet()
             image.close()
             return
@@ -456,26 +460,42 @@ class CaptureController(
         val frame = try {
             buildAnalysisFrame(image, epoch)
         } catch (t: Throwable) {
-            analysisBusy.set(false)
             Log.w(TAG, "Failed to extract analysis frame: ${t.message}")
             null
         } finally {
             image.close()
         }
         if (frame == null) return
-        val released = AtomicBoolean(false)
-        val releaseSlot = {
-            if (released.compareAndSet(false, true)) {
-                analysisBusy.set(false)
-            }
+        val lease = analysisLeaseGate.tryAcquire(frame.frameId)
+        if (lease == null) {
+            droppedAnalysisFrames.incrementAndGet()
+            return
+        }
+        val bundle = buildFrameBundle(frame)
+        if (loggedAnalysisBundles < MAX_LOGGED_ANALYSIS_BUNDLES) {
+            loggedAnalysisBundles += 1
+            Log.i(
+                TAG,
+                "FRAME_BUNDLE ${bundle.logSummary()} lease=${analysisLeaseGate.snapshot().asLog()}"
+            )
         }
         try {
-            consumer.onAnalysisFrame(frame, releaseSlot)
+            consumer.onAnalysisFrame(bundle, lease)
         } catch (t: Throwable) {
-            releaseSlot()
-            Log.w(TAG, "AnalysisFrameListener threw: ${t.message}")
+            lease.close()
+            Log.w(TAG, "FrameBundleListener threw: ${t.message}")
         }
     }
+
+    private fun buildFrameBundle(frame: AnalysisFrame): FrameBundle = FrameBundle.from(
+        frame = frame,
+        deviceSessionId = deviceSessionId,
+        // A05 才会接入真实标定；这里只声明当前 session 的占位 epoch，不伪造标定结果。
+        calibrationEpochId = "cal-session-$sessionEpoch",
+        captureMode = FrameCaptureModes.CAMERA2_ONLY,
+        observationPurpose = ObservationPurposes.ANALYSIS,
+        associations = FrameAssociations.imageOnly(frame.timestampNs),
+    )
 
     private fun buildAnalysisFrame(image: Image, epochId: String): AnalysisFrame {
         val seq = analysisFrameSeq.incrementAndGet()
@@ -799,6 +819,12 @@ class CaptureController(
         closed = true
         activeEpochId = null
         analysisSurfaceAttached = false
+        analysisLeaseGate.stopAccepting()
+        Log.i(
+            TAG,
+            "ANALYSIS_LEASE_STATS close ${analysisLeaseGate.snapshot().asLog()} " +
+                "dropped=${droppedAnalysisFrames.get()}"
+        )
         generation.incrementAndGet()
         closeCallback = onClosed
         clearStillTimeout()
@@ -886,5 +912,6 @@ class CaptureController(
         private const val PRECAPTURE_TIMEOUT_NS = 1_200_000_000L
         private const val MANUAL_AUTH_TTL_NS = 5_000_000_000L
         private const val CLOSE_TIMEOUT_MS = 1500L
+        private const val MAX_LOGGED_ANALYSIS_BUNDLES = 3
     }
 }

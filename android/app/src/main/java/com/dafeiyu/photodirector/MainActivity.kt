@@ -11,11 +11,12 @@ import android.view.SurfaceHolder
 import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.ar.ArProbeActivity
-import com.dafeiyu.photodirector.capture.AnalysisFrame
 import com.dafeiyu.photodirector.capture.AuthorizedCaptureRequest
 import com.dafeiyu.photodirector.capture.CameraClockIds
 import com.dafeiyu.photodirector.capture.CapabilityProbe
 import com.dafeiyu.photodirector.capture.CaptureController
+import com.dafeiyu.photodirector.capture.FrameBundle
+import com.dafeiyu.photodirector.capture.ImageLease
 import com.dafeiyu.photodirector.capture.StillRecord
 import com.dafeiyu.photodirector.director.AndroidTtsSpeechSink
 import com.dafeiyu.photodirector.director.CaptureGateway
@@ -245,20 +246,20 @@ class MainActivity : Activity(), CaptureController.Listener {
             viewWidthPx = vw.coerceAtLeast(1),
             viewHeightPx = vh.coerceAtLeast(1),
             listener = this,
-            analysisListener = { frame, releaseSlot -> dispatchAnalysisFrame(frame, releaseSlot) },
+            analysisListener = { bundle, lease -> dispatchAnalysisFrame(bundle, lease) },
         )
         controller = c
         c.start()
     }
 
-    private fun dispatchAnalysisFrame(frame: AnalysisFrame, releaseSlot: () -> Unit) {
+    private fun dispatchAnalysisFrame(bundle: FrameBundle, lease: ImageLease) {
         runOnUiThread {
             val round = orchestrator.activeGuidanceRound()
             if (round == null) {
-                releaseSlot()
+                lease.close()
                 return@runOnUiThread
             }
-            poseObserver.submit(frame, round, releaseSlot) { submittedRound, observation ->
+            poseObserver.submit(bundle, round, lease) { submittedRound, observation ->
                 runOnUiThread {
                     orchestrator.onObservation(submittedRound, observation)
                 }

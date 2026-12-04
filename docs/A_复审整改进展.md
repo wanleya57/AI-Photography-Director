@@ -18,6 +18,10 @@
 > 2026-12-04 GT7 单机 MVP 烟测见
 > `experiments/a08_2026-12-04_mvp_smoke/README.md`；分析流、姿态推理、
 > TTS 和引导中拍照已有设备证据，T05 仍按 PARTIAL 保留。
+>
+> 2026-12-04 A04 `FrameBundle` / `ImageLease` 见 §7.5 与
+> `experiments/a09_2026-12-04_a04_frame_lease/README.md`；真机双会话帧与 lease
+> 对账已留证，但真机慢消费者/异常消费者仍未单独注入。
 
 
 
@@ -373,11 +377,23 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
   `dc13ef42` 首拍原因未隔离、`CAMERA2_ONLY` 没有 CPU image 映射；
   JPEG EXIF Orientation 标签为 0（像素已转正，索引 `jpeg_orientation` 才是权威）。
 
-### 7.5 结论
+### 7.5 2026-12-04 A04 FrameBundle / ImageLease
+
+- 新增 `capture/FrameBundle.kt`：`FrameBundle` 对齐 `contracts/local_frame_bundle.sample.json` 和 11 号合同，包含 `frame_id`、`device_session_id`、`camera_session_epoch_id`、`calibration_epoch_id`、`ar_session_epoch_id`、`capture_mode`、`observation_purpose/request_id`、`FrameTiming`、`FrameGeometry`、`associations`、`quality`、`tracking_state`。`FrameBundle` 不含 `ImageLease` 字段；lease 仅本机传递，不进入 JSON/网络。
+- 新增 `capture/ImageLease.kt`：引用计数 lease，`retain`/`close` 最后一个引用才归还 analysis slot；`ImageLeaseTracker` 记录 acquire/release/active/high water；`ImageLeaseGate` 保持普通分析 latest-only，退出/切后台 `stopAccepting()` 同时释放当前在途 lease。
+- `CaptureController` 分析帧改为 `FrameBundle + ImageLease`，前 3 帧输出 `FRAME_BUNDLE` 日志，close 输出 `ANALYSIS_LEASE_STATS`；`MainActivity` / `OnDevicePoseObserver` 在推理 `finally` 关闭 lease。
+- JVM：**14 个测试类、98 个测试、0 失败**（新增 `FrameBundleTest` 5 项、`ImageLeaseTest` 6 项；覆盖慢消费者、异常消费者、retain、200 次连续 acquire/release、gate 关闭释放当前 lease、bundle 不含 lease 字段）。
+- GT7：`RMX6688 / Android 16 / SDK 36 / 3B1F5LE9ZUZ6VHKY`；APK 47,341,942 B / SHA-256 `9bc9f3bd3a81d4f40b65b2e8b5aac8b45b8a0e3da5a1543b411e0b3093186b2a`。两个前后台会话各采 3 条真实 `FRAME_BUNDLE`：`cam-0-epoch-1` / `ds-ffe827aa...` 与 `cam-0-epoch-2` / `ds-f02f070a...`；`geometry=640x480`、`orientation=0`、`clock=android_elapsed_realtime`、`capture_mode=CAMERA2_ONLY`、`purpose=ANALYSIS`。close 对账分别为 `38/38 active=0` 与 `50/50 active=0`，`high_water=1`、`dropped=0`。
+- 证据：`experiments/a09_2026-12-04_a04_frame_lease/`（README、原始 logcat、`frame_bundles.jsonl`、UI 截图/XML、设备信息、JUnit XML）。
+- **A04 整体仍记 PARTIAL–CONFIRMED**：真机慢消费者/异常消费者未单独注入，目前只有 JVM 覆盖；`calibration_epoch=cal-session-N` 是占位，A05 必须替换为真实 calibration epoch，当前 `mapping=HOMOGRAPHY:true` 仍沿用既有 identity 合同，不是新标定结果。
+
+### 7.6 结论
 
 本批把 F04/F06/F07/F11 在 GT7 SharedAR 路径上推进到有真机证据；
 F05 独占 CPU + handoff 也在本机走通；T05 四个方向的标定板/重投影已补齐，
-F04 预览非等比问题在 GT7 上复现并修复。最终 29 个 JVM 单测通过，T05 预览修复后的
+F04 预览非等比问题在 GT7 上复现并修复。A04 的 `FrameBundle` / `ImageLease`
+已落地，JVM 98 tests 0 failures，GT7 双会话真实分析帧和 lease 对账已留证。
+最终 29 个 JVM 单测通过，T05 预览修复后的
 APK 为 `app-debug.apk` 1,813,026 B / SHA-256
 `a10382f2ef3fcca8500a936d9e593826b5524c001d10e3e225555174dbdfd55a`。
 仍不能整体 GO：T05 缺边缘/多姿态畸变标定与 CPU image 映射，反向横屏首拍 6×9

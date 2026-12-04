@@ -1,6 +1,8 @@
 package com.dafeiyu.photodirector.vision
 
 import com.dafeiyu.photodirector.capture.AnalysisFrame
+import com.dafeiyu.photodirector.capture.FrameBundle
+import com.dafeiyu.photodirector.capture.ImageLease
 import com.dafeiyu.photodirector.guidance.BodyObservation2D
 import com.dafeiyu.photodirector.guidance.GuidanceRound
 import com.dafeiyu.photodirector.guidance.SubjectCountStatus
@@ -108,6 +110,16 @@ class OnDevicePoseObserver(
     private val closed = AtomicBoolean(false)
 
     fun statusDescription(): String = backend.statusDescription()
+
+    /** A04：消费 FrameBundle + ImageLease，lease 在推理 finally 中释放。 */
+    fun submit(
+        bundle: FrameBundle,
+        round: GuidanceRound,
+        lease: ImageLease,
+        onObservation: (GuidanceRound, BodyObservation2D) -> Unit,
+    ) {
+        submit(bundle.frame, round, lease::close, onObservation)
+    }
 
     fun submit(
         frame: AnalysisFrame,
