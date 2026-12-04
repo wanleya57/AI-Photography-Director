@@ -2,19 +2,24 @@ package com.dafeiyu.photodirector.ar
 
 import android.Manifest
 import android.app.Activity
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.opengl.GLSurfaceView
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.R
-import com.dafeiyu.photodirector.mode.HeadlessStillCapture
 import com.dafeiyu.photodirector.capture.StillRecord
+import com.dafeiyu.photodirector.mode.HeadlessStillCapture
 
 /**
- * A02 探针界面：GLSurfaceView 显示 ARCore 背景，SharedCamera 拍 JPEG。
- * 该页面只用于 PoC-01 取证，不是最终产品 UI。
+ * A02/A03 探针界面：GLSurfaceView 显示 ARCore 背景，SharedCamera 拍 JPEG。
+ *
+ * 复审 F06 修正：handoff 不再用固定 600ms 延时，而是等 CameraDevice.onClosed 后
+ * 才打开 Camera2，拍完再等 headless 的 onFinished 才重建 AR。
  */
 class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
 
@@ -22,7 +27,9 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
     private lateinit var statusView: TextView
     private lateinit var controller: ArSharedCameraController
     private var savedCount = 0
-    private var handoffRunning = false
+
+    private enum class HandoffState { IDLE, CLOSING_AR, CAMERA2_CAPTURE, RESTORING }
+    private var handoffState = HandoffState.IDLE
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +37,8 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         when (intent?.getStringExtra("orient")) {
             "portrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
             "landscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
+            "reverseLandscape" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE
+            "reversePortrait" -> requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_REVERSE_PORTRAIT
         }
         setContentView(R.layout.activity_ar_probe)
 
@@ -38,10 +47,7 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
 
         glView.setEGLContextClientVersion(2)
         glView.setPreserveEGLContextOnPause(true)
-        // 调试参数：adb shell am start ... --ei rot 0 --ez swap true
-        val rot = intent?.getIntExtra("rot", -1) ?: -1
-        val swap = intent?.getBooleanExtra("swap", false) ?: false
-        controller = ArSharedCameraController(this, glView, this, rot, swap)
+        controller = ArSharedCameraController(this, glView, this)
         glView.setRenderer(controller.renderer)
         glView.renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
 
@@ -49,6 +55,10 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         findViewById<Button>(R.id.btn_ar_handoff).setOnClickListener {
             android.util.Log.i("ArProbe", "handoff button clicked")
             startHandoff()
+        }
+        findViewById<Button>(R.id.btn_ar_exclusive).apply {
+            visibility = View.VISIBLE
+            setOnClickListener { switchToExclusiveAr() }
         }
         findViewById<Button>(R.id.btn_ar_back).setOnClickListener {
             android.util.Log.i("ArProbe", "back button clicked")
@@ -65,18 +75,40 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         }
     }
 
+    /** 释放 SharedCamera 并等待 onClosed 后切换到独占 ARCore（适用于不兼容 SharedCamera 的设备）。 */
+    private fun switchToExclusiveAr() {
+        if (handoffState != HandoffState.IDLE) return
+        handoffState = HandoffState.CLOSING_AR
+        val cameraId = controller.activeCameraId
+        status("正在关闭 SharedCamera，切换到独占 AR…")
+        controller.closeAsync {
+            handoffState = HandoffState.IDLE
+            if (isFinishing || isDestroyed) return@closeAsync
+            startActivity(
+                Intent(this, ExclusiveArActivity::class.java)
+                    .putExtra("camera_id", cameraId)
+            )
+            finish()
+        }
+    }
+
     /**
-     * A03 handoff：暂停 ARCore、释放相机 → Camera2 无预览拍一张 → 重新创建 AR 会话。
-     * 期间空间地图连续性不保证，恢复后视为新 epoch。
+     * A03 handoff：closeAsync 等 onClosed → Camera2 无预览拍一张 → onFinished → 重建 AR 会话。
+     * 期间地图连续性不保证，恢复后视为新 epoch。
      */
     private fun startHandoff() {
-        if (handoffRunning) return
-        handoffRunning = true
+        if (handoffState != HandoffState.IDLE) return
+        handoffState = HandoffState.CLOSING_AR
         val cameraId = controller.activeCameraId
         android.util.Log.i("ArProbe", "startHandoff camera=$cameraId")
-        status("Handoff：暂停 AR、释放相机…")
-        controller.stop()
-        android.os.Handler(mainLooper).postDelayed({
+        status("Handoff：关闭 AR 会话，等待 onClosed…")
+        controller.closeAsync {
+            if (isFinishing || isDestroyed) {
+                handoffState = HandoffState.IDLE
+                return@closeAsync
+            }
+            handoffState = HandoffState.CAMERA2_CAPTURE
+            status("AR 已关闭，开始 Camera2 still…")
             HeadlessStillCapture(
                 this, cameraId, "AR_EXCLUSIVE_HANDOFF",
                 object : HeadlessStillCapture.Listener {
@@ -86,24 +118,34 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
                         val mb = String.format(java.util.Locale.US, "%.1f", record.sizeBytes / 1024.0 / 1024.0)
                         status(
                             "Handoff 已保存 ${record.file.name}\n" +
-                                "${record.width}x${record.height}  ${mb}MB  ISO=${record.iso}"
+                                "${record.width}x${record.height}  ${mb}MB  ISO=${record.iso ?: "?"}"
                         )
-                        restoreAr()
                     }
 
                     override fun onError(code: String, message: String) {
                         status("Handoff 失败[$code] $message")
+                    }
+
+                    override fun onFinished() {
                         restoreAr()
                     }
                 }
             ).capture()
-        }, 600L)
+        }
     }
 
     private fun restoreAr() {
+        if (handoffState != HandoffState.CAMERA2_CAPTURE) return
+        handoffState = HandoffState.RESTORING
         status("恢复 ARCore 会话（新 epoch，旧地图目标作废）…")
         controller.start()
-        handoffRunning = false
+        handoffState = HandoffState.IDLE
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // 旋转不重建 activity，避免同时存在两个相机 owner（F06）
+        controller.onDisplayChanged()
     }
 
     override fun onResume() {
@@ -117,6 +159,7 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
     }
 
     override fun onPause() {
+        handoffState = HandoffState.IDLE
         controller.stop()
         glView.onPause()
         super.onPause()
@@ -145,6 +188,7 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     private fun status(text: String) {
+        android.util.Log.d("ArProbeUI", "status hash=${hashCode()} text=$text")
         runOnUiThread { statusView.text = text }
     }
 
@@ -157,7 +201,8 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
         val mb = String.format(java.util.Locale.US, "%.1f", record.sizeBytes / 1024.0 / 1024.0)
         status(
             "已保存 AR #$savedCount ${record.file.name}\n" +
-                "${record.width}x${record.height}  ${mb}MB  ISO=${record.iso}  " +
+                "request=${record.width}x${record.height} actual=${record.actualWidth}x${record.actualHeight} " +
+                "${mb}MB match=${record.matchMethod}/valid=${record.matchValid}\n" +
                 "sha256=${record.sha256.take(16)}…"
         )
     }
@@ -167,6 +212,7 @@ class ArProbeActivity : Activity(), ArSharedCameraController.Listener {
     }
 
     override fun onArError(code: String, message: String) {
+        android.util.Log.e("ArProbeUI", "onArError hash=${hashCode()} code=$code msg=$message", Throwable("ArProbeErrorOrigin"))
         status("AR 错误[$code]: $message")
     }
 

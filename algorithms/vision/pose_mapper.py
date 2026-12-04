@@ -75,12 +75,11 @@ class Keypoint2D(BaseModel):
         return self
 
 
-class Pose2D(BaseModel):
+class _Landmarks(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     topology: Literal["MEDIAPIPE_33"]
     image_id: str = Field(min_length=1)
-    coord_frame: Literal["P_CANONICAL_NORM"]
     points: list[Keypoint2D]
     required_visible: list[int] = Field(default_factory=list)
     view_condition: str | None = None
@@ -95,6 +94,14 @@ class Pose2D(BaseModel):
         if any(i < 0 or i >= TOPOLOGY_SIZE for i in self.required_visible):
             raise ValueError("invalid required_visible index")
         return self
+
+
+class SourcePose2D(_Landmarks):
+    coord_frame: Literal["SOURCE_IMAGE_NORM"]
+
+
+class Pose2D(_Landmarks):
+    coord_frame: Literal["P_CANONICAL_NORM"]
 
 
 class VlmAdvice(BaseModel):

@@ -14,10 +14,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from .geometry import GeometryUnavailable, ImageGeometryLike, remap_pose
-from .pose_mapper import Pose2D
+from .pose_mapper import Pose2D, SourcePose2D
 
 # 判正立用到的索引：鼻、双肩、双髋、双踝
 NOSE = 0
@@ -107,7 +107,7 @@ def upright_invariants(pose: Pose2D) -> tuple[bool, dict, list[str]]:
 
 
 def check_orientation(
-    pose: Pose2D,
+    pose: SourcePose2D,
     geometry: ImageGeometryLike,
     candidates: tuple[int, ...] = CANDIDATE_ORIENTATIONS,
 ) -> SanityResult:
@@ -118,19 +118,12 @@ def check_orientation(
     configured_ok = False
 
     for candidate in candidates:
-        probe = ImageGeometryLike(
-            image_id=geometry.image_id,
-            width=geometry.width,
-            height=geometry.height,
-            orientation=candidate,
-            orientation_kind="DEGREES_CW",
-            mirrored=geometry.mirrored,
-            crop_rect=geometry.crop_rect,
-            mapping=geometry.mapping,
-        )
+        probe = replace(geometry, orientation=candidate, orientation_kind="DEGREES_CW")
         try:
             remapped = remap_pose(pose, probe)
-        except GeometryUnavailable:
+        except GeometryUnavailable as error:
+            if candidate == geometry.orientation:
+                last_reasons = [str(error)]
             continue
         ok, metrics, reasons = upright_invariants(remapped)
         if candidate == geometry.orientation:

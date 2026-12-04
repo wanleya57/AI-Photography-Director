@@ -148,3 +148,9 @@ def test_unrated_rows_are_empty_not_zero():
         assert row["winner"] == ""
         assert row["tie"] == ""
         assert row["rated_at"] == ""
+
+
+def test_go_requires_positive_sample_count_results_and_log():
+    assert not is_valid({"run_id": "empty", "status": "DONE", "decision": "GO"})
+    assert is_valid({"run_id": "gate", "status": "DONE", "decision": "GO", "sample_count": 1,
+                     "results": {"frames": 1}, "raw_log_ref": "gate.csv"})

@@ -1,0 +1,94 @@
+{
+  "schema_version": "mvp-2027-01-15-b-contract-samples-v2",
+  "coordinate_space": "P_CANONICAL_NORM",
+  "description": "Shared valid and failure contract samples for A/B/C/D integration per docs/development/mvp-2027-01-15/README.md",
+  "target": {
+    "session_id": "sess_demo_01",
+    "target_revision": 1,
+    "target_box": { "left": 0.30, "top": 0.14, "right": 0.70, "bottom": 0.86 },
+    "pose_template_id": "half_body_front_a",
+    "pose_template_version": "v1",
+    "standing_zone_confirmed": true
+  },
+  "cases": [
+    {
+      "name": "valid_rear_non_mirrored_subject_on_image_left_moves_subject_left",
+      "now_ns": 1020000000,
+      "now_clock_id": "mono_0",
+      "observation": {
+        "session_id": "sess_demo_01",
+        "camera_session_epoch_id": "cam_1",
+        "frame_id": "frame_001",
+        "timestamp_ns": 1000000000,
+        "clock_id": "mono_0",
+        "coordinate_space": "P_CANONICAL_NORM",
+        "orientation_verified": true,
+        "image_horizontally_mirrored": false,
+        "subject_status": "SINGLE_CONFIRMED",
+        "left_shoulder": { "x": 0.45, "y": 0.35, "visibility": 0.95, "presence": 0.95, "valid": true },
+        "right_shoulder": { "x": 0.25, "y": 0.35, "visibility": 0.94, "presence": 0.95, "valid": true },
+        "left_hip": null,
+        "right_hip": null
+      },
+      "expected": {
+        "cue": "MOVE_LEFT_A_BIT",
+        "readiness": "HOLD",
+        "ready": false,
+        "should_speak": true,
+        "abort_countdown": false
+      }
+    },
+    {
+      "name": "failure_multiple_subjects_revokes_direction_and_aborts_countdown",
+      "now_ns": 2020000000,
+      "now_clock_id": "mono_0",
+      "observation": {
+        "session_id": "sess_demo_01",
+        "camera_session_epoch_id": "cam_1",
+        "frame_id": "frame_002",
+        "timestamp_ns": 2000000000,
+        "clock_id": "mono_0",
+        "coordinate_space": "P_CANONICAL_NORM",
+        "orientation_verified": true,
+        "image_horizontally_mirrored": false,
+        "subject_status": "MULTIPLE",
+        "left_shoulder": { "x": 0.60, "y": 0.35, "visibility": 0.90, "presence": 0.95, "valid": true },
+        "right_shoulder": { "x": 0.40, "y": 0.35, "visibility": 0.90, "presence": 0.95, "valid": true },
+        "left_hip": null,
+        "right_hip": null
+      },
+      "expected": {
+        "cue": "OBSERVATION_MISSING",
+        "readiness": "UNKNOWN",
+        "ready": false,
+        "abort_countdown": true
+      }
+    },
+    {
+      "name": "failure_clock_domain_mismatch_returns_unknown",
+      "now_ns": 3020000000,
+      "now_clock_id": "mono_other",
+      "observation": {
+        "session_id": "sess_demo_01",
+        "camera_session_epoch_id": "cam_1",
+        "frame_id": "frame_003",
+        "timestamp_ns": 3000000000,
+        "clock_id": "mono_0",
+        "coordinate_space": "P_CANONICAL_NORM",
+        "orientation_verified": true,
+        "image_horizontally_mirrored": false,
+        "subject_status": "SINGLE_CONFIRMED",
+        "left_shoulder": { "x": 0.60, "y": 0.35, "visibility": 0.95, "presence": 0.95, "valid": true },
+        "right_shoulder": { "x": 0.40, "y": 0.35, "visibility": 0.95, "presence": 0.95, "valid": true },
+        "left_hip": null,
+        "right_hip": null
+      },
+      "expected": {
+        "cue": "OBSERVATION_MISSING",
+        "readiness": "UNKNOWN",
+        "ready": false,
+        "abort_countdown": true
+      }
+    }
+  ]
+}

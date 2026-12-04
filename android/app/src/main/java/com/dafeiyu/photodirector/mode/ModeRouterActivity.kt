@@ -9,6 +9,7 @@ import android.widget.Button
 import android.widget.TextView
 import com.dafeiyu.photodirector.R
 import com.dafeiyu.photodirector.ar.ArProbeActivity
+import com.dafeiyu.photodirector.ar.ExclusiveArActivity
 import com.dafeiyu.photodirector.capture.StillRecord
 
 /**
@@ -33,7 +34,17 @@ class ModeRouterActivity : Activity() {
             startActivity(Intent(this, ArProbeActivity::class.java))
         }
         findViewById<Button>(R.id.btn_mode_handoff).setOnClickListener {
-            runHeadless(CaptureMode.AR_EXCLUSIVE_HANDOFF)
+            // 复审 F05：进入真正的独占 ARCore 探针；按钮名不产生 capture 证据
+            val id = ModeRouter.backCameraIdOrNull(this)
+            if (id == null) {
+                status("没有可用后摄：AR handoff 不可用（不假设 cameraId=0）")
+                return@setOnClickListener
+            }
+            startActivity(
+                Intent(this, ExclusiveArActivity::class.java)
+                    .putExtra("camera_id", id)
+                    .putExtra("decision_mode", decision.mode.wire)
+            )
         }
         findViewById<Button>(R.id.btn_mode_camera2).setOnClickListener {
             runHeadless(CaptureMode.CAMERA2_ONLY)
@@ -67,7 +78,7 @@ class ModeRouterActivity : Activity() {
                 "原因：\n$reasons\n\n" +
                 "可用操作：\n" +
                 "  • SharedAR 探针：验证/使用 SharedCamera\n" +
-                "  • Handoff：AR 释放后用 Camera2 拍一张（最稳 fallback）\n" +
+                "  • Handoff：独占 AR 探针（真实释放→Camera2→恢复，trace 可查）\n" +
                 "  • Camera2-only：基础高清拍照"
         )
     }
@@ -77,8 +88,12 @@ class ModeRouterActivity : Activity() {
             status("需要 CAMERA 权限")
             return
         }
+        val cameraId = ModeRouter.backCameraIdOrNull(this)
+        if (cameraId == null) {
+            status("没有可用后摄，无法拍摄")
+            return
+        }
         status("开始 ${mode.wire} 拍摄…")
-        val cameraId = ModeRouter.backCameraId(this)
         HeadlessStillCapture(this, cameraId, mode.wire, object : HeadlessStillCapture.Listener {
             override fun onStatus(text: String) = status(text)
 
@@ -87,13 +102,18 @@ class ModeRouterActivity : Activity() {
                 status(
                     "已保存 [${record.captureMode}]\n" +
                         "${record.file.name}\n" +
-                        "${record.width}x${record.height}  ${mb}MB  ISO=${record.iso}\n" +
+                        "request=${record.width}x${record.height} actual=${record.actualWidth}x${record.actualHeight} " +
+                        "${mb}MB ISO=${record.iso ?: "?"}\n" +
                         "sha256=${record.sha256.take(16)}…"
                 )
             }
 
             override fun onError(code: String, message: String) {
                 status("拍摄失败[$code] $message")
+            }
+
+            override fun onFinished() {
+                // 一次性拍摄已确认关闭设备；不需要额外动作
             }
         }).capture()
     }
