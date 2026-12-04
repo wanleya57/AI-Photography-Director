@@ -1,0 +1,57 @@
+run_id: C-pose-templates-v1
+status: DONE
+hypothesis: >-
+  两套半身姿势模板（正面自然 / 微侧放松）在 canonical 坐标下可量化区分，
+  且模板自身能通过端侧判据，可直接作为云端生成的姿势条件与用户姿势卡
+owner: C
+commit: null   # 与 algorithms/vision/pose_templates.py 同一次提交
+model_hashes: []
+device_config: 离线 Python（Pillow），无 GPU、无相机
+protocol_version: 2
+seed: null
+pre_registered_thresholds:
+  min_shoulder_span_delta: 0.04     # canonical 画面宽比例
+  min_shoulder_tilt_delta: 0.03
+  calibrated: false
+raw_log_ref: 见本记录 results.metrics
+sample_count: 2
+results:
+  templates:
+    - id: half_body_front_relaxed
+      version: v1
+      display_name: 正面自然半身
+      shoulder_tilt: 0.0149
+      shoulder_span: 0.3136
+      assessor_status: SATISFIED
+      control_image: experiments/C-pose-templates/half_body_front_relaxed.v1.openpose.png
+      guide_card: experiments/C-pose-templates/half_body_front_relaxed.v1.guide.png
+    - id: half_body_slight_turn
+      version: v1
+      display_name: 微侧放松半身
+      shoulder_tilt: 0.0465
+      shoulder_span: 0.2240
+      assessor_status: SATISFIED
+      control_image: experiments/C-pose-templates/half_body_slight_turn.v1.openpose.png
+      guide_card: experiments/C-pose-templates/half_body_slight_turn.v1.guide.png
+  metrics:
+    shoulder_span_delta: 0.0896
+    shoulder_tilt_delta: 0.0316
+    distinguishable: true
+  target_box: [0.22, 0.05, 0.78, 0.98]
+  control_image_format: OpenPose-18, black background, 768x1024
+  why_openpose18: >-
+    ControlNet 的 openpose 权重按 OpenPose 关键点顺序训练；直接喂 MediaPipe-33 的图，
+    模型会读到错误结构。半身不画下肢，避免模型生成不存在的腿。
+  what_this_proves: >-
+    (1) 两个模板在端侧真正测量的两个量（肩线倾角、肩宽）上差异显著；
+    (2) 模板几何能通过 Kotlin HalfBodyPoseAssessor 的阈值，不会出现"摆对了还喊调整"；
+    (3) 控制图与姿势卡可离线生成，作为云端生成与用户提示的共同输入
+  what_this_does_not_prove: >-
+    真实用户能否摆出这两个姿势、云端生成后的姿势是否准确、外观是否保持；
+    这些需要真人与 GPU，第 2/3 项验收前保持 NOT_RUN
+failure_cases: []
+decision: GO
+  # 仅指"模板定义 + 控制图/姿势卡产出"这一项完成；
+  # 云端生成质量（cloud-preview.md 的 10/12 张、P50/P95）仍未开始
+rollback: >-
+  模板版本号变更时新增 v2，不覆盖 v1；云端与端侧同时引用 (id, version)
