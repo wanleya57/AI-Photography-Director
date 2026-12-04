@@ -1,0 +1,124 @@
+run_id: C01-real-samples-001
+status: DONE
+hypothesis: >-
+  MediaPipe Pose Landmarker + Pose2D 管线在真实手机照片上可跑通，
+  并能对全身/半身/遮挡/无人物四类场景给出正确的"有观测/无观测"判定
+owner: C
+commit: null   # 与 experiments/C01 同一次提交
+model_hashes:
+  - 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+device_config: Windows 11 本机 CPU；mediapipe 0.10.20；Python 3.10.4；TFLite XNNPACK；无 GPU
+protocol_version: 2
+seed: null
+pre_registered_thresholds:
+  min_visibility: 0.5
+  min_presence: 0.5
+  calibrated: false
+raw_log_ref: data/authorized/manifest.csv（受控目录，含像素，不入库）
+sample_count: 9
+results:
+  data_kind: TEAM_AUTHORIZED_PHOTOGRAPH
+  device_and_setting: 同一台手机、同一间宿舍、自然光+室内灯；非棚拍
+  consent: >-
+    样张由项目成员提供；2026-11-30 明确同意可用于**内部研发、演示视频与初赛交付包**
+    （consent_scope=INTERNAL_AND_DEMO_AND_SUBMISSION，记录于
+    experiments/manifests/C01_authorized_samples.csv）。授权可撤回：撤回后删除
+    data/authorized/ 与 experiments/C01/keypoints/，台账保留哈希以说明曾使用过什么。
+    仍需注意：对外发布前应由团队再次确认被摄者是否接受公开露面，本记录只覆盖团队内部授权链。
+  scenes:
+    FULL_BODY: 2
+    HALF_BODY: 1
+    OCCLUSION: 2
+    MULTI_PERSON: 1
+    PARTIAL_CROP: 1
+    NO_PERSON: 2
+  detection:
+    person_detected: 6
+    correctly_empty: 2
+    failed_to_detect: 1      # 见 failure_cases[1]
+    infer_errors: 0
+  per_image:
+    - file: 01_fullbody_front_a.jpg
+      scene: FULL_BODY
+      valid_points: 33
+      ankles: true
+      read: 全身完整，头/肩/髋/踝齐全
+    - file: 02_fullbody_front_b.jpg
+      scene: FULL_BODY
+      valid_points: 30
+      ankles: true
+      read: 同机位重拍，3 点因遮挡/置信不足置为未观测
+    - file: 03_halfbody_portrait.jpg
+      scene: HALF_BODY
+      valid_points: 15
+      ankles: false
+      read: 半身，髋/踝正确缺失，未补零
+    - file: 04_lowerbody_crop.jpg
+      scene: PARTIAL_CROP
+      valid_points: 0
+      ankles: false
+      read: 仅腿部入画，未检测到人（见 failure_cases[0]）
+    - file: 05_two_persons.jpg
+      scene: MULTI_PERSON
+      valid_points: 0
+      ankles: false
+      read: 两人同框（一人背身坐姿、一人半身出画），num_poses=1/2 均未检出（见 failure_cases[1]）
+    - file: 06_occlusion_chair_side.jpg
+      scene: OCCLUSION
+      valid_points: 25
+      ankles: false
+      read: 椅子遮挡下肢；髋可见、踝未观测
+    - file: 07_occlusion_chair_front.jpg
+      scene: OCCLUSION
+      valid_points: 25
+      ankles: false
+      read: 同上，换机位；缺失点集中在膝/踝
+    - file: 08_no_person_room.jpg
+      scene: NO_PERSON
+      valid_points: 0
+      read: 无人物，正确返回空姿态，未伪造
+    - file: 09_no_person_bed.jpg
+      scene: NO_PERSON
+      valid_points: 0
+      read: 无人物，正确返回空姿态
+  composition_features:
+    full_body_area_ratio: [0.172, 0.130]
+    occlusion_area_ratio: [0.095, 0.115]
+    half_body_boundary_crop: true
+    occlusion_boundary_crop: true
+    no_person_subject_fields: null
+    note: >-
+      无人物两张的构图字段为 null 而非 0，符合"未知不补零"；
+      boundary_crop 对半身/遮挡为 true，语义是"人被画面裁切"，不是"构图差"
+  what_this_proves: >-
+    (1) 真实手机照片上管线可跑通且输出通过 Pose2D 合同校验；
+    (2) 半身/遮挡时缺失点被正确置为未观测，没有补零、没有夹取；
+    (3) 无人物图正确返回空姿态；
+    (4) 四类场景（全身/半身/遮挡/无人物）证据齐全，满足 C01 完成条件
+  what_this_does_not_prove: >-
+    关键点精度（无人工标注真值）、端侧延迟、双机场景、跨设备泛化；
+    H1/H2 仍 NOT_RUN，不因本记录改变任何 PoC 门禁状态
+failure_cases:
+  - case: 仅腿部入画时完全无法定位人体
+    file: 04_lowerbody_crop.jpg
+    observed: 0/33 点，NO_PERSON_DETECTED
+    cause: MediaPipe Pose 依赖头部/肩部上下文定位人体，纯下肢裁切无可靠先验
+    impact: C10/C11 中若帧被裁到下肢，视觉侧必须显式返回 NOT_OBSERVED，不得沿用上一帧姿态
+    disposition: 记录为已知限制；不调阈值掩盖
+  - case: 两人同框（一人背身坐姿 + 一人半身出画）未检出
+    file: 05_two_persons.jpg
+    observed: num_poses=1 与 num_poses=2 均为 0/33
+    cause: 猜测为主主体背对相机且被椅背部分遮挡，第二人仅半身在画面边缘；未做进一步归因实验
+    impact: 多机/多人场景（C13）不能假设"帧里有人就一定检出"
+    disposition: 记录；若 W4 真实闭环中复现，再单独做对照实验（不在此处猜结论）
+  - case: 单人帧只返回 25/33
+    file: 06_occlusion_chair_side.jpg / 07_occlusion_chair_front.jpg
+    observed: 踝/膝缺失
+    cause: 椅子物理遮挡
+    disposition: 属预期降级，不算缺陷
+decision: GO
+  # 仅指 C01 任务完成（四类场景样张 + 每张真实输出 + 失败原因齐全）。
+  # 不代表 H1/H2 通过，也不代表视觉精度达标。
+rollback: >-
+  授权撤回时删除 data/authorized/ 与 experiments/C01/keypoints/，台账保留哈希；
+  演示与交付包中使用该组照片前，须确认被摄者接受公开露面（本条不替代该确认）

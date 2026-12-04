@@ -1,0 +1,19 @@
+test_active_terminal (__main__.Tests.test_active_terminal) ... ok
+test_cancel_after (__main__.Tests.test_cancel_after) ... ok
+test_cancel_before (__main__.Tests.test_cancel_before) ... ok
+test_cancel_reserve_race (__main__.Tests.test_cancel_reserve_race) ... ok
+test_clock (__main__.Tests.test_clock) ... ok
+test_crash_late (__main__.Tests.test_crash_late) ... ok
+test_duplicate_concurrent (__main__.Tests.test_duplicate_concurrent) ... ok
+test_enum (__main__.Tests.test_enum) ... ok
+test_expired (__main__.Tests.test_expired) ... ok
+test_fencing (__main__.Tests.test_fencing) ... ok
+test_i64 (__main__.Tests.test_i64) ... ok
+test_mock_flow (__main__.Tests.test_mock_flow) ... ok
+test_nan (__main__.Tests.test_nan) ... ok
+test_negative_budget (__main__.Tests.test_negative_budget) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 0.207s
+
+OK

@@ -96,6 +96,19 @@ class GeometryMathTest {
     }
 
     @Test
+    fun choosePreviewSize_sensor4x3_avoidsAnamorphicStretch() {
+        // GT7 的 2624x1200 预览会把 4:3 sensor 画面纵向压扁；调用方传 4:3 目标比例时应避开它。
+        val sizes = listOf(
+            intArrayOf(2624, 1200),
+            intArrayOf(1920, 1440),
+            intArrayOf(1440, 1080)
+        )
+        val picked = GeometryMath.choosePreviewSize(sizes, 4, 3, 4_000_000L)
+        assertEquals(1920, picked!![0])
+        assertEquals(1440, picked[1])
+    }
+
+    @Test
     fun previewDisplaySize_swapsOnlyFor90or270() {
         // 竖屏：sensor 90 -> JPEG 90 -> 1200x2624
         val portrait = GeometryMath.previewDisplaySize(2624, 1200, 90)

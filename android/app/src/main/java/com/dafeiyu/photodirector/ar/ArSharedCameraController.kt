@@ -630,7 +630,7 @@ class ArSharedCameraController(
             listener.onStatus("已提交 AR still ${p.captureId.take(8)} epoch=$sessionEpoch")
             cameraHandler.postDelayed({ onTimeout(p.captureId) }, STILL_TIMEOUT_MS)
         } catch (e: Exception) {
-            matcher.forceUnknown("CAPTURE_EXCEPTION")
+            matcher.forceUnknown(p.captureId, "CAPTURE_EXCEPTION")
             pending = null
             listener.onCaptureFailed(p.captureId, "AR_CAPTURE_REJECTED", e.message ?: e.javaClass.simpleName)
         }
@@ -668,7 +668,7 @@ class ArSharedCameraController(
         ) {
             val tag = request.tag as? String ?: return
             if (pending?.captureId != tag) return
-            matcher.forceUnknown("CAPTURE_FAILED")?.let { finishUnknown(it) }
+            matcher.forceUnknown(tag, "CAPTURE_FAILED")?.let { finishUnknown(it) }
         }
     }
 
@@ -772,7 +772,7 @@ class ArSharedCameraController(
 
     private fun onTimeout(captureId: String) {
         if (pending?.captureId != captureId) return
-        matcher.forceUnknown("CAPTURE_TIMEOUT")?.let { finishUnknown(it) }
+        matcher.forceUnknown(captureId, "CAPTURE_TIMEOUT")?.let { finishUnknown(it) }
     }
 
     private val writerListener = object : StillWriter.Listener {

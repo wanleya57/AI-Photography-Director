@@ -1,0 +1,7 @@
+# Data / stats deps: needed from C05 (scene manifest, score table), C06 (calibration),
+# C18 (blind-eval statistics). Heavier downloads; not needed on W1.
+# Keep this file ASCII-only (see requirements.txt note).
+jsonschema==4.23.0
+pandas==2.2.3
+scipy==1.14.1
+matplotlib==3.9.2

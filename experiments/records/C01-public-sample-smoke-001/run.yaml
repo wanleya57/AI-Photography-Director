@@ -1,0 +1,57 @@
+run_id: C01-public-sample-smoke-001
+status: DONE
+hypothesis: 用公开许可（CC0/PD）人像让 MediaPipe + Pose2D 管线在**非合成**输入上跑一遍，验证代码路径可用
+owner: C
+commit: null   # 与 scripts/fetch_public_samples.py 同一提交
+model_hashes:
+  - 4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad
+device_config: Windows 11 本机 CPU；mediapipe 0.10.20；Python 3.10.4；无 GPU
+protocol_version: 2
+seed: null
+pre_registered_thresholds:
+  min_visibility: 0.5
+  min_presence: 0.5
+  calibrated: false
+raw_log_ref: data/public/（本地受控目录，不入库）；manifest 见 experiments/manifests/public_samples.csv
+sample_count: 7
+results:
+  data_kind: PUBLIC_CC0_PD
+  data_quality_note: >-
+    从 Wikimedia Commons 只能稳定取到 CC0/公有领域的**历史照片与绘画**，
+    不是现代摄影场景；用于"管线能否在真实位图上跑"可以，用于摄影有效性不行。
+  images_total: 7
+  processed: 5
+  person_detected: 3
+  detection_detail:
+    - file: 02_After_Hans_Holbein_the_Younger_-_Portrait_of_Henry_VIII.jpg
+      kind: PAINTING
+      points_valid: 33
+      note: 绘画被检测为完整人体，说明"检测到人"不等于"真实摄影场景有效"
+    - file: 03_Benson_Dillon_Billinghurst_full_body_portrait.png
+      kind: HISTORICAL_PHOTOGRAPH
+      points_valid: 33
+    - file: 06_A_young_man_standing_full_length_silhouette.jpg
+      kind: PHOTOGRAPH_SILHOUETTE
+      points_valid: 28
+    - file: 01_Full-body_portrait_of_an_African_penguin.jpg
+      kind: NEGATIVE_SAMPLE_NO_PERSON
+      points_valid: 0
+      note: 正确判空，未伪造姿态
+    - file: 05_Allan_Ramsay_-_Man_Standing.jpg
+      kind: PAINTING
+      points_valid: 0
+  environment_failures:
+    - file: 00_President_Barack_Obama_with_full_cabinet.jpg
+      error: mediapipe DLL 导入被"应用程序控制策略"阻止
+      disposition: 环境问题，非代码问题；重试可能成功
+    - file: 04_Blind_man_carrying_a_paralysed_man.jpg
+      error: TfLiteTensor 维度不匹配 (1x224x224x3 vs 1x224x224x1)
+      disposition: 未定位；疑似并发/缓存问题，需单独复现
+  what_this_proves: 管线能在真实位图（含绘画与老照片）上跑通；无人物图片正确返回空姿态
+  what_this_does_not_prove: >-
+    现代摄影场景下的关键点精度、半身/遮挡鲁棒性、端侧延迟；
+    C01 要求的"经同意的静态人像样张"仍然没有
+decision: INCONCLUSIVE
+rollback: >-
+  公开样本仅用于内部验证，禁止进仓库、禁止对外；A 提供授权样张后重跑 C01，
+  届时本记录保留为负结果/边界证据，不删除
