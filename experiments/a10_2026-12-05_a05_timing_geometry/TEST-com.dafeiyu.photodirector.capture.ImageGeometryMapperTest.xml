@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-12-05T13:21:12" hostname="LAPTOP-ANARUPVH" time="0.008">
+  <properties/>
+  <testcase name="mirroredGeometryReversesValidPolygon" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.003"/>
+  <testcase name="reverseOrientationsKeepFullCropForMatchingCanonicalAspect" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.0"/>
+  <testcase name="profileLookupOnlyMatchesKnownDeviceLensAndOrientation" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.0"/>
+  <testcase name="calibrationWithDifferentAspectDoesNotBlindlyScaleK" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.002"/>
+  <testcase name="analysisIntrinsicsRemainNullUntilAnalysisIsVerified" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.001"/>
+  <testcase name="portraitOrientationKeepsFull4x3CropAndMarksGeometryOnly" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.0"/>
+  <testcase name="rotatedSquareCropMapsBackToRawBoxFor90And270" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.0"/>
+  <testcase name="landscapeRawToPortraitCanonicalCropsWidthAndMovesPrincipalPoint" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.001"/>
+  <testcase name="verifiedAnalysisCalibrationScalesStillKToAnalysisAndCrop" classname="com.dafeiyu.photodirector.capture.ImageGeometryMapperTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

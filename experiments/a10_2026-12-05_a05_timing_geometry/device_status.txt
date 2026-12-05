@@ -1,0 +1,8 @@
+device: realme RMX6688 (GT7)
+android: 16 / SDK 36
+serial: 3B1F5LE9ZUZ6VHKY
+adb: NOT_CONNECTED_IN_THIS_TURN
+device_tests: NOT_RUN
+
+pending: FRAME_TIMING exact rate, four-orientation/edge/multi-pose still, analysis YUV dump/mapping, rotation display geometry
+see: docs/A05_device_steps.md

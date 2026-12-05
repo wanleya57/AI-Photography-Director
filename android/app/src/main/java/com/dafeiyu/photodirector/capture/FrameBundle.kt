@@ -28,19 +28,34 @@ data class FrameTiming(
     val sensorExposureStartNs: Long? = null,
     val imageTimeNs: Long? = null,
     val clockId: String,
+    /** ARCore Frame.getTimestamp；只有 arClockId 明确时才可与其它时间点比较。 */
+    val arFrameTimeNs: Long? = null,
+    /** ARCore Frame.getAndroidCameraTimestamp；不能直接与 DEVICE_MONOTONIC 相减。 */
+    val arAndroidCameraTimeNs: Long? = null,
+    val arClockId: String? = null,
     val exposureDurationNs: Long? = null,
     val rollingShutterSkewNs: Long? = null,
+    val readoutTimeNs: Long? = null,
     val poseReferenceTimeNs: Long? = null,
     val poseReferenceKind: String = "UNKNOWN",
     val outputTimestampBase: String = "SENSOR",
+    val iso: Int? = null,
+    val aeState: String? = null,
+    val afState: String? = null,
+    val awbState: String? = null,
 ) {
     init {
         require(clockId.isNotBlank()) { "clockId must not be blank" }
         require(sensorExposureStartNs == null || sensorExposureStartNs >= 0L)
         require(imageTimeNs == null || imageTimeNs >= 0L)
+        require(arFrameTimeNs == null || arFrameTimeNs >= 0L)
+        require(arAndroidCameraTimeNs == null || arAndroidCameraTimeNs >= 0L)
+        require(arClockId == null || arClockId.isNotBlank())
         require(exposureDurationNs == null || exposureDurationNs >= 0L)
         require(rollingShutterSkewNs == null || rollingShutterSkewNs >= 0L)
+        require(readoutTimeNs == null || readoutTimeNs >= 0L)
         require(poseReferenceTimeNs == null || poseReferenceTimeNs >= 0L)
+        require(iso == null || iso >= 0)
     }
 
     companion object {
@@ -61,6 +76,7 @@ data class FrameTiming(
 data class FrameAssociation(
     val method: String,
     val sourceTimeNs: Long? = null,
+    /** 同一时钟域内的有符号差值；跨域或未知时必须为 null。 */
     val deltaNs: Long? = null,
     val uncertaintyNs: Long? = null,
     val freshness: String = "UNKNOWN",
@@ -70,7 +86,6 @@ data class FrameAssociation(
     init {
         require(method.isNotBlank()) { "association method must not be blank" }
         require(sourceTimeNs == null || sourceTimeNs >= 0L)
-        require(deltaNs == null || deltaNs >= 0L)
         require(uncertaintyNs == null || uncertaintyNs >= 0L)
     }
 
@@ -162,6 +177,8 @@ data class FrameBundle(
         append(" mirrored=").append(geometry.mirrored)
         append(" mapping=").append(geometry.mappingToCanonical.kind)
         append(':').append(geometry.mappingToCanonical.valid)
+        append(" mapping_evidence=").append(geometry.mappingEvidence ?: "UNKNOWN")
+        append(" intrinsics=").append(if (geometry.intrinsics != null) "true" else "false")
     }
 
     companion object {
@@ -174,6 +191,7 @@ data class FrameBundle(
             observationPurpose: String = ObservationPurposes.ANALYSIS,
             observationRequestId: String? = null,
             associations: FrameAssociations = FrameAssociations.imageOnly(frame.timestampNs),
+            timing: FrameTiming = FrameTiming.from(frame),
             quality: FrameQuality? = null,
             trackingState: String? = null,
         ): FrameBundle = FrameBundle(
@@ -184,7 +202,7 @@ data class FrameBundle(
             captureMode = captureMode,
             observationPurpose = observationPurpose,
             observationRequestId = observationRequestId,
-            timing = FrameTiming.from(frame),
+            timing = timing,
             associations = associations,
             quality = quality,
             trackingState = trackingState,

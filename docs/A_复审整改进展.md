@@ -22,6 +22,9 @@
 > 2026-12-04 A04 `FrameBundle` / `ImageLease` 见 §7.5 与
 > `experiments/a09_2026-12-04_a04_frame_lease/README.md`；真机双会话帧与 lease
 > 对账已留证，但真机慢消费者/异常消费者仍未单独注入。
+>
+> 2026-12-05 A05 时间/几何映射的电脑侧实现见 §7.6、`calibration_runs/` 和
+> `docs/A05_device_steps.md`；GT7 真机步骤已保留，尚未执行，A05 不能写 PASS。
 
 
 
@@ -387,14 +390,52 @@ SHA-256 `094b5c7af37152a99d6684560203836498b36a5b129322c501875aa228c8d560`。
 - 证据：`experiments/a09_2026-12-04_a04_frame_lease/`（README、原始 logcat、`frame_bundles.jsonl`、UI 截图/XML、设备信息、JUnit XML）。
 - **A04 整体仍记 PARTIAL–CONFIRMED**：真机慢消费者/异常消费者未单独注入，目前只有 JVM 覆盖；`calibration_epoch=cal-session-N` 是占位，A05 必须替换为真实 calibration epoch，当前 `mapping=HOMOGRAPHY:true` 仍沿用既有 identity 合同，不是新标定结果。
 
-### 7.6 结论
+### 7.6 2026-12-05 A05 时间/几何映射（仅电脑侧）
+
+- 新增 `capture/FrameTimingMapper.kt`：把 `Image.timestamp`、CaptureResult 的
+  `SENSOR_TIMESTAMP` / exposure / rolling-shutter skew / ISO / AE-AF-AWB 状态映射为
+  `FrameTiming`。只有 `SENSOR_TIMESTAMP` 与 image timestamp **精确相等**才填
+  `sensorExposureStartNs` 和曝光字段；不提供 nearest/插值匹配。`compare()` 只允许
+  同一 `clock_id` 内做有符号差值，跨域返回 `CLOCK_DOMAIN_MISMATCH` 且不输出 delta。
+- 新增 `CaptureTimingBuffer`：有界保存最近 CaptureResult 快照，按 timestamp 精确查找；
+  找不到时 `FRAME_TIMING exact=false`。`CaptureController` 已在预览 repeating request
+  上挂 `CaptureCallback`，并在 close 输出 `FRAME_TIMING_STATS exact/miss/buffered`。
+- 新增 `capture/CalibrationEpoch.kt`：`ImageIntrinsics`、`DistortionCoefficients`、
+  `CalibrationProfile`。`CalibrationProfiles.T05_GT7` 的 epoch 为
+  `t05-gt7-2026-12-01-partial`，`stillVerified=true`、`analysisVerified=false`；
+  `analysisIntrinsics()` 在 analysis 未验证时显式返回 null。
+- 新增 `capture/ImageGeometryMapper.kt`：按 orientation 计算 raw crop，再做归一化
+  H；`pixelFormat=YUV_420_888`。只有 `analysisVerified=true` 才填 `intrinsics` 和
+  `CALIBRATED`；当前 GT7 analysis 为 `GEOMETRY_ONLY`、`intrinsics=null`。
+  `FrameGeometry` 增加 `pixelFormat`、`calibrationEpochId`、`intrinsics`、
+  `distortionModel/Coeffs`、`mappingEvidence`。
+- `CaptureController` 不再使用 `cal-session-N` 占位；GT7 的 analysis 记录会带
+  `calibration_epoch=t05-gt7-2026-12-01-partial`，但 `mapping_evidence=GEOMETRY_ONLY`
+  且 `intrinsics=false`，不能据此宣称已标定。
+- `calibration_runs/t05_gt7_2026-12-01/` 保存 T05 的机器可读 epoch 和一份
+  `analysis_geometry.sample.json`。后者显式标记
+  `SYNTHETIC_GEOMETRY_EXAMPLE_NOT_A_DEVICE_CAPTURE`，不是 GT7 实拍帧。
+- JVM：**16 个测试类、115 个测试、0 失败、0 skipped**（新增
+  `FrameTimingMapperTest` 8 项、`ImageGeometryMapperTest` 9 项）。覆盖 exact/mismatch
+  timing、跨 clock 不比较、buffer 淘汰、四方向 crop、90/270 逆变换、mirrored polygon、
+  K 缩放/裁剪主点、aspect 不一致不盲缩放 K。
+- APK：`app-debug.apk`，47,114,777 B，SHA-256
+  `0bf2cc1a7fb411e448d3d350114e6999c3f332437c8d5e4f80b27e8d1dc8bd58`，
+  `versionCode=8` / `versionName=0.3.1-a05`。
+- **A05 仍记 PARTIAL（仅电脑侧）**：没有 GT7 的 CaptureResult 实帧、四方向/边缘/
+  多姿态新拍、CPU image dump/mapping、转屏 display geometry 复测。手机侧步骤见
+  `docs/A05_device_steps.md`；当前 Camera2 路径没有 analysis YUV dump，CPU image
+  映射不能靠 still K 代替。
+
+### 7.7 结论
 
 本批把 F04/F06/F07/F11 在 GT7 SharedAR 路径上推进到有真机证据；
 F05 独占 CPU + handoff 也在本机走通；T05 四个方向的标定板/重投影已补齐，
 F04 预览非等比问题在 GT7 上复现并修复。A04 的 `FrameBundle` / `ImageLease`
 已落地，JVM 98 tests 0 failures，GT7 双会话真实分析帧和 lease 对账已留证。
-最终 29 个 JVM 单测通过，T05 预览修复后的
-APK 为 `app-debug.apk` 1,813,026 B / SHA-256
-`a10382f2ef3fcca8500a936d9e593826b5524c001d10e3e225555174dbdfd55a`。
+A05 电脑侧完成 `FrameTimingMapper` / `ImageGeometryMapper` / T05 calibration epoch，
+当前 JVM **115 tests 0 failures**；APK 47,114,777 B / SHA-256
+`0bf2cc1a7fb411e448d3d350114e6999c3f332437c8d5e4f80b27e8d1dc8bd58`，
+`versionCode=8` / `0.3.1-a05`。A05 的 GT7 真机部分尚未执行，不能写 PASS。
 仍不能整体 GO：T05 缺边缘/多姿态畸变标定与 CPU image 映射，反向横屏首拍 6×9
 尚未隔离；T07 整盘满/rename 单独隔离、T08 第二台电脑/双机、GT5 E0–E6 仍未完成。

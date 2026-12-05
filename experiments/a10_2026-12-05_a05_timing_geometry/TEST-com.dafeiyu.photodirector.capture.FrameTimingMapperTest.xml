@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" tests="8" skipped="0" failures="0" errors="0" timestamp="2026-12-05T13:21:12" hostname="LAPTOP-ANARUPVH" time="0.02">
+  <properties/>
+  <testcase name="captureTimingBufferMatchesExactTimestampAndEvictsOldEntries" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.013"/>
+  <testcase name="captureTimingBufferReplacesDuplicateTimestamp" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.001"/>
+  <testcase name="imageOnlyTimingNeverInventsSensorExposureStart" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.002"/>
+  <testcase name="associationDeltaIsSignedButUncertaintyStaysNonNegative" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.001"/>
+  <testcase name="compareMissingTimeIsExplicitlyNotComparable" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.001"/>
+  <testcase name="compareReturnsSignedDeltaOnlyWithinSameClock" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.001"/>
+  <testcase name="mismatchedCaptureResultIsNotUsedForExposureFields" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.0"/>
+  <testcase name="exactCaptureResultMapsExposureFieldsWithoutChangingImageTime" classname="com.dafeiyu.photodirector.capture.FrameTimingMapperTest" time="0.001"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
