@@ -17,7 +17,7 @@ from algorithms.vision.pose_mapper import SourcePose2D
 
 def test_camera2_sample_reaches_ready_only_after_subject_stops_approaching():
     bundle = json.loads((Path(__file__).resolve().parents[1] / "contracts" /
-                         "local_frame_bundle.sample.json").read_text())
+                         "local_frame_bundle.sample.json").read_text(encoding="utf-8"))
     session = bundle["device_session_id"]
     target = FramingTargetSpec(session, 1, NormalizedBox(.3, .15, .7, .85),
                                "half_body_front", "v1", True)

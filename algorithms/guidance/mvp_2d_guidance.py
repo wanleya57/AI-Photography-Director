@@ -153,6 +153,9 @@ class BodyObservation2D:
     round_id: str = "round_1"
     pose_status: PoseAssessmentStatus = PoseAssessmentStatus.NOT_EVALUATED
     geometry_revision: int = 0
+    # 与 Kotlin BodyObservation2D.personBox 对齐（跨语言一致性由
+    # tests/test_cross_language_parity.py 守着）
+    person_box: NormalizedBox | None = None
 
 
 @dataclass(frozen=True)
@@ -172,6 +175,8 @@ class GuidanceDecision:
     continuous_stable_ns: int = 0
     pose_hint_detail: str | None = None
     round_id: str = "round_1"
+    # 与 Kotlin GuidanceDecision.utteranceId 对齐
+    utterance_id: str | None = None
 
 
 @dataclass(frozen=True)

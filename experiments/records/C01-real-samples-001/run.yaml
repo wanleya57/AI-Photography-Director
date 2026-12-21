@@ -90,6 +90,15 @@ results:
     note: >-
       无人物两张的构图字段为 null 而非 0，符合"未知不补零"；
       boundary_crop 对半身/遮挡为 true，语义是"人被画面裁切"，不是"构图差"
+
+  # 2026-12-04 更正：这批关键点从未经过 frame bundle 映射，坐标本来就是源图归一化。
+  # 早期把它们标成 P_CANONICAL_NORM 是标签错误；数值未变（无裁剪、无旋转、无镜像、无 H，
+  # 映射恰为恒等），已全部改标 SOURCE_IMAGE_NORM。供构图使用的成片坐标需由
+  # infer --frame-bundle 用 A 的真实帧记录重新生成。
+  coordinate_frame_correction: >-
+    9 个 keypoints JSON 的 coord_frame 已从 P_CANONICAL_NORM 更正为 SOURCE_IMAGE_NORM。
+    这批照片来自普通手机拍摄，没有 A 的 LocalFrameBundle，因此不存在成片坐标；
+    构图属性是在假定画面已正立、无裁剪的前提下计算的，这一点在 C04 引用该表时必须知道。
   what_this_proves: >-
     (1) 真实手机照片上管线可跑通且输出通过 Pose2D 合同校验；
     (2) 半身/遮挡时缺失点被正确置为未观测，没有补零、没有夹取；

@@ -1,2 +1,6 @@
-name,repo_url,commit,weight_url,SHA256,code_license,weight_license,data_license,usage_constraints,reviewer,checked_date,decision
-pose_landmarker_full,https://github.com/google-ai-edge/mediapipe,未锁定(随mediapipe==0.10.21),https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task,4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad,Apache-2.0,Apache-2.0(model card；资产级待复核),未声明,未获资产级许可确认前不得进入发布包；仅内部研发与离线试点, C,2026-11-28,INTERNAL_ONLY
+﻿name,repo_url,commit,weight_url,SHA256,code_license,weight_license,data_license,usage_constraints,reviewer,checked_date,decision
+pose_landmarker_full,https://github.com/google-ai-edge/mediapipe,未锁定(随mediapipe==0.10.20),https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/latest/pose_landmarker_full.task,4eaa5eb7a98365221087693fcc286334cf0858e2eb6e15b506aa4a7ecdcec4ad,Apache-2.0,PENDING(model card 已读，资产级未复核),未声明,未获资产级许可确认前不得进入发布包；仅内部研发与离线试点,C,2026-11-28,INTERNAL_ONLY
+face_landmarker,https://github.com/google-ai-edge/mediapipe,,https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task,,Apache-2.0,PENDING,PENDING,眼部证据用；未下载、未核 hash 前不得用于自动补拍判断,C,,PENDING
+sdxl_base,https://huggingface.co/stabilityai/stable-diffusion-xl-base-1.0,,,,CreativeML-OpenRAIL-M,PENDING,PENDING,云端生成底模；商用与再分发条款需 D、C 共同核验,C/D,,PENDING
+controlnet_openpose,https://huggingface.co/lllyasviel/control_v11p_sd15_openpose,,,,PENDING,PENDING,PENDING,姿势条件；需与 OpenPose-18 关键点定义兼容的权重版本,C/D,,PENDING
+ip_adapter_faceid,https://github.com/tencent-ailab/IP-Adapter,,,,PENDING,PENDING,PENDING,人物外观参考；许可常含非商业限制，使用前必须确认用途,C/D,,PENDING
