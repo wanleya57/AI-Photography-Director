@@ -29,6 +29,17 @@
             android:name="com.google.ar.core"
             android:value="optional" />
 
+        <!-- Android 12+ (API 31+) 可选 OpenCL 访问：供 MediaPipe/TFLite GPU delegate 加速，缺失机型自动回退 CPU -->
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libOpenCL-car.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libOpenCL-pixel.so"
+            android:required="false" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

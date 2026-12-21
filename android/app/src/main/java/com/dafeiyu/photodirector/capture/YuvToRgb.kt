@@ -43,32 +43,114 @@ object YuvToRgb {
         val uvStride = frame.uvRowStride
         val uvPixelStride = frame.uvPixelStride
 
-        for (row in 0 until h) {
-            val yRowBase = row * yStride
-            val uvRowBase = (row shr 1) * uvStride
-            for (col in 0 until w) {
-                val yIdx = yRowBase + col
-                val yVal = if (yIdx < yBuf.size) (yBuf[yIdx].toInt() and 0xFF) else 0
-                val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
-                val uVal = (if (uvIdx < uBuf.size) (uBuf[uvIdx].toInt() and 0xFF) else 128) - 128
-                val vVal = (if (uvIdx < vBuf.size) (vBuf[uvIdx].toInt() and 0xFF) else 128) - 128
+        val yFast = (h - 1) * yStride + w <= yBuf.size
+        val uvMin = minOf(uBuf.size, vBuf.size)
+        val uvFast = ((h - 1) shr 1) * uvStride + ((w - 1) shr 1) * uvPixelStride < uvMin
 
-                // Full-range BT.601 integer approximation
-                val r = (yVal + ((1436 * vVal) shr 10)).coerceIn(0, 255)
-                val g = (yVal - ((352 * uVal + 731 * vVal) shr 10)).coerceIn(0, 255)
-                val b = (yVal + ((1815 * uVal) shr 10)).coerceIn(0, 255)
-                val argb = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
-                val dst = when (rot) {
-                    0 -> row * w + col
-                    90 -> col * h + (h - 1 - row)
-                    180 -> (h - 1 - row) * w + (w - 1 - col)
-                    270 -> (w - 1 - col) * h + row
-                    else -> row * w + col
+        if (yFast && uvFast) {
+            when (rot) {
+                0 -> {
+                    var dst = 0
+                    for (row in 0 until h) {
+                        val yRowBase = row * yStride
+                        val uvRowBase = (row shr 1) * uvStride
+                        for (col in 0 until w) {
+                            val yVal = yBuf[yRowBase + col].toInt() and 0xFF
+                            val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
+                            out[dst++] = yuvPixelToArgb(
+                                yVal,
+                                (uBuf[uvIdx].toInt() and 0xFF) - 128,
+                                (vBuf[uvIdx].toInt() and 0xFF) - 128,
+                            )
+                        }
+                    }
                 }
-                out[dst] = argb
+                90 -> {
+                    for (row in 0 until h) {
+                        val yRowBase = row * yStride
+                        val uvRowBase = (row shr 1) * uvStride
+                        var dst = h - 1 - row
+                        for (col in 0 until w) {
+                            val yVal = yBuf[yRowBase + col].toInt() and 0xFF
+                            val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
+                            out[dst] = yuvPixelToArgb(
+                                yVal,
+                                (uBuf[uvIdx].toInt() and 0xFF) - 128,
+                                (vBuf[uvIdx].toInt() and 0xFF) - 128,
+                            )
+                            dst += h
+                        }
+                    }
+                }
+                180 -> {
+                    var dst = total - 1
+                    for (row in 0 until h) {
+                        val yRowBase = row * yStride
+                        val uvRowBase = (row shr 1) * uvStride
+                        for (col in 0 until w) {
+                            val yVal = yBuf[yRowBase + col].toInt() and 0xFF
+                            val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
+                            out[dst--] = yuvPixelToArgb(
+                                yVal,
+                                (uBuf[uvIdx].toInt() and 0xFF) - 128,
+                                (vBuf[uvIdx].toInt() and 0xFF) - 128,
+                            )
+                        }
+                    }
+                }
+                270 -> {
+                    val lastColBase = (w - 1) * h
+                    for (row in 0 until h) {
+                        val yRowBase = row * yStride
+                        val uvRowBase = (row shr 1) * uvStride
+                        var dst = lastColBase + row
+                        for (col in 0 until w) {
+                            val yVal = yBuf[yRowBase + col].toInt() and 0xFF
+                            val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
+                            out[dst] = yuvPixelToArgb(
+                                yVal,
+                                (uBuf[uvIdx].toInt() and 0xFF) - 128,
+                                (vBuf[uvIdx].toInt() and 0xFF) - 128,
+                            )
+                            dst -= h
+                        }
+                    }
+                }
+            }
+        } else {
+            for (row in 0 until h) {
+                val yRowBase = row * yStride
+                val uvRowBase = (row shr 1) * uvStride
+                for (col in 0 until w) {
+                    val yIdx = yRowBase + col
+                    val yVal = if (yIdx < yBuf.size) (yBuf[yIdx].toInt() and 0xFF) else 0
+                    val uvIdx = uvRowBase + (col shr 1) * uvPixelStride
+                    val uVal = (if (uvIdx < uBuf.size) (uBuf[uvIdx].toInt() and 0xFF) else 128) - 128
+                    val vVal = (if (uvIdx < vBuf.size) (vBuf[uvIdx].toInt() and 0xFF) else 128) - 128
+                    val argb = yuvPixelToArgb(yVal, uVal, vVal)
+                    val dst = when (rot) {
+                        0 -> row * w + col
+                        90 -> col * h + (h - 1 - row)
+                        180 -> (h - 1 - row) * w + (w - 1 - col)
+                        270 -> (w - 1 - col) * h + row
+                        else -> row * w + col
+                    }
+                    out[dst] = argb
+                }
             }
         }
         return RotatedArgb(width = outW, height = outH, pixels = out)
+    }
+
+    private fun yuvPixelToArgb(yVal: Int, uVal: Int, vVal: Int): Int {
+        // Full-range BT.601 integer approximation (branch-clamp avoids Kotlin IntRange allocation).
+        var r = yVal + ((1436 * vVal) shr 10)
+        if (r < 0) r = 0 else if (r > 255) r = 255
+        var g = yVal - ((352 * uVal + 731 * vVal) shr 10)
+        if (g < 0) g = 0 else if (g > 255) g = 255
+        var b = yVal + ((1815 * uVal) shr 10)
+        if (b < 0) b = 0 else if (b > 255) b = 255
+        return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
     }
 
     /**

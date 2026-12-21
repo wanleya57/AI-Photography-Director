@@ -9,18 +9,22 @@ import com.dafeiyu.photodirector.capture.YuvToRgb
 import com.dafeiyu.photodirector.guidance.SubjectCountStatus
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
+import com.google.mediapipe.tasks.core.Delegate
 import com.google.mediapipe.tasks.vision.core.RunningMode
 import com.google.mediapipe.tasks.vision.poselandmarker.PoseLandmarker
-import kotlin.math.abs
 import java.io.File
 import java.io.FileInputStream
 import java.nio.ByteBuffer
+import kotlin.math.abs
 
 /**
  * Universal on-device MediaPipe Tasks Vision PoseLandmarker adapter (Apache-2.0 runtime, 0.10.21).
  *
  * - Loads external SHA-256-verified `.task` file via direct ByteBuffer (`setModelAssetBuffer`),
  *   so INTERNAL_ONLY weights stay outside APK assets and Git.
+ * - Prefers `Delegate.GPU` (OpenCL/GLES on Adreno/Mali/etc.) for low-latency frame-independent
+ *   `RunningMode.IMAGE` inference and falls back automatically to `Delegate.CPU` on init OR
+ *   inference errors so every Android device continues working safely.
  * - Uses `numPoses = 2` so multi-subject scenes honestly emit `SubjectCountStatus.MULTIPLE`.
  * - Physically rotates the YUV->ARGB bitmap upright in a single pass and invokes MediaPipe with
  *   zero graph rotation (matching Google's Android `PoseLandmarkerHelper` and avoiding
@@ -31,17 +35,29 @@ import java.nio.ByteBuffer
  */
 class MediaPipePoseDetector(
     context: Context,
+    preferGpu: Boolean = true,
 ) {
     private val appContext = context.applicationContext
-    private val lock = Any()
-    private var landmarker: PoseLandmarker? = null
-    private var initFailedReason: String? = null
+    private val bufferLock = Any()
+    private var cachedModelPath: String? = null
+    private var cachedModelBuffer: ByteBuffer? = null
     private var argbScratch: IntArray? = null
     private var bitmapScratch: Bitmap? = null
     private var inferredFrames: Long = 0L
     private var detectedFrames: Long = 0L
     private var lastPoseLogAtMs: Long = 0L
+
+    private val runner = PoseDelegateRunner<PoseLandmarker>(
+        preferGpu = preferGpu,
+        onFallback = { reason ->
+            Log.w(TAG, "Falling back from GPU delegate to CPU: $reason")
+        },
+    )
+
     @Volatile var lastInferenceMs: Double? = null
+        private set
+
+    @Volatile var activeDelegateName: String? = null
         private set
 
     fun detect(modelFile: File, frame: AnalysisFrame): SourcePose2D {
@@ -50,17 +66,6 @@ class MediaPipePoseDetector(
             subjectStatus = SubjectCountStatus.UNKNOWN,
             missingReason = "yuv_plane_missing",
         )
-        val engine = synchronized(lock) {
-            if (initFailedReason != null) return@synchronized null
-            landmarker ?: createLandmarker(modelFile).also { landmarker = it }
-        }
-        if (engine == null) {
-            return SourcePose2D(
-                imageId = frame.geometry.imageId,
-                subjectStatus = SubjectCountStatus.UNKNOWN,
-                missingReason = initFailedReason ?: "pose_runtime_init_failed",
-            )
-        }
 
         val startNs = SystemClock.elapsedRealtimeNanos()
         val rot = frame.geometry.orientationDegrees
@@ -74,11 +79,33 @@ class MediaPipePoseDetector(
                 bitmapScratch = it
             }
         bmp.setPixels(rotated.pixels, 0, outW, 0, 0, outW, outH)
-
         val mpImage = BitmapImageBuilder(bmp).build()
-        val result = engine.detect(mpImage)
-        val elapsedMs = (SystemClock.elapsedRealtimeNanos() - startNs) / 1e6
+        val afterYuvNs = SystemClock.elapsedRealtimeNanos()
+
+        val outcome = runner.run(
+            createEngine = { kind -> createLandmarker(modelFile, kind) },
+            closeEngine = { it.close() },
+            infer = { engine, _ -> engine.detect(mpImage) },
+        )
+        val endNs = SystemClock.elapsedRealtimeNanos()
+        val yuvMs = (afterYuvNs - startNs) / 1e6
+        val mpMs = (endNs - afterYuvNs) / 1e6
+        val elapsedMs = (endNs - startNs) / 1e6
         lastInferenceMs = elapsedMs
+
+        val success = when (outcome) {
+            is PoseDelegateRunner.Outcome.Failed -> {
+                Log.w(TAG, "Pose inference fail-closed frame=${frame.frameId} reason=${outcome.reason}")
+                return SourcePose2D(
+                    imageId = frame.geometry.imageId,
+                    subjectStatus = SubjectCountStatus.UNKNOWN,
+                    missingReason = outcome.reason,
+                )
+            }
+            is PoseDelegateRunner.Outcome.Success -> outcome
+        }
+        activeDelegateName = success.delegate.name
+        val result = success.value
         inferredFrames += 1L
 
         val poses = result.landmarks()
@@ -108,8 +135,10 @@ class MediaPipePoseDetector(
             }
             Log.i(
                 TAG,
-                "frame=${frame.frameId} src=${yuv.width}x${yuv.height} up=${outW}x${outH} rot=$rot " +
-                    "poses=${poses.size} inferMs=${"%.1f".format(elapsedMs)} dropped=${frame.droppedBeforeCount}$samplePts"
+                "frame=${frame.frameId} del=${success.delegate} src=${yuv.width}x${yuv.height} " +
+                    "up=${outW}x${outH} rot=$rot poses=${poses.size} " +
+                    "inferMs=${"%.1f".format(elapsedMs)} (yuv=${"%.1f".format(yuvMs)} mp=${"%.1f".format(mpMs)}) " +
+                    "dropped=${frame.droppedBeforeCount}$samplePts"
             )
         }
         if (poses.isEmpty()) {
@@ -155,15 +184,33 @@ class MediaPipePoseDetector(
         )
     }
 
-    private fun createLandmarker(modelFile: File): PoseLandmarker? = try {
+    private fun loadModelBuffer(modelFile: File): ByteBuffer = synchronized(bufferLock) {
+        val path = modelFile.absolutePath
+        val existing = cachedModelBuffer
+        if (existing != null && cachedModelPath == path) {
+            return@synchronized existing.duplicate().apply { rewind() }
+        }
         val size = modelFile.length()
         require(size in 1L..Int.MAX_VALUE.toLong()) { "Invalid model file size: $size" }
         val bytes = FileInputStream(modelFile).use { it.readBytes() }
         val direct = ByteBuffer.allocateDirect(bytes.size)
         direct.put(bytes)
         direct.rewind()
+        cachedModelPath = path
+        cachedModelBuffer = direct
+        direct.duplicate().apply { rewind() }
+    }
+
+    private fun createLandmarker(modelFile: File, kind: PoseDelegateKind): PoseLandmarker {
+        val t0 = SystemClock.elapsedRealtimeNanos()
+        val direct = loadModelBuffer(modelFile)
+        val mpDelegate = when (kind) {
+            PoseDelegateKind.GPU -> Delegate.GPU
+            PoseDelegateKind.CPU -> Delegate.CPU
+        }
         val base = BaseOptions.builder()
             .setModelAssetBuffer(direct)
+            .setDelegate(mpDelegate)
             .build()
         val options = PoseLandmarker.PoseLandmarkerOptions.builder()
             .setBaseOptions(base)
@@ -173,22 +220,24 @@ class MediaPipePoseDetector(
             .setMinPosePresenceConfidence(0.5f)
             .setMinTrackingConfidence(0.5f)
             .build()
-        PoseLandmarker.createFromOptions(appContext, options).also {
-            Log.i(TAG, "PoseLandmarker initialized from ${modelFile.absolutePath} (${bytes.size} bytes)")
+        return PoseLandmarker.createFromOptions(appContext, options).also {
+            val initMs = (SystemClock.elapsedRealtimeNanos() - t0) / 1e6
+            Log.i(
+                TAG,
+                "PoseLandmarker initialized del=$kind initMs=${"%.1f".format(initMs)} " +
+                    "from ${modelFile.absolutePath} (${direct.capacity()} bytes)"
+            )
         }
-    } catch (t: Throwable) {
-        initFailedReason = "pose_runtime_init_failed:${t.javaClass.simpleName}"
-        Log.e(TAG, "Failed to initialize MediaPipe PoseLandmarker", t)
-        null
     }
 
     fun close() {
-        synchronized(lock) {
-            runCatching { landmarker?.close() }
-            landmarker = null
+        runner.close { it.close() }
+        synchronized(bufferLock) {
             runCatching { bitmapScratch?.recycle() }
             bitmapScratch = null
             argbScratch = null
+            cachedModelBuffer = null
+            cachedModelPath = null
         }
     }
 

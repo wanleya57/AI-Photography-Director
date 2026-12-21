@@ -156,9 +156,16 @@ class OnDevicePoseObserver(
 
     fun close() {
         if (!closed.compareAndSet(false, true)) return
-        runCatching { backend.close() }
         if (ownsExecutor) {
+            val queued = runCatching {
+                executor.execute { runCatching { backend.close() } }
+            }.isSuccess
             executor.shutdown()
+            if (!queued) {
+                runCatching { backend.close() }
+            }
+        } else {
+            runCatching { backend.close() }
         }
     }
 }
