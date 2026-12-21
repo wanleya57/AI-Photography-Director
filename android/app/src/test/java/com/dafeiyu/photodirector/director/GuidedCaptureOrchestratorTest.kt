@@ -11,8 +11,10 @@ import com.dafeiyu.photodirector.capture.StillCaptureMatcher
 import com.dafeiyu.photodirector.capture.StillRecord
 import com.dafeiyu.photodirector.guidance.Framing2DConfig
 import com.dafeiyu.photodirector.guidance.GuidanceRound
+import com.dafeiyu.photodirector.guidance.NormalizedBox
 import com.dafeiyu.photodirector.guidance.SubjectCountStatus
 import com.dafeiyu.photodirector.vision.HalfBodyPoseAssessor
+import com.dafeiyu.photodirector.vision.LumaQuality
 import com.dafeiyu.photodirector.vision.PoseCanonicalMapper
 import com.dafeiyu.photodirector.vision.SourceLandmark
 import com.dafeiyu.photodirector.vision.SourcePose2D
@@ -23,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.util.UUID
 
 /**
  * End-to-end deterministic JVM integration tests exercising the complete 12/08 gate loop:
@@ -214,7 +217,7 @@ class GuidedCaptureOrchestratorTest {
             frame, round.target.sessionId, round.target.roundId, source, round.target.poseTemplateId,
         )
         scheduler.advanceTo((captureMs + latencyMs) * ms)
-        orchestrator.onObservation(round, obs)
+        orchestrator.onObservation(round, obs, observationLatencyNs = latencyMs * ms, lightingState = "NORMAL")
     }
 
     @Test
@@ -421,5 +424,77 @@ class GuidedCaptureOrchestratorTest {
         assertFalse(speech.spoken.any { it.first == "拍好了" })
         assertTrue(orchestrator.state.statusText.contains(record.file.name))
         assertTrue(orchestrator.state.statusText.contains("迟到回执"))
+    }
+
+    @Test
+    fun authorizedAndTimedCaptureIdsAreStandardUuidsAndObservationsExportJsonl() {
+        val scheduler = FakeScheduler()
+        val speech = RecordingSpeechSink(scheduler)
+        val gateway = FakeCameraGateway(scheduler)
+        val orchestrator = GuidedCaptureOrchestrator("sess-uuid", speech, gateway, scheduler)
+        orchestrator.onCameraEpochReady("cam-0-epoch-1")
+
+        val round = orchestrator.startGuidedRound()!!
+        var t = 100L
+        while (gateway.acceptedRequests.isEmpty() && t <= 5000L) {
+            feedCanonicalShoulders(scheduler, orchestrator, round, captureMs = t, latencyMs = 45L, centerX = 0.50)
+            t += 167L
+        }
+        val guidedReq = gateway.acceptedRequests.single()
+        assertEquals(guidedReq.captureRequestId, UUID.fromString(guidedReq.captureRequestId).toString())
+
+        val guidedRec = gateway.completeWithVerifiedJpeg(guidedReq.captureRequestId, sensorTsNs = 11_000_000L)
+        orchestrator.onCaptureSaved(guidedRec)
+        orchestrator.recordShotForSelection(guidedRec, LumaQuality(250.0, 0.01, 0.01, 130.0))
+
+        // Timed fallback request must also use a standard UUID
+        assertTrue(orchestrator.startTimedFallbackCapture(seconds = 1))
+        scheduler.advanceTo(scheduler.nowNs() + 1100L * ms)
+        val timedReq = gateway.acceptedRequests.last()
+        assertEquals(timedReq.captureRequestId, UUID.fromString(timedReq.captureRequestId).toString())
+        val timedRec = gateway.completeWithVerifiedJpeg(timedReq.captureRequestId, sensorTsNs = 22_000_000L)
+        orchestrator.onCaptureSaved(timedRec)
+        // Even with higher sharpness, unguided timed shot must rank below guided composition-ok shot
+        orchestrator.recordShotForSelection(timedRec, LumaQuality(900.0, 0.0, 0.0, 128.0))
+
+        val ranked = orchestrator.rankedSessionShots()
+        assertEquals(2, ranked.size)
+        assertEquals(guidedReq.captureRequestId, ranked[0].frameId)
+        assertTrue(ranked[0].reasons.contains("COMPOSITION_OK"))
+        assertTrue(ranked[0].reasons.contains("EYE_EVIDENCE_UNKNOWN:LOW_CONFIDENCE"))
+        assertEquals(timedReq.captureRequestId, ranked[1].frameId)
+
+        // Observation JSONL must be populated with hip-absent reason & latency
+        val jsonlLines = orchestrator.exportObservationJsonl().trim().lines()
+        assertTrue(jsonlLines.isNotEmpty())
+        assertTrue(jsonlLines.first().contains("\"cameraSessionId\":\"cam-0-epoch-1\""))
+        assertTrue(jsonlLines.first().contains("\"missingReason\":\"hips_not_observed\""))
+        assertTrue(jsonlLines.first().contains("\"observationLatencyNs\":45000000"))
+    }
+
+    @Test
+    fun customTargetBoxSwitchAbortsCountdownAndBumpsRevision() {
+        val scheduler = FakeScheduler()
+        val speech = RecordingSpeechSink(scheduler)
+        val gateway = FakeCameraGateway(scheduler)
+        val orchestrator = GuidedCaptureOrchestrator("sess-custom", speech, gateway, scheduler)
+        orchestrator.onCameraEpochReady("cam-0-epoch-1")
+
+        val r1 = orchestrator.startGuidedRound()!!
+        val oldRev = r1.target.targetRevision
+        for (i in 0L..4L) {
+            feedCanonicalShoulders(scheduler, orchestrator, r1, captureMs = 100L + i * 167L, latencyMs = 80L)
+        }
+        assertNotNull(orchestrator.state.countdownRemainingSec)
+
+        val customBox = NormalizedBox(0.18, 0.14, 0.58, 0.86)
+        val spec = orchestrator.selectCustomTargetBox(customBox)!!
+        assertEquals(oldRev + 1L, spec.targetRevision)
+        assertEquals(customBox, orchestrator.state.activeTargetBox)
+        assertTrue(orchestrator.state.isCustomTargetBox)
+        assertNull(orchestrator.state.countdownRemainingSec)
+
+        scheduler.advanceTo(6000L * ms)
+        assertTrue(gateway.acceptedRequests.isEmpty())
     }
 }

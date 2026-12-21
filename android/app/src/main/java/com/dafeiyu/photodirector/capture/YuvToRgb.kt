@@ -177,4 +177,46 @@ object YuvToRgb {
         }
         return norm
     }
+
+    /**
+     * Subsampled mean Y-plane luma in `[0.0, 255.0]` for cheap lighting classification
+     * (`LOW` / `NORMAL` / `BRIGHT`) aligned with `scripts/check_observation_export.py`.
+     */
+    fun estimateMeanLuma(frame: YuvToJpeg.YuvFrame, step: Int = 4): Double =
+        estimateMeanLuma(frame.y, frame.width, frame.height, frame.yRowStride, step)
+
+    fun estimateMeanLuma(
+        yPlane: ByteArray,
+        width: Int,
+        height: Int,
+        yRowStride: Int = width,
+        step: Int = 4,
+    ): Double {
+        if (width <= 0 || height <= 0 || yPlane.isEmpty() || yRowStride <= 0) return 0.0
+        val stride = step.coerceAtLeast(1)
+        var sum = 0L
+        var count = 0L
+        var row = 0
+        while (row < height) {
+            val base = row * yRowStride
+            if (base >= yPlane.size) break
+            var col = 0
+            while (col < width) {
+                val idx = base + col
+                if (idx >= yPlane.size) break
+                sum += (yPlane[idx].toInt() and 0xFF).toLong()
+                count += 1L
+                col += stride
+            }
+            row += stride
+        }
+        return if (count > 0L) sum.toDouble() / count.toDouble() else 0.0
+    }
+
+    fun classifyLightingState(meanLuma: Double): String = when {
+        !meanLuma.isFinite() -> "UNKNOWN"
+        meanLuma < 55.0 -> "LOW"
+        meanLuma > 220.0 -> "BRIGHT"
+        else -> "NORMAL"
+    }
 }

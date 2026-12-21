@@ -3,6 +3,7 @@ package com.dafeiyu.photodirector.vision
 import com.dafeiyu.photodirector.capture.AnalysisFrame
 import com.dafeiyu.photodirector.capture.FrameBundle
 import com.dafeiyu.photodirector.capture.ImageLease
+import com.dafeiyu.photodirector.capture.YuvToRgb
 import com.dafeiyu.photodirector.guidance.BodyObservation2D
 import com.dafeiyu.photodirector.guidance.GuidanceRound
 import com.dafeiyu.photodirector.guidance.SubjectCountStatus
@@ -118,7 +119,19 @@ class OnDevicePoseObserver(
         lease: ImageLease,
         onObservation: (GuidanceRound, BodyObservation2D) -> Unit,
     ) {
-        submit(bundle.frame, round, lease::close, onObservation)
+        submitWithMeta(bundle.frame, round, lease::close) { r, obs, _, _ ->
+            onObservation(r, obs)
+        }
+    }
+
+    /** A04 + C 观察导出：消费 FrameBundle + ImageLease，并同步回传端侧观察延迟与光照状态。 */
+    fun submitWithMeta(
+        bundle: FrameBundle,
+        round: GuidanceRound,
+        lease: ImageLease,
+        onObservation: (GuidanceRound, BodyObservation2D, Long, String) -> Unit,
+    ) {
+        submitWithMeta(bundle.frame, round, lease::close, onObservation)
     }
 
     fun submit(
@@ -127,13 +140,27 @@ class OnDevicePoseObserver(
         releaseSlot: () -> Unit,
         onObservation: (GuidanceRound, BodyObservation2D) -> Unit,
     ) {
+        submitWithMeta(frame, round, releaseSlot) { r, obs, _, _ ->
+            onObservation(r, obs)
+        }
+    }
+
+    fun submitWithMeta(
+        frame: AnalysisFrame,
+        round: GuidanceRound,
+        releaseSlot: () -> Unit,
+        onObservation: (GuidanceRound, BodyObservation2D, Long, String) -> Unit,
+    ) {
         if (closed.get()) {
             releaseSlot()
             return
         }
         try {
             executor.execute {
+                val startNs = System.nanoTime()
+                var lightingState = "UNKNOWN"
                 val obs = try {
+                    lightingState = estimateLighting(frame)
                     val source = backend.detect(frame)
                     PoseCanonicalMapper.toBodyObservation(
                         frame = frame,
@@ -157,13 +184,28 @@ class OnDevicePoseObserver(
                 } finally {
                     releaseSlot()
                 }
+                val latencyNs = (System.nanoTime() - startNs).coerceAtLeast(1L)
                 if (!closed.get()) {
-                    onObservation(round, obs)
+                    onObservation(round, obs, latencyNs, lightingState)
                 }
             }
         } catch (_: Throwable) {
             releaseSlot()
         }
+    }
+
+    private fun estimateLighting(frame: AnalysisFrame): String {
+        val yuv = frame.yuvFrame
+        if (yuv != null) {
+            return YuvToRgb.classifyLightingState(YuvToRgb.estimateMeanLuma(yuv))
+        }
+        val luma = frame.lumaBytes
+        if (luma != null && luma.isNotEmpty()) {
+            return YuvToRgb.classifyLightingState(
+                YuvToRgb.estimateMeanLuma(luma, frame.geometry.width, frame.geometry.height)
+            )
+        }
+        return "UNKNOWN"
     }
 
     fun close() {

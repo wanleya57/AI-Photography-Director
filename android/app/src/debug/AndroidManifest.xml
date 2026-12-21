@@ -2,8 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- 仅 debug 构建：允许 adb 直接拉起 AR 探针，便于自动化烟测 -->
-    <application>
+    <!-- 仅 debug 构建：允许 adb 直接拉起 AR 探针，以及本地局域网 HTTP 云端 GPU 联调 -->
+    <application android:usesCleartextTraffic="true">
         <activity
             android:name=".ar.ArProbeActivity"
             android:exported="true"

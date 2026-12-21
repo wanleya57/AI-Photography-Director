@@ -17,10 +17,19 @@ import com.dafeiyu.photodirector.guidance.GuidanceRound
 import com.dafeiyu.photodirector.guidance.GuidanceTimer
 import com.dafeiyu.photodirector.guidance.GuidanceTrialRecorder
 import com.dafeiyu.photodirector.guidance.LiveGuidance
+import com.dafeiyu.photodirector.guidance.NormalizedBox
 import com.dafeiyu.photodirector.guidance.StandingZoneNorm
 import com.dafeiyu.photodirector.guidance.TargetBoxRecommender
+import com.dafeiyu.photodirector.vision.EyeState
+import com.dafeiyu.photodirector.vision.FaceEvidence
 import com.dafeiyu.photodirector.vision.HalfBodyPoseAssessor
+import com.dafeiyu.photodirector.vision.LumaQuality
+import com.dafeiyu.photodirector.vision.ObservationExportRecorder
 import com.dafeiyu.photodirector.vision.PoseTemplateSpec
+import com.dafeiyu.photodirector.vision.ShotEvidence
+import com.dafeiyu.photodirector.vision.ShotRanking
+import com.dafeiyu.photodirector.vision.TechnicalShotSelector
+import java.util.UUID
 
 interface SpeechSink {
     fun flush()
@@ -75,6 +84,11 @@ data class DirectorUiState(
     val timedFallbackSuggested: Boolean = false,
     val latestDecision: GuidanceDecision? = null,
     val statusText: String = "待命：点击「开始引导」进入 2D 语音站位引导",
+    val standingZone: StandingZoneNorm = StandingZoneNorm(0.15, 0.85, confirmed = true),
+    val activeTargetBox: NormalizedBox = NormalizedBox(0.30, 0.14, 0.70, 0.86),
+    val isCustomTargetBox: Boolean = false,
+    val latestObservation: BodyObservation2D? = null,
+    val recommendedShotSummary: String? = null,
 )
 
 /**
@@ -127,6 +141,7 @@ class GuidedCaptureOrchestrator internal constructor(
 
     private val recommender = TargetBoxRecommender()
     val recorder = GuidanceTrialRecorder()
+    val observationRecorder = ObservationExportRecorder()
 
     private val presets = listOf(
         FramingPreset.CENTER_HALF_BODY,
@@ -136,9 +151,9 @@ class GuidedCaptureOrchestrator internal constructor(
     private val templates = HalfBodyPoseAssessor.DEFAULT_TEMPLATES
     private var presetIndex = 0
     private var templateIndex = 0
+    private var customTargetBox: NormalizedBox? = null
 
     private var roundSeq = 0L
-    private var requestSeq = 0L
     private var activeCameraEpochId: String? = null
     private var activeRound: GuidanceRound? = null
     private var activeTarget: FramingTargetSpec? = null
@@ -150,9 +165,15 @@ class GuidedCaptureOrchestrator internal constructor(
     private var suppressNextResetFlush = false
     private var currentObsTimestampNs: Long? = null
     private var lastObsTimestampNs: Long = 0L
+    private var latestObservation: BodyObservation2D? = null
     private val trackedRequestIds = LinkedHashSet<String>()
+    private val requestCompositionOk = HashMap<String, Boolean>()
+    private val sessionShots = LinkedHashMap<String, ShotEvidence>()
 
-    var state: DirectorUiState = DirectorUiState()
+    var state: DirectorUiState = DirectorUiState(
+        standingZone = standingZone,
+        activeTargetBox = previewBoxForPreset(FramingPreset.CENTER_HALF_BODY),
+    )
         private set
 
     private val live = LiveGuidance(config, clockId, scheduler) { round, decision ->
@@ -187,6 +208,7 @@ class GuidedCaptureOrchestrator internal constructor(
         val target = buildTarget(roundId)
         activeTarget = target
         activeMode = DirectorMode.GUIDED_ON_DEVICE
+        latestObservation = null
         val round = live.start(target, epoch)
         activeRound = round
         updateState(
@@ -200,12 +222,15 @@ class GuidedCaptureOrchestrator internal constructor(
             pendingCaptureRequestId = null,
             timedFallbackSuggested = false,
             latestDecision = null,
+            activeTargetBox = target.targetBox,
+            isCustomTargetBox = customTargetBox != null,
+            latestObservation = null,
             statusText = "引导已开始（${target.poseTemplateId} / rev=${target.targetRevision}），请面向镜头站入框内",
         )
         return round
     }
 
-    /** Cycle framing preset / pose template; increments targetRevision and immediately aborts old countdown. */
+    /** Cycle framing preset / pose template; clears custom box, increments targetRevision, and aborts old countdown. */
     fun cycleTargetPresetAndPose(): FramingTargetSpec? {
         val nextTemplate = (templateIndex + 1) % templates.size
         templateIndex = nextTemplate
@@ -219,6 +244,7 @@ class GuidedCaptureOrchestrator internal constructor(
     fun switchTarget(preset: FramingPreset, template: PoseTemplateSpec): FramingTargetSpec? {
         presetIndex = presets.indexOf(preset).takeIf { it >= 0 } ?: 0
         templateIndex = templates.indexOfFirst { it.id == template.id }.takeIf { it >= 0 } ?: 0
+        customTargetBox = null
         val epoch = activeCameraEpochId
         if (activeMode == DirectorMode.GUIDED_ON_DEVICE && !epoch.isNullOrBlank()) {
             cancelGuidedCountdown(flushSpeech = true)
@@ -226,6 +252,7 @@ class GuidedCaptureOrchestrator internal constructor(
             val roundId = activeTarget?.roundId ?: "round_${++roundSeq}"
             val nextTarget = buildTarget(roundId)
             activeTarget = nextTarget
+            latestObservation = null
             val round = live.start(nextTarget, epoch)
             activeRound = round
             updateState(
@@ -237,6 +264,9 @@ class GuidedCaptureOrchestrator internal constructor(
                 pendingCaptureRequestId = null,
                 timedFallbackSuggested = false,
                 latestDecision = null,
+                activeTargetBox = nextTarget.targetBox,
+                isCustomTargetBox = false,
+                latestObservation = null,
                 statusText = "已切换目标 ${preset.name} / ${template.displayName}（rev=${nextTarget.targetRevision}），旧倒数已中止",
             )
             return nextTarget
@@ -244,15 +274,65 @@ class GuidedCaptureOrchestrator internal constructor(
         updateState(
             preset = preset,
             poseTemplate = template,
+            activeTargetBox = previewBoxForPreset(preset),
+            isCustomTargetBox = false,
             statusText = "已选择 ${preset.name} / ${template.displayName}，点击「开始引导」生效",
         )
         return null
     }
 
+    /**
+     * Select a user-tapped custom target box inside [standingZone].
+     * When guiding is active, monotonically bumps targetRevision and immediately aborts any active countdown.
+     */
+    fun selectCustomTargetBox(customBox: NormalizedBox): FramingTargetSpec? {
+        require(customBox.centerX in standingZone.minX..standingZone.maxX) {
+            "Custom target box center lies outside confirmed standing zone"
+        }
+        customTargetBox = customBox
+        val epoch = activeCameraEpochId
+        if (activeMode == DirectorMode.GUIDED_ON_DEVICE && !epoch.isNullOrBlank()) {
+            cancelGuidedCountdown(flushSpeech = true)
+            cancelPendingCapture("切换自定义目标框")
+            val roundId = activeTarget?.roundId ?: "round_${++roundSeq}"
+            val nextTarget = buildTarget(roundId)
+            activeTarget = nextTarget
+            latestObservation = null
+            val round = live.start(nextTarget, epoch)
+            activeRound = round
+            updateState(
+                targetRevision = nextTarget.targetRevision,
+                roundId = roundId,
+                countdownRemainingSec = null,
+                pendingCaptureRequestId = null,
+                timedFallbackSuggested = false,
+                latestDecision = null,
+                activeTargetBox = nextTarget.targetBox,
+                isCustomTargetBox = true,
+                latestObservation = null,
+                statusText = "已切换自定义站位框（rev=${nextTarget.targetRevision}），旧倒数已中止",
+            )
+            return nextTarget
+        }
+        updateState(
+            activeTargetBox = customBox,
+            isCustomTargetBox = true,
+            statusText = "已点选自定义站位框，点击「开始引导」生效",
+        )
+        return null
+    }
+
     /** Feed one C BodyObservation2D bound to the GuidanceRound captured at frame submission. */
-    fun onObservation(round: GuidanceRound, observation: BodyObservation2D) {
+    fun onObservation(
+        round: GuidanceRound,
+        observation: BodyObservation2D,
+        observationLatencyNs: Long = 0L,
+        lightingState: String = "UNKNOWN",
+    ) {
         if (activeMode != DirectorMode.GUIDED_ON_DEVICE || activeRound !== round) return
         if (pendingCaptureRequestId != null) return
+        observationRecorder.record(observation, observationLatencyNs, lightingState)
+        latestObservation = observation
         currentObsTimestampNs = observation.timestampNs
         lastObsTimestampNs = observation.timestampNs
         try {
@@ -314,6 +394,7 @@ class GuidedCaptureOrchestrator internal constructor(
             pendingCaptureRequestId = null
         }
         if (record.matchValid && record.persistenceState != "UNKNOWN_OUTCOME") {
+            recordShotForSelection(record, quality = null)
             if (wasActivePending) {
                 finishRoundAfterCapture()
                 speechSink.speak("拍好了", "done-${record.captureId}") { _ -> }
@@ -337,6 +418,41 @@ class GuidedCaptureOrchestrator internal constructor(
             )
         }
     }
+
+    /**
+     * Records or updates technical shot-selection evidence for any saved still (guided, timed, or manual).
+     * Strictly honors C's `selection.py` rule: never fabricates `EyeState.OPEN` without an eye detector.
+     */
+    fun recordShotForSelection(
+        record: StillRecord,
+        quality: LumaQuality?,
+        compositionOkOverride: Boolean? = null,
+        faceEvidence: FaceEvidence = FaceEvidence(EyeState.UNKNOWN, reason = "LOW_CONFIDENCE"),
+    ): ShotRanking? {
+        val compOk = compositionOkOverride
+            ?: (requestCompositionOk[record.captureId] == true && record.matchValid)
+        sessionShots[record.captureId] = ShotEvidence(
+            frameId = record.captureId,
+            compositionOk = compOk,
+            face = faceEvidence,
+            blurLaplacianVar = quality?.blurLaplacianVar,
+            clipHigh = quality?.clipHigh,
+            clipLow = quality?.clipLow,
+            filePath = record.file.absolutePath,
+            displayName = record.file.name,
+        )
+        val top = TechnicalShotSelector.recommend(sessionShots.values.toList())
+        val summary = top?.let {
+            "推荐 #1 ${it.displayName ?: it.frameId.take(8)}（${it.reasons.joinToString(", ")}）"
+        }
+        updateState(recommendedShotSummary = summary)
+        return top
+    }
+
+    fun rankedSessionShots(): List<ShotRanking> =
+        TechnicalShotSelector.rankFrames(sessionShots.values.toList())
+
+    fun sessionShotCount(): Int = sessionShots.size
 
     fun onCaptureFailed(captureId: String, code: String, message: String) {
         if (captureId !in trackedRequestIds && captureId != pendingCaptureRequestId) return
@@ -364,6 +480,8 @@ class GuidedCaptureOrchestrator internal constructor(
 
     fun exportTrialCsvs(): Pair<String, String> = recorder.toCsv() to recorder.utteranceStartsCsv()
 
+    fun exportObservationJsonl(): String = observationRecorder.toJsonl()
+
     fun shutdown() {
         cancelInternal(GuidanceResetReason.MANUAL_RESET, "已退出引导")
         speechSink.shutdown()
@@ -373,14 +491,40 @@ class GuidedCaptureOrchestrator internal constructor(
 
     private fun buildTarget(roundId: String): FramingTargetSpec {
         val template = templates[templateIndex]
-        return recommender.recommend(
-            sessionId = sessionId,
-            standingZone = standingZone,
-            preset = presets[presetIndex],
-            poseTemplateId = template.id,
-            poseTemplateVersion = template.version,
-            roundId = roundId,
-        ).copy(requirePoseAssessment = requirePoseAssessment)
+        val custom = customTargetBox
+        val spec = if (custom != null) {
+            recommender.selectCustomBox(
+                sessionId = sessionId,
+                standingZone = standingZone,
+                customBox = custom,
+                poseTemplateId = template.id,
+                poseTemplateVersion = template.version,
+                roundId = roundId,
+            )
+        } else {
+            recommender.recommend(
+                sessionId = sessionId,
+                standingZone = standingZone,
+                preset = presets[presetIndex],
+                poseTemplateId = template.id,
+                poseTemplateVersion = template.version,
+                roundId = roundId,
+            )
+        }
+        return spec.copy(requirePoseAssessment = requirePoseAssessment)
+    }
+
+    private fun previewBoxForPreset(preset: FramingPreset): NormalizedBox {
+        val halfW = 0.20
+        val desiredCenterX = when (preset) {
+            FramingPreset.CENTER_HALF_BODY -> 0.50
+            FramingPreset.RULE_OF_THIRDS_LEFT -> 0.38
+            FramingPreset.RULE_OF_THIRDS_RIGHT -> 0.62
+        }
+        val minCenter = maxOf(standingZone.minX, 0.05 + halfW)
+        val maxCenter = minOf(standingZone.maxX, 0.95 - halfW)
+        val cx = if (maxCenter >= minCenter) desiredCenterX.coerceIn(minCenter, maxCenter) else 0.50
+        return NormalizedBox(left = cx - halfW, top = 0.14, right = cx + halfW, bottom = 0.86)
     }
 
     private fun handleLiveDecision(round: GuidanceRound, decision: GuidanceDecision) {
@@ -434,6 +578,7 @@ class GuidedCaptureOrchestrator internal constructor(
             countdownRemainingSec = cdDisplay,
             timedFallbackSuggested = lowFps || state.timedFallbackSuggested && !decision.ready,
             latestDecision = decision,
+            latestObservation = latestObservation,
             statusText = status,
         )
     }
@@ -473,13 +618,14 @@ class GuidedCaptureOrchestrator internal constructor(
                     return@Runnable
                 }
                 activeCountdown = null
-                val reqId = "mvp-${cd.round.target.roundId}-rev${cd.round.target.targetRevision}-${++requestSeq}"
+                val reqId = UUID.randomUUID().toString()
                 pendingCaptureRequestId = reqId
                 trackedRequestIds.add(reqId)
+                requestCompositionOk[reqId] = true
                 updateState(
                     countdownRemainingSec = null,
                     pendingCaptureRequestId = reqId,
-                    statusText = "正在拍摄 ${reqId.take(16)}…",
+                    statusText = "正在拍摄 ${reqId.take(8)}…",
                 )
                 captureGateway.submitAuthorized(
                     AuthorizedCaptureRequest(
@@ -512,13 +658,14 @@ class GuidedCaptureOrchestrator internal constructor(
             } else {
                 fallbackTask = null
                 fallbackRemainingSec = null
-                val reqId = "timed-$roundId-${++requestSeq}"
+                val reqId = UUID.randomUUID().toString()
                 pendingCaptureRequestId = reqId
                 trackedRequestIds.add(reqId)
+                requestCompositionOk[reqId] = false
                 updateState(
                     countdownRemainingSec = null,
                     pendingCaptureRequestId = reqId,
-                    statusText = "定时单拍提交中 ${reqId.take(16)}…",
+                    statusText = "定时单拍提交中 ${reqId.take(8)}…",
                 )
                 captureGateway.submitAuthorized(
                     AuthorizedCaptureRequest(
@@ -579,6 +726,7 @@ class GuidedCaptureOrchestrator internal constructor(
         val hadRound = activeRound != null
         activeMode = DirectorMode.IDLE
         activeRound = null
+        latestObservation = null
         if (hadRound) {
             live.reset(reason)
         }
@@ -588,6 +736,7 @@ class GuidedCaptureOrchestrator internal constructor(
             countdownRemainingSec = null,
             pendingCaptureRequestId = null,
             timedFallbackSuggested = false,
+            latestObservation = null,
             statusText = statusText,
         )
     }
@@ -619,6 +768,10 @@ class GuidedCaptureOrchestrator internal constructor(
         timedFallbackSuggested: Boolean = state.timedFallbackSuggested,
         latestDecision: GuidanceDecision? = state.latestDecision,
         statusText: String = state.statusText,
+        activeTargetBox: NormalizedBox = state.activeTargetBox,
+        isCustomTargetBox: Boolean = state.isCustomTargetBox,
+        latestObservation: BodyObservation2D? = state.latestObservation,
+        recommendedShotSummary: String? = state.recommendedShotSummary,
     ) {
         state = DirectorUiState(
             mode = mode,
@@ -632,6 +785,11 @@ class GuidedCaptureOrchestrator internal constructor(
             timedFallbackSuggested = timedFallbackSuggested,
             latestDecision = latestDecision,
             statusText = statusText,
+            standingZone = standingZone,
+            activeTargetBox = activeTargetBox,
+            isCustomTargetBox = isCustomTargetBox,
+            latestObservation = latestObservation,
+            recommendedShotSummary = recommendedShotSummary,
         )
         onStateChanged(state)
     }
