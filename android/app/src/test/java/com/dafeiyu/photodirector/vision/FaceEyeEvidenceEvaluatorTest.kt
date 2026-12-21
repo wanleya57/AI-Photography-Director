@@ -114,4 +114,67 @@ class FaceEyeEvidenceEvaluatorTest {
             tmp.delete()
         }
     }
+
+    @Test
+    fun scaledCropFaceWidthPreservesFullFrameRatioAndRejectsTrulyTinyFaces() {
+        val landmarks = MutableList(468) { 0.50 to 0.50 }
+        // Inside a 0.40-wide crop, face spans 0.22 of the crop -> 0.22 * 0.40 = 0.088 of full frame (>= 0.06 -> OPEN)
+        landmarks[234] = 0.39 to 0.50
+        landmarks[454] = 0.61 to 0.50
+        landmarks[1] = 0.50 to 0.51
+        val halfBody = FaceEyeEvidenceEvaluator.fromLandmarksAndBlendshapes(
+            landmarks = landmarks,
+            blendshapes = mapOf("eyeBlinkLeft" to 0.08, "eyeBlinkRight" to 0.10),
+            cropWidthNorm = 0.40,
+        )
+        assertEquals(EyeState.OPEN, halfBody.eyeState)
+        assertEquals(0.088, halfBody.faceWidthRatio!!, 1e-6)
+
+        // Inside a 0.20-wide crop, face spans 0.20 of crop -> 0.04 of full frame (< 0.06 -> FACE_TOO_SMALL)
+        landmarks[234] = 0.40 to 0.50
+        landmarks[454] = 0.60 to 0.50
+        val tooFar = FaceEyeEvidenceEvaluator.fromLandmarksAndBlendshapes(
+            landmarks = landmarks,
+            blendshapes = mapOf("eyeBlinkLeft" to 0.05, "eyeBlinkRight" to 0.05),
+            cropWidthNorm = 0.20,
+        )
+        assertEquals(EyeState.UNKNOWN, tooFar.eyeState)
+        assertEquals("FACE_TOO_SMALL", tooFar.reason)
+    }
+
+    @Test
+    fun uprightNormRoiMapsAccuratelyBackToRawSensorPixelsForRotate90Exif() {
+        // Raw sensor JPEG is 4000x3000 landscape; EXIF 6 (90 deg CW) makes upright 3000x4000 portrait.
+        // Upright top-left (u=[0.0, 0.5], v=[0.0, 0.25]) corresponds to raw:
+        //   rawX = v * 4000 = [0, 1000]
+        //   rawY = (1 - u) * 3000 = [1500, 3000]
+        val roi = UprightCropRect(left = 0.0, top = 0.0, right = 0.5, bottom = 0.25)
+        val raw = FaceEyeEvidenceEvaluator.uprightNormRectToRawPixels(
+            roi = roi,
+            rawWidth = 4000,
+            rawHeight = 3000,
+            rotationDegreesCw = 90,
+        )
+        assertEquals(0, raw.left)
+        assertEquals(1500, raw.top)
+        assertEquals(1000, raw.right)
+        assertEquals(3000, raw.bottom)
+    }
+
+    @Test
+    fun buildsHeadRoiDirectlyAboveDetectedShoulders() {
+        val roi = FaceEyeEvidenceEvaluator.buildHeadRoiFromShoulders(
+            leftShoulderX = 0.55,
+            leftShoulderY = 0.37,
+            rightShoulderX = 0.29,
+            rightShoulderY = 0.38,
+            uprightAspectWOverH = 0.75,
+        )
+        // Center X around 0.42, vertically above shoulder line (0.375) covering head (~0.10..0.44)
+        assertTrue("left=${roi.left}", roi.left < 0.30)
+        assertTrue("right=${roi.right}", roi.right > 0.54)
+        assertTrue("top=${roi.top}", roi.top < 0.22)
+        assertTrue("bottom=${roi.bottom}", roi.bottom >= 0.375)
+        assertTrue(roi.width in 0.30..0.75)
+    }
 }

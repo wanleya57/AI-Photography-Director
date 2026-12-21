@@ -310,14 +310,12 @@ class FramingOverlayView @JvmOverloads constructor(
             canvas.drawCircle(midX, midY, dotR * 1.15f, noseFillPaint)
 
             if (lh != null && rh != null) {
-                val lhX = (lh.x * w).toFloat()
-                val lhY = (lh.y * h).toFloat()
-                val rhX = (rh.x * w).toFloat()
-                val rhY = (rh.y * h).toFloat()
-                canvas.drawLine(rhX, rhY, lhX, lhY, skeletonLinePaint)
-                canvas.drawLine(midX, midY, (lhX + rhX) * 0.5f, (lhY + rhY) * 0.5f, skeletonLinePaint)
-                canvas.drawCircle(lhX, lhY, dotR * 0.85f, hipFillPaint)
-                canvas.drawCircle(rhX, rhY, dotR * 0.85f, hipFillPaint)
+                // Draw clean torso centerline to pelvis midpoint instead of BlazePose's narrow internal
+                // femoral-head crossbar (landmarks 23/24 are ~0.53x shoulder width, narrower than outer hips).
+                val hipMidX = ((lh.x + rh.x) * 0.5 * w).toFloat()
+                val hipMidY = ((lh.y + rh.y) * 0.5 * h).toFloat()
+                canvas.drawLine(midX, midY, hipMidX, hipMidY, skeletonLinePaint)
+                canvas.drawCircle(hipMidX, hipMidY, dotR * 0.95f, hipFillPaint)
             }
         }
     }

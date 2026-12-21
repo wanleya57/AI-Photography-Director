@@ -97,6 +97,8 @@
             android:id="@+id/status"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:maxLines="5"
+            android:scrollbars="vertical"
             android:text="启动中…"
             android:textColor="#FFFFFF"
             android:textSize="11sp" />

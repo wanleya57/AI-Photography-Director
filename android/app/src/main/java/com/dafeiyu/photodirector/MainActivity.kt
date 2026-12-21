@@ -8,6 +8,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.os.Bundle
+import android.text.method.ScrollingMovementMethod
 import android.view.SurfaceHolder
 import android.view.View
 import android.widget.Button
@@ -35,12 +36,17 @@ import com.dafeiyu.photodirector.guidance.CustomTargetBoxMapper
 import com.dafeiyu.photodirector.mode.ModeRouterActivity
 import com.dafeiyu.photodirector.ui.AspectRatioSurfaceView
 import com.dafeiyu.photodirector.ui.FramingOverlayView
+import com.dafeiyu.photodirector.vision.FaceEvidence
 import com.dafeiyu.photodirector.vision.FaceEyeEvidenceBackend
+import com.dafeiyu.photodirector.vision.FaceEyeEvidenceEvaluator
 import com.dafeiyu.photodirector.vision.MediaPipeEyeEvidenceDetector
 import com.dafeiyu.photodirector.vision.MediaPipePoseDetector
 import com.dafeiyu.photodirector.vision.OnDevicePoseObserver
 import com.dafeiyu.photodirector.vision.RegisteredModelFaceEyeBackend
 import com.dafeiyu.photodirector.vision.RegisteredModelPoseBackend
+import com.dafeiyu.photodirector.vision.ShotEvidence
+import com.dafeiyu.photodirector.vision.TechnicalShotSelector
+import com.dafeiyu.photodirector.vision.UprightCropRect
 import java.io.File
 import java.util.Locale
 import java.util.UUID
@@ -91,6 +97,7 @@ class MainActivity : Activity(), CaptureController.Listener {
     private var latestGeometryRevision = 0L
     private var savedCount = 0
     private var ttsStatusSummary = "TTS 初始化中…"
+    @Volatile private var lastHeadRoiHint: UprightCropRect? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,6 +113,7 @@ class MainActivity : Activity(), CaptureController.Listener {
         previewView = findViewById(R.id.preview)
         framingOverlayView = findViewById(R.id.framing_overlay)
         statusView = findViewById(R.id.status)
+        statusView.movementMethod = ScrollingMovementMethod()
         guidanceBanner = findViewById(R.id.guidance_banner)
         captureButton = findViewById(R.id.btn_capture)
         guideToggleButton = findViewById(R.id.btn_guide_toggle)
@@ -144,7 +152,7 @@ class MainActivity : Activity(), CaptureController.Listener {
         val mpEyeDetector = MediaPipeEyeEvidenceDetector(this)
         eyeEvidenceBackend = RegisteredModelFaceEyeBackend(
             modelFile = faceModelFile,
-            runtimeDetector = { file, jpeg -> mpEyeDetector.detectFromJpeg(file, jpeg) },
+            runtimeDetector = { file, jpeg, hint -> mpEyeDetector.detectFromJpeg(file, jpeg, hint) },
             onClose = { mpEyeDetector.close() },
         )
         val speechSink = AndroidTtsSpeechSink(this) { _, detail ->
@@ -493,10 +501,44 @@ class MainActivity : Activity(), CaptureController.Listener {
     private fun showShotRanking() {
         val ranked = orchestrator.rankedSessionShots()
         if (ranked.isEmpty()) {
-            status("技术选片：本场尚无已保存成片（拍照或自动引导拍摄后可在此按构图/眼部/清晰度/曝光排序）")
+            val capturesDir = File(filesDir, "captures")
+            val recentJpegs = capturesDir.listFiles { f -> f.isFile && f.name.endsWith(".jpg", ignoreCase = true) }
+                ?.sortedByDescending { it.lastModified() }
+                ?.take(6)
+                .orEmpty()
+            if (recentJpegs.isEmpty()) {
+                status("技术选片：暂无已保存成片（拍照或自动引导拍摄后可在此按构图/眼部/清晰度/曝光排序）")
+                return
+            }
+            status("正在用高分辨率头部 ROI 评估最近 ${recentJpegs.size} 张历史成片…")
+            ioExecutor.execute {
+                val evidences = recentJpegs.map { file ->
+                    val q = runCatching { previewAssetStore.evaluateSavedStillQuality(file) }.getOrNull()
+                    val face = runCatching { eyeEvidenceBackend.detect(file, hintHeadRoi = null) }
+                        .getOrElse { FaceEvidence() }
+                    ShotEvidence(
+                        frameId = file.nameWithoutExtension,
+                        compositionOk = false,
+                        face = face,
+                        blurLaplacianVar = q?.blurLaplacianVar,
+                        clipHigh = q?.clipHigh,
+                        clipLow = q?.clipLow,
+                        filePath = file.absolutePath,
+                        displayName = file.name,
+                    )
+                }
+                val histRanked = TechnicalShotSelector.rankFrames(evidences)
+                val lines = histRanked.map { r ->
+                    "#${r.rank} ${r.displayName ?: r.frameId.take(8)} [${r.reasons.joinToString(", ")}]"
+                }
+                status(
+                    "历史成片选片（最近 ${histRanked.size} 张，眼部 > 清晰度 > 曝光｜${eyeEvidenceBackend.statusDescription()}）：\n" +
+                        lines.joinToString("\n")
+                )
+            }
             return
         }
-        val lines = ranked.take(4).map { r ->
+        val lines = ranked.take(6).map { r ->
             "#${r.rank} ${r.displayName ?: r.frameId.take(8)} [${r.reasons.joinToString(", ")}]"
         }
         status(
@@ -565,6 +607,19 @@ class MainActivity : Activity(), CaptureController.Listener {
                 "目标=$targetName (rev=${state.targetRevision}) | $assetHint\n" +
                 "$ttsStatusSummary | ${poseObserver.statusDescription()}"
 
+            state.latestObservation?.let { obs ->
+                val ls = obs.leftShoulder
+                val rs = obs.rightShoulder
+                if (ls != null && rs != null && ls.valid && rs.valid) {
+                    lastHeadRoiHint = FaceEyeEvidenceEvaluator.buildHeadRoiFromShoulders(
+                        leftShoulderX = ls.x,
+                        leftShoulderY = ls.y,
+                        rightShoulderX = rs.x,
+                        rightShoulderY = rs.y,
+                    )
+                }
+            }
+
             framingOverlayView.updateOverlay(
                 standingZone = state.standingZone,
                 targetBox = state.activeTargetBox,
@@ -581,7 +636,10 @@ class MainActivity : Activity(), CaptureController.Listener {
         checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     private fun status(text: String) {
-        runOnUiThread { statusView.text = text }
+        runOnUiThread {
+            statusView.text = text
+            statusView.scrollTo(0, 0)
+        }
     }
 
     // ------------------------------------------------------------ listener
@@ -627,10 +685,11 @@ class MainActivity : Activity(), CaptureController.Listener {
                 "match=${record.matchMethod} valid=${record.matchValid} index=${record.indexState}\n" +
                 "sha256=${record.sha256.take(16)}…"
         }
+        val roiHint = lastHeadRoiHint
         ioExecutor.execute {
             val quality = runCatching { previewAssetStore.evaluateSavedStillQuality(record.file) }.getOrNull()
-            val faceEvidence = runCatching { eyeEvidenceBackend.detect(record.file) }
-                .getOrElse { com.dafeiyu.photodirector.vision.FaceEvidence() }
+            val faceEvidence = runCatching { eyeEvidenceBackend.detect(record.file, hintHeadRoi = roiHint) }
+                .getOrElse { FaceEvidence() }
             runOnUiThread {
                 orchestrator.recordShotForSelection(record, quality, faceEvidence = faceEvidence)
                 renderGuidanceState(orchestrator.state)
