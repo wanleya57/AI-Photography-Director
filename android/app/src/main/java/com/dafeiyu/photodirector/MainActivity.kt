@@ -35,8 +35,11 @@ import com.dafeiyu.photodirector.guidance.CustomTargetBoxMapper
 import com.dafeiyu.photodirector.mode.ModeRouterActivity
 import com.dafeiyu.photodirector.ui.AspectRatioSurfaceView
 import com.dafeiyu.photodirector.ui.FramingOverlayView
+import com.dafeiyu.photodirector.vision.FaceEyeEvidenceBackend
+import com.dafeiyu.photodirector.vision.MediaPipeEyeEvidenceDetector
 import com.dafeiyu.photodirector.vision.MediaPipePoseDetector
 import com.dafeiyu.photodirector.vision.OnDevicePoseObserver
+import com.dafeiyu.photodirector.vision.RegisteredModelFaceEyeBackend
 import com.dafeiyu.photodirector.vision.RegisteredModelPoseBackend
 import java.io.File
 import java.util.Locale
@@ -70,6 +73,7 @@ class MainActivity : Activity(), CaptureController.Listener {
     private lateinit var cloudPreviewMeta: TextView
 
     private lateinit var poseObserver: OnDevicePoseObserver
+    private lateinit var eyeEvidenceBackend: FaceEyeEvidenceBackend
     private lateinit var orchestrator: GuidedCaptureOrchestrator
     private lateinit var previewAssetStore: PreviewAssetStore
     private lateinit var cloudWorkspace: CloudPreviewWorkspace
@@ -126,7 +130,8 @@ class MainActivity : Activity(), CaptureController.Listener {
         cloudWorkspace = CloudPreviewWorkspace(sessionId)
         cloudTransport = CloudPreviewHttpTransport(previewAssetStore.dir())
 
-        val modelFile = File(File(filesDir, "models"), "pose_landmarker_full.task")
+        val modelsDir = File(filesDir, "models")
+        val modelFile = File(modelsDir, "pose_landmarker_full.task")
         val mpDetector = MediaPipePoseDetector(this)
         poseObserver = OnDevicePoseObserver(
             RegisteredModelPoseBackend(
@@ -134,6 +139,13 @@ class MainActivity : Activity(), CaptureController.Listener {
                 runtimeDetector = { file, frame -> mpDetector.detect(file, frame) },
                 onClose = { mpDetector.close() },
             )
+        )
+        val faceModelFile = File(modelsDir, "face_landmarker.task")
+        val mpEyeDetector = MediaPipeEyeEvidenceDetector(this)
+        eyeEvidenceBackend = RegisteredModelFaceEyeBackend(
+            modelFile = faceModelFile,
+            runtimeDetector = { file, jpeg -> mpEyeDetector.detectFromJpeg(file, jpeg) },
+            onClose = { mpEyeDetector.close() },
         )
         val speechSink = AndroidTtsSpeechSink(this) { _, detail ->
             ttsStatusSummary = detail
@@ -301,6 +313,7 @@ class MainActivity : Activity(), CaptureController.Listener {
     override fun onDestroy() {
         orchestrator.shutdown()
         poseObserver.close()
+        runCatching { ioExecutor.execute { eyeEvidenceBackend.close() } }
         ioExecutor.shutdown()
         controller?.close()
         controller = null
@@ -486,7 +499,10 @@ class MainActivity : Activity(), CaptureController.Listener {
         val lines = ranked.take(4).map { r ->
             "#${r.rank} ${r.displayName ?: r.frameId.take(8)} [${r.reasons.joinToString(", ")}]"
         }
-        status("技术选片（共 ${ranked.size} 张，构图 > 眼部 > 清晰度 > 曝光）：\n" + lines.joinToString("\n"))
+        status(
+            "技术选片（共 ${ranked.size} 张，构图 > 眼部 > 清晰度 > 曝光｜${eyeEvidenceBackend.statusDescription()}）：\n" +
+                lines.joinToString("\n")
+        )
     }
 
     private fun hideCloudPreviewCardIfCleared() {
@@ -613,8 +629,10 @@ class MainActivity : Activity(), CaptureController.Listener {
         }
         ioExecutor.execute {
             val quality = runCatching { previewAssetStore.evaluateSavedStillQuality(record.file) }.getOrNull()
+            val faceEvidence = runCatching { eyeEvidenceBackend.detect(record.file) }
+                .getOrElse { com.dafeiyu.photodirector.vision.FaceEvidence() }
             runOnUiThread {
-                orchestrator.recordShotForSelection(record, quality)
+                orchestrator.recordShotForSelection(record, quality, faceEvidence = faceEvidence)
                 renderGuidanceState(orchestrator.state)
             }
         }
