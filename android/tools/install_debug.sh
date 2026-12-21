@@ -2,6 +2,7 @@
 # 安装到已连接手机并启动。用法：bash tools/install_debug.sh
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
+require_single_device || exit 1
 
 APK="$PROJECT/app/build/outputs/apk/debug/app-debug.apk"
 if [ ! -f "$APK" ]; then
@@ -10,13 +11,12 @@ if [ ! -f "$APK" ]; then
 fi
 
 adb start-server >/dev/null 2>&1 || true
-DEVICES="$(adb devices | awk 'NR>1 && $2=="device" {print $1}')"
-if [ -z "$DEVICES" ]; then
+if [ -z "${ADB_SERIAL:-}" ]; then
   echo "没有已授权的设备。请插 USB、开“开发者选项 → USB 调试”，然后在手机上点“允许”。"
   adb devices
   exit 1
 fi
-echo "设备：$DEVICES"
+echo "设备：$ADB_SERIAL"
 adb install -r "$APK"
 adb shell am start -n com.dafeiyu.photodirector/.MainActivity
 echo

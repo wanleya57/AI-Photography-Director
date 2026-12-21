@@ -108,6 +108,16 @@ data class FrameGeometry(
     val canonicalHeight: Int? = null,
     val canonicalSource: String? = null,
     val validPolygon: List<Pair<Double, Double>>? = null,
+    /** A05：该 image_id 的像素格式；analysis 当前为 YUV_420_888。 */
+    val pixelFormat: String? = null,
+    /** A05：该几何对应的标定 epoch；不等于“已验证 analysis 映射”。 */
+    val calibrationEpochId: String? = null,
+    /** A05：只有 analysisVerified 的标定才填；否则 null。 */
+    val intrinsics: ImageIntrinsics? = null,
+    val distortionModel: String? = null,
+    val distortionCoeffs: List<Double> = emptyList(),
+    /** GEOMETRY_ONLY / CALIBRATED / UNAVAILABLE；用于区分纯几何缩放与实测标定。 */
+    val mappingEvidence: String? = null,
 )
 
 data class AnalysisFrame(
@@ -149,11 +159,6 @@ data class AnalysisFrame(
         result = 31 * result + droppedBeforeCount.hashCode()
         return result
     }
-}
-
-fun interface AnalysisFrameListener {
-    /** Called once per non-dropped frame; consumer MUST invoke [releaseSlot] when done to accept the next frame. */
-    fun onAnalysisFrame(frame: AnalysisFrame, releaseSlot: () -> Unit)
 }
 
 /** D -> A authorized capture transaction payload arbitrated by the single Camera2 owner. */

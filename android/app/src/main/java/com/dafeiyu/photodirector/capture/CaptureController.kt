@@ -25,7 +25,6 @@ import android.view.Surface
 import android.view.SurfaceHolder
 import android.view.WindowManager
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -47,7 +46,9 @@ class CaptureController(
     private val viewHeightPx: Int,
     private val listener: Listener,
     /** 可选持续 YUV_420_888 低分辨率分析帧监听（单在途丢帧背压，不阻塞预览/JPEG）。 */
-    private val analysisListener: AnalysisFrameListener? = null,
+    private val analysisListener: FrameBundleListener? = null,
+    /** 本次 App 进程的本地设备会话 ID；只用于本地 FrameBundle，不跨进程复用。 */
+    private val deviceSessionId: String = "ds-${UUID.randomUUID()}",
 ) {
 
     interface Listener {
@@ -86,8 +87,24 @@ class CaptureController(
     private var nativeAspectW = 4
     private var nativeAspectH = 3
     private var sensorClockId = CameraClockIds.CAMERA_UNKNOWN
+    private var activeCalibration: CalibrationProfile? = null
     @Volatile private var activeEpochId: String? = null
     private var sessionEpoch = 0L
+
+    /** A05：只按 SENSOR_TIMESTAMP 精确匹配的 CaptureResult 快照。 */
+    private val timingBuffer = CaptureTimingBuffer()
+    private val timingExactHits = AtomicLong(0L)
+    private val timingMisses = AtomicLong(0L)
+
+    private val captureResultCallback = object : CameraCaptureSession.CaptureCallback() {
+        override fun onCaptureCompleted(
+            session: CameraCaptureSession,
+            request: CaptureRequest,
+            result: TotalCaptureResult,
+        ) {
+            captureTimingSnapshot(result)?.let { timingBuffer.record(it) }
+        }
+    }
 
     private val matcher get() = activeMatcher
     private var activeMatcher: StillCaptureMatcher = StillCaptureMatcher(0L)
@@ -96,7 +113,8 @@ class CaptureController(
     private val precapture = PrecaptureGate { handler.removeCallbacks(it) }
     private val arbiter = CaptureRequestArbiter()
 
-    private val analysisBusy = AtomicBoolean(false)
+    private val analysisLeaseGate = ImageLeaseGate()
+    private var loggedAnalysisBundles = 0
     private val droppedAnalysisFrames = AtomicLong(0L)
     private val analysisFrameSeq = AtomicLong(0L)
     private val geometryRevision = AtomicLong(0L)
@@ -111,6 +129,7 @@ class CaptureController(
     val currentAnalysisSize: Size? get() = analysisSize
     fun activeCameraEpochId(): String? = activeEpochId
     fun droppedAnalysisFrameCount(): Long = droppedAnalysisFrames.get()
+    fun analysisLeaseSnapshot(): ImageLeaseTracker.Snapshot = analysisLeaseGate.snapshot()
 
     fun start() {
         if (closed) return
@@ -150,7 +169,7 @@ class CaptureController(
                 CaptureRequestArbiter.CancelResult.CANCELLED_PRE_SUBMIT -> {
                     if (precapture.complete(captureRequestId)) {
                         previewRequest?.let { req ->
-                            runCatching { session?.setRepeatingRequest(req, null, handler) }
+                            runCatching { session?.setRepeatingRequest(req, captureResultCallback, handler) }
                         }
                     }
                     dispatchCaptureFailed(captureRequestId, "USER_CANCELLED", reason)
@@ -221,12 +240,20 @@ class CaptureController(
         activeEpochId = "cam-$cameraId-epoch-$sessionEpoch"
         geometryRevision.incrementAndGet()
         activeMatcher = StillCaptureMatcher(sessionEpoch)
+        timingBuffer.clear()
+        timingExactHits.set(0L)
+        timingMisses.set(0L)
         try {
             val ch = manager.getCameraCharacteristics(cameraId)
             characteristics = ch
             sensorOrientation = ch.get(CameraCharacteristics.SENSOR_ORIENTATION) ?: 0
             lensFacing = ch.get(CameraCharacteristics.LENS_FACING)
                 ?: CameraCharacteristics.LENS_FACING_BACK
+            activeCalibration = CalibrationProfiles.forDevice(
+                model = Build.MODEL,
+                cameraId = cameraId,
+                sensorOrientation = sensorOrientation,
+            )
             val tsSource = ch.get(CameraCharacteristics.SENSOR_INFO_TIMESTAMP_SOURCE)
             sensorClockId = if (tsSource == CameraMetadata.SENSOR_INFO_TIMESTAMP_SOURCE_REALTIME) {
                 CameraClockIds.ANDROID_ELAPSED_REALTIME
@@ -374,7 +401,7 @@ class CaptureController(
                         }
                         val built = req.build()
                         previewRequest = built
-                        s.setRepeatingRequest(built, null, handler)
+                        s.setRepeatingRequest(built, captureResultCallback, handler)
                         val modeLabel = if (analysisSurfaceAttached) {
                             "预览+分析就绪 ${previewSize.width}x${previewSize.height} / YUV ${analysisSize?.width}x${analysisSize?.height}"
                         } else {
@@ -448,33 +475,77 @@ class CaptureController(
             image.close()
             return
         }
-        if (!analysisBusy.compareAndSet(false, true)) {
+        if (analysisLeaseGate.isBusy()) {
+            // 上一帧消费者尚未释放：latest-only，直接丢新帧，不复制 YUV。
             droppedAnalysisFrames.incrementAndGet()
             image.close()
             return
         }
+        val timingResult = timingBuffer.findExact(image.timestamp)
+        if (timingResult != null) {
+            timingExactHits.incrementAndGet()
+        } else {
+            timingMisses.incrementAndGet()
+        }
         val frame = try {
             buildAnalysisFrame(image, epoch)
         } catch (t: Throwable) {
-            analysisBusy.set(false)
             Log.w(TAG, "Failed to extract analysis frame: ${t.message}")
             null
         } finally {
             image.close()
         }
         if (frame == null) return
-        val released = AtomicBoolean(false)
-        val releaseSlot = {
-            if (released.compareAndSet(false, true)) {
-                analysisBusy.set(false)
-            }
+        val lease = analysisLeaseGate.tryAcquire(frame.frameId)
+        if (lease == null) {
+            droppedAnalysisFrames.incrementAndGet()
+            return
+        }
+        val bundle = buildFrameBundle(frame, timingResult)
+        if (loggedAnalysisBundles < MAX_LOGGED_ANALYSIS_BUNDLES) {
+            loggedAnalysisBundles += 1
+            Log.i(
+                TAG,
+                "FRAME_BUNDLE ${bundle.logSummary()} lease=${analysisLeaseGate.snapshot().asLog()}"
+            )
+            Log.i(
+                TAG,
+                "FRAME_TIMING exact=${timingResult != null} sensor_start=" +
+                    "${bundle.timing.sensorExposureStartNs ?: "null"} " +
+                    "exposure=${bundle.timing.exposureDurationNs ?: "null"} " +
+                    "skew=${bundle.timing.rollingShutterSkewNs ?: "null"} " +
+                    "iso=${bundle.timing.iso ?: "null"}"
+            )
         }
         try {
-            consumer.onAnalysisFrame(frame, releaseSlot)
+            consumer.onAnalysisFrame(bundle, lease)
         } catch (t: Throwable) {
-            releaseSlot()
-            Log.w(TAG, "AnalysisFrameListener threw: ${t.message}")
+            lease.close()
+            Log.w(TAG, "FrameBundleListener threw: ${t.message}")
         }
+    }
+
+    private fun buildFrameBundle(
+        frame: AnalysisFrame,
+        captureResult: FrameTimingMapper.CaptureResultSnapshot?,
+    ): FrameBundle {
+        val timing = FrameTimingMapper.map(
+            FrameTimingMapper.TimingInput(
+                imageTimeNs = frame.timestampNs,
+                clockId = frame.clockId,
+                captureResult = captureResult,
+            )
+        )
+        return FrameBundle.from(
+            frame = frame,
+            deviceSessionId = deviceSessionId,
+            calibrationEpochId = frame.geometry.calibrationEpochId
+                ?: "cal-none-$sessionEpoch",
+            captureMode = FrameCaptureModes.CAMERA2_ONLY,
+            observationPurpose = ObservationPurposes.ANALYSIS,
+            associations = FrameAssociations.imageOnly(frame.timestampNs),
+            timing = timing,
+        )
     }
 
     private fun buildAnalysisFrame(image: Image, epochId: String): AnalysisFrame {
@@ -485,31 +556,37 @@ class CaptureController(
         val orientationDeg = GeometryMath.jpegOrientationDegrees(
             sensorOrientation, displayRot, isFrontFacing()
         )
-        val cropArr = GeometryMath.centerCropRect(width, height, jpegSize.width, jpegSize.height)
-        val cropRect = CropRectPx(cropArr[0], cropArr[1], cropArr[2], cropArr[3])
         val rev = geometryRevision.get()
-        val canonicalDims = GeometryMath.previewDisplaySize(jpegSize.width, jpegSize.height, orientationDeg)
+        val canonicalDims = GeometryMath.previewDisplaySize(
+            jpegSize.width, jpegSize.height, orientationDeg
+        )
         val imageId = "ana-$epochId-$seq"
         val yuv = YuvToJpeg.copyFrom(image)
-        val canonicalLabel = if (kotlin.math.abs(jpegSize.width * 3 - jpegSize.height * 4) <= jpegSize.height / 20) {
+        val canonicalLabel = if (
+            kotlin.math.abs(jpegSize.width * 3 - jpegSize.height * 4) <= jpegSize.height / 20
+        ) {
             "STILL_JPEG_4_3"
         } else {
             "STILL_JPEG_${jpegSize.width}x${jpegSize.height}"
         }
-        val geometry = FrameGeometry(
-            imageId = imageId,
-            width = width,
-            height = height,
-            orientationDegrees = orientationDeg,
-            displayRotationConstant = displayRot,
-            sensorOrientation = sensorOrientation,
-            mirrored = false, // Per docs/A_geometry_contract_qa.md Q5: raw Camera2 YUV is un-mirrored.
-            mirrorSource = "NONE",
-            cropRect = cropRect,
-            mappingToCanonical = CanonicalMapping.identityHomography(mappingRevision = rev),
-            canonicalWidth = canonicalDims[0],
-            canonicalHeight = canonicalDims[1],
-            canonicalSource = canonicalLabel,
+        val geometry = ImageGeometryMapper.map(
+            ImageGeometryMapper.Request(
+                imageId = imageId,
+                width = width,
+                height = height,
+                stillWidth = jpegSize.width,
+                stillHeight = jpegSize.height,
+                sensorOrientation = sensorOrientation,
+                displayRotationConstant = displayRot,
+                frontFacing = isFrontFacing(),
+                mirrored = false, // docs/A_geometry_contract_qa.md Q5: raw Camera2 YUV is un-mirrored.
+                mirrorSource = "NONE",
+                mappingRevision = rev,
+                canonicalWidth = canonicalDims[0],
+                canonicalHeight = canonicalDims[1],
+                canonicalSource = canonicalLabel,
+                calibration = activeCalibration,
+            )
         )
         return AnalysisFrame(
             frameId = "f-$epochId-$seq",
@@ -522,6 +599,57 @@ class CaptureController(
             yuvFrame = yuv,
             droppedBeforeCount = droppedAnalysisFrames.get(),
         )
+    }
+
+    /**
+     * 把 Camera2 CaptureResult 的曝光元数据转成纯 Kotlin 快照；不在这里做匹配。
+     * SENSOR_TIMESTAMP 缺失时返回 null，不伪造 sensor exposure start。
+     */
+    private fun captureTimingSnapshot(
+        result: TotalCaptureResult,
+    ): FrameTimingMapper.CaptureResultSnapshot? {
+        val sensorTimestamp = result.get(CaptureResult.SENSOR_TIMESTAMP) ?: return null
+        return FrameTimingMapper.CaptureResultSnapshot(
+            sensorTimestampNs = sensorTimestamp,
+            exposureDurationNs = result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
+            rollingShutterSkewNs = result.get(CaptureResult.SENSOR_ROLLING_SHUTTER_SKEW),
+            iso = result.get(CaptureResult.SENSOR_SENSITIVITY),
+            aeState = aeStateName(result.get(CaptureResult.CONTROL_AE_STATE)),
+            afState = afStateName(result.get(CaptureResult.CONTROL_AF_STATE)),
+            awbState = awbStateName(result.get(CaptureResult.CONTROL_AWB_STATE)),
+        )
+    }
+
+    private fun aeStateName(value: Int?): String? = when (value) {
+        null -> null
+        CaptureResult.CONTROL_AE_STATE_CONVERGED -> "CONVERGED"
+        CaptureResult.CONTROL_AE_STATE_LOCKED -> "LOCKED"
+        CaptureResult.CONTROL_AE_STATE_PRECAPTURE -> "PRECAPTURE"
+        CaptureResult.CONTROL_AE_STATE_SEARCHING -> "SEARCHING"
+        CaptureResult.CONTROL_AE_STATE_FLASH_REQUIRED -> "FLASH_REQUIRED"
+        CaptureResult.CONTROL_AE_STATE_INACTIVE -> "INACTIVE"
+        else -> "UNKNOWN_$value"
+    }
+
+    private fun afStateName(value: Int?): String? = when (value) {
+        null -> null
+        CaptureResult.CONTROL_AF_STATE_PASSIVE_FOCUSED -> "PASSIVE_FOCUSED"
+        CaptureResult.CONTROL_AF_STATE_PASSIVE_UNFOCUSED -> "PASSIVE_UNFOCUSED"
+        CaptureResult.CONTROL_AF_STATE_FOCUSED_LOCKED -> "FOCUSED_LOCKED"
+        CaptureResult.CONTROL_AF_STATE_NOT_FOCUSED_LOCKED -> "NOT_FOCUSED_LOCKED"
+        CaptureResult.CONTROL_AF_STATE_PASSIVE_SCAN -> "PASSIVE_SCAN"
+        CaptureResult.CONTROL_AF_STATE_ACTIVE_SCAN -> "ACTIVE_SCAN"
+        CaptureResult.CONTROL_AF_STATE_INACTIVE -> "INACTIVE"
+        else -> "UNKNOWN_$value"
+    }
+
+    private fun awbStateName(value: Int?): String? = when (value) {
+        null -> null
+        CaptureResult.CONTROL_AWB_STATE_CONVERGED -> "CONVERGED"
+        CaptureResult.CONTROL_AWB_STATE_LOCKED -> "LOCKED"
+        CaptureResult.CONTROL_AWB_STATE_SEARCHING -> "SEARCHING"
+        CaptureResult.CONTROL_AWB_STATE_INACTIVE -> "INACTIVE"
+        else -> "UNKNOWN_$value"
     }
 
     // -------------------------------------------------------------- capture
@@ -684,7 +812,7 @@ class CaptureController(
             stillTimeoutRunnable = timeoutTask
             handler.postDelayed(timeoutTask, STILL_TIMEOUT_MS)
             // 拍完恢复预览 repeating（不带 precapture 触发）
-            previewRequest?.let { runCatching { s.setRepeatingRequest(it, null, handler) } }
+            previewRequest?.let { runCatching { s.setRepeatingRequest(it, captureResultCallback, handler) } }
         } catch (e: Exception) {
             clearStillTimeout()
             inflightPending = null
@@ -799,6 +927,17 @@ class CaptureController(
         closed = true
         activeEpochId = null
         analysisSurfaceAttached = false
+        analysisLeaseGate.stopAccepting()
+        Log.i(
+            TAG,
+            "ANALYSIS_LEASE_STATS close ${analysisLeaseGate.snapshot().asLog()} " +
+                "dropped=${droppedAnalysisFrames.get()}"
+        )
+        Log.i(
+            TAG,
+            "FRAME_TIMING_STATS close exact=${timingExactHits.get()} " +
+                "miss=${timingMisses.get()} buffered=${timingBuffer.size()}"
+        )
         generation.incrementAndGet()
         closeCallback = onClosed
         clearStillTimeout()
@@ -886,5 +1025,6 @@ class CaptureController(
         private const val PRECAPTURE_TIMEOUT_NS = 1_200_000_000L
         private const val MANUAL_AUTH_TTL_NS = 5_000_000_000L
         private const val CLOSE_TIMEOUT_MS = 1500L
+        private const val MAX_LOGGED_ANALYSIS_BUNDLES = 3
     }
 }

@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "sample_kind": "SYNTHETIC_TIMING_CONTRACT_EXAMPLE_NOT_A_DEVICE_CAPTURE",
+  "clock_id": "android_elapsed_realtime",
+  "matched_example": {
+    "image_time_ns": 1976862151853307,
+    "sensor_exposure_start_ns": 1976862151853307,
+    "exposure_duration_ns": 8333333,
+    "rolling_shutter_skew_ns": 1100000,
+    "iso": 320,
+    "ae_state": "CONVERGED",
+    "af_state": "PASSIVE_FOCUSED",
+    "awb_state": "CONVERGED",
+    "exact_match": true
+  },
+  "unmatched_example": {
+    "image_time_ns": 1976862152000000,
+    "sensor_exposure_start_ns": null,
+    "exposure_duration_ns": null,
+    "rolling_shutter_skew_ns": null,
+    "iso": null,
+    "exact_match": false,
+    "reason": "NO_CAPTURE_RESULT_WITH_EXACT_SENSOR_TIMESTAMP"
+  },
+  "notes": [
+    "只有 SENSOR_TIMESTAMP 与 image timestamp 精确相等才填 sensor_exposure_start 和曝光字段。",
+    "不跨 clock_id 比较；clock_id=camera_unknown_clock 时不能做跨域精确曝光配对。",
+    "这是合同示例，不是 GT7 实拍日志；真机 exact/miss 比例必须由 A05_device_steps.md 采集。"
+  ]
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dafeiyu.photodirector.capture.FrameBundleTest" tests="5" skipped="0" failures="0" errors="0" timestamp="2026-12-04T12:42:54" hostname="LAPTOP-ANARUPVH" time="0.014">
+  <properties/>
+  <testcase name="logSummaryContainsNoLeaseOrImageBytes" classname="com.dafeiyu.photodirector.capture.FrameBundleTest" time="0.008"/>
+  <testcase name="negativeTimingValuesAreRejected" classname="com.dafeiyu.photodirector.capture.FrameBundleTest" time="0.001"/>
+  <testcase name="leaseIsNotAFieldOfTheSerializableFrameBundle" classname="com.dafeiyu.photodirector.capture.FrameBundleTest" time="0.001"/>
+  <testcase name="rejectsBlankIdentityAndRequestIds" classname="com.dafeiyu.photodirector.capture.FrameBundleTest" time="0.002"/>
+  <testcase name="fromCarriesIdentityTimingGeometryAndAssociations" classname="com.dafeiyu.photodirector.capture.FrameBundleTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

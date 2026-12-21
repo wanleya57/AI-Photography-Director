@@ -1,0 +1,66 @@
+        android.request.id (c0001): int32[1]
+          [4 ]
+  Device dump:
+    Device status: ACTIVE
+    Stream configuration:
+    Operation mode: NORMAL (0) 
+      No input stream.
+    Stream[0]: Output
+      Consumer name: 5e9f0a4 SurfaceView[com.dafeiyu.photodirector/com.dafeiyu.photodirector.MainActivity]#1(BLAST Consumer)1
+      State: 4
+      Dims: 1920 x 1440, format 0x11, dataspace 0x8c20000
+      Max size: 0
+      Combined usage: 0x20933, max HAL buffers: 12
+      Dynamic Range Profile: 0x1
+      Color Space: -1
+      Stream use case: 0
+      Timestamp base: 0
+      Frames produced: 5278, last timestamp: 1974922299858307 ns
+      Total buffers: 17, currently dequeued: 3, currently cached: 0
+      DequeueBuffer latency histogram: (5281) samples
+        5     10     15     20     25     30     35     40     45    inf (max ms)
+     100.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00 (%)
+    Stream[1]: Output
+      Consumer name: ImageReader-3840x2880f21m2-25598-0
+      State: 4
+      Dims: 3840 x 2880, format 0x21, dataspace 0x8c20000
+      Max size: 17023738
+      Combined usage: 0x20033, max HAL buffers: 6
+      Dynamic Range Profile: 0x1
+      Color Space: -1
+      Stream use case: 0
+      Timestamp base: 0
+      Frames produced: 1, last timestamp: 1974804745212595 ns
+      Total buffers: 8, currently dequeued: 0, currently cached: 0
+      DequeueBuffer latency histogram: (1) samples
+        5     10     15     20     25     30     35     40     45    inf (max ms)
+     100.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00 (%)
+    Stream[2]: Output
+      Consumer name: ImageReader-640x480f23m2-25598-1
+      State: 4
+      Dims: 640 x 480, format 0x23, dataspace 0x8c20000
+      Max size: 0
+      Combined usage: 0x20033, max HAL buffers: 12
+      Dynamic Range Profile: 0x1
+      Color Space: -1
+      Stream use case: 0
+      Timestamp base: 0
+      Frames produced: 5278, last timestamp: 1974922299858307 ns
+      Total buffers: 14, currently dequeued: 3, currently cached: 0
+      DequeueBuffer latency histogram: (5281) samples
+        5     10     15     20     25     30     35     40     45    inf (max ms)
+     100.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00   0.00 (%)
+    Camera3 Buffer Manager:
+      Total stream sets: 0
+    In-flight requests:
+      Frame 5279 |  Timestamp: 0, metadata arrived: false, buffers left: 2
+      Frame 5280 |  Timestamp: 0, metadata arrived: false, buffers left: 2
+      Frame 5281 |  Timestamp: 0, metadata arrived: false, buffers left: 2
+    ProcessCaptureRequest latency histogram: (5281) samples
+       40     80    120    160    200    240    280    320    360    inf (max ms)
+     88.60   11.38   0.00   0.02   0.00   0.00   0.00   0.00   0.00   0.00 (%)
+    Last request sent:
+      Output Stream Ids:
+         0
+         2
+    Logical request settings:

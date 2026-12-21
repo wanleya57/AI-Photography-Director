@@ -6,10 +6,11 @@
 # - 不保留任何“兜底坐标”（上一版正是它点到了桌面/微信）。
 set -uo pipefail
 source "$(dirname "$0")/env.sh"
+require_single_device || exit 1
 
 PKG=com.dafeiyu.photodirector
 AR_ACT="$PKG/.ar.ArProbeActivity"
-OUT="$ROOT/04_端侧实现/out/a02_ar_smoke50"
+OUT="$OUT_ROOT/a02_ar_smoke50"
 mkdir -p "$OUT"
 LOG="$OUT/logcat_ar_smoke.txt"
 INTERVAL="${INTERVAL:-12}"
@@ -30,9 +31,11 @@ count() {
 }
 
 wait_tracking() {
-  local i
+  local old="$1" i epoch
   for i in 1 2 3 4 5 6 7 8 9 10; do
-    if adb exec-out run-as "$PKG" cat files/ar_diag.txt 2>/dev/null | grep -q "tracking=TRACKING"; then
+    epoch=$(adb exec-out run-as "$PKG" cat files/ar_diag.txt 2>/dev/null | grep -m1 '^run_epoch=' | cut -d= -f2)
+    if [ -n "$epoch" ] && [ "$epoch" != "$old" ] && \
+       adb exec-out run-as "$PKG" cat files/ar_diag.txt 2>/dev/null | grep -q "tracking=TRACKING"; then
       return 0
     fi
     sleep 2
@@ -40,13 +43,18 @@ wait_tracking() {
   return 1
 }
 
+epoch_now() {
+  adb exec-out run-as "$PKG" cat files/ar_diag.txt 2>/dev/null | grep -m1 '^run_epoch=' | cut -d= -f2
+}
+
 enter_ar() {
-  local i
+  local i old
   for i in 1 2 3; do
+    old=$(epoch_now)
     adb shell am start -W -n "$AR_ACT" >/dev/null 2>&1
     sleep 5
     if in_ar; then
-      wait_tracking && return 0
+      wait_tracking "$old" && return 0
     fi
     log "  重进 AR 失败（第 $i 次），当前焦点：$(focus)"
     sleep 2
@@ -84,21 +92,15 @@ for i in $(seq 1 "$SHOTS"); do
 
   BEFORE=$(count)
   adb shell input tap 700 1180
-  sleep 3
-  AFTER=$(count)
+  # 只等终态，不再第二次点击：重复点击会造成第二次物理曝光
+  for _ in 1 2 3 4 5; do
+    sleep 2
+    AFTER=$(count)
+    [ "$AFTER" -gt "$BEFORE" ] && break
+  done
 
   if [ "$AFTER" -le "$BEFORE" ]; then
-    # 只在本 App 内重试一次，绝不换坐标
-    if in_ar; then
-      sleep 2
-      adb shell input tap 700 1180
-      sleep 3
-      AFTER=$(count)
-    fi
-  fi
-
-  if [ "$AFTER" -le "$BEFORE" ]; then
-    log "  第 $i 张未落盘（焦点：$(focus)），停止以避免误操作"
+    log "  第 $i 张未落盘（焦点：$(focus)），停止以避免误操作/重复曝光"
     FAIL=1
     break
   fi

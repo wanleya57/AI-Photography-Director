@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "sample_kind": "SYNTHETIC_GEOMETRY_EXAMPLE_NOT_A_DEVICE_CAPTURE",
+  "image_id": "ana-cam-0-epoch-1-example",
+  "stream": {
+    "kind": "ANALYSIS_YUV",
+    "pixel_format": "YUV_420_888",
+    "width": 640,
+    "height": 480
+  },
+  "still": {
+    "width": 3840,
+    "height": 2880,
+    "orientation_definition": "CLOCKWISE_DEGREES_TO_UPRIGHT"
+  },
+  "orientation": 90,
+  "display_rotation": 0,
+  "sensor_orientation": 90,
+  "mirrored": false,
+  "crop_rect": {
+    "left": 0,
+    "top": 0,
+    "right": 640,
+    "bottom": 480,
+    "bounds": "HALF_OPEN"
+  },
+  "mapping_to_canonical": {
+    "kind": "HOMOGRAPHY",
+    "mapping_revision": 3,
+    "valid": true,
+    "H": [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+  },
+  "mapping_evidence": "GEOMETRY_ONLY",
+  "calibration_epoch_id": "t05-gt7-2026-12-01-partial",
+  "intrinsics": null,
+  "distortion_model": null,
+  "distortion_coeffs": [],
+  "canonical_width": 2880,
+  "canonical_height": 3840,
+  "canonical_source": "STILL_JPEG_4_3",
+  "valid_polygon": [[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]],
+  "note": "这是按 640x480 analysis 与 3840x2880 still 的尺寸/方向推导的合同样例，不是 GT7 实拍帧。analysis 的 CPU image 映射尚未验证，所以 intrinsics 为 null、mapping_evidence 只能是 GEOMETRY_ONLY。"
+}

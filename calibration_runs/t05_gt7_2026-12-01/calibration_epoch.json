@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "epoch_id": "t05-gt7-2026-12-01-partial",
+  "status": "PARTIAL_STILL_ONLY",
+  "generated_at_utc": "2026-12-05T00:00:00Z",
+  "device": {
+    "model": "realme RMX6688 (GT7)",
+    "android": 16,
+    "camera_id": "0",
+    "sensor_orientation": 90,
+    "active_array": [4096, 3072],
+    "sensor_physical_mm": [8.192, 6.144],
+    "focal_mm": 5.59
+  },
+  "board": {
+    "squares": [10, 7],
+    "inner_corners": [9, 6],
+    "square_mm": 18.0,
+    "board_mm": [180.0, 126.0],
+    "print": "A4 100% / actual size; 100 mm check ruler measured 100 mm"
+  },
+  "still_reference": {
+    "width": 3840,
+    "height": 2880,
+    "intrinsics": {
+      "fx": 2620.3125,
+      "fy": 2620.3125,
+      "cx": 1920.0,
+      "cy": 1440.0,
+      "ref_width": 3840,
+      "ref_height": 2880,
+      "source": "CameraCharacteristics physical size + focal length; principal point assumed active-array center"
+    },
+    "distortion_model": "OPENCV_RADIAL_TANGENTIAL",
+    "distortion_coeffs": [0.05909544, -0.16172349, 0.0, 0.0, 0.0],
+    "joint_rms_px": 1.5
+  },
+  "coverage": {
+    "orientations": ["landscape", "portrait", "reverse_portrait", "reverse_landscape"],
+    "images_per_orientation": 1,
+    "center_only": true,
+    "edge_coverage": false,
+    "multi_pose": false,
+    "cpu_image_mapping": false
+  },
+  "verification": {
+    "still_jpeg": true,
+    "analysis_yuv": false,
+    "metric_guidance": false
+  },
+  "evidence": {
+    "results_json": "experiments/a07_2026-12-01_t05_calibration/t05_results.json",
+    "readme": "experiments/a07_2026-12-01_t05_calibration/README.md",
+    "board_pdf": "D:/豆包/工作区/标定板/A4标定板_10x7_18mm.pdf"
+  },
+  "notes": [
+    "K 是硬件参数推导值，不是自由标定优化值。",
+    "四张近正面图对 k1/k2 约束弱；不能把该畸变系数用于画面边缘。",
+    "没有 CPU image 的尺寸/FOV/映射证据；analysis 帧必须保持 intrinsics=null、mapping_evidence=GEOMETRY_ONLY。",
+    "只有 still 路径可引用本 epoch；不能据此宣称 analysis 或米制引导通过。"
+  ]
+}

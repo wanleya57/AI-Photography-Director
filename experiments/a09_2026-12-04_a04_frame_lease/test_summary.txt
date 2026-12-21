@@ -1,0 +1,15 @@
+command: gradle -p X:\android :app:testDebugUnitTest :app:assembleDebug --console=plain
+classes: 14
+tests: 98
+failures: 0
+skipped: 0
+
+new test classes:
+  com.dafeiyu.photodirector.capture.FrameBundleTest (5 tests)
+  com.dafeiyu.photodirector.capture.ImageLeaseTest (6 tests)
+
+apk: android/app/build/outputs/apk/debug/app-debug.apk
+apk_size: 47341942
+apk_sha256: 9bc9f3bd3a81d4f40b65b2e8b5aac8b45b8a0e3da5a1543b411e0b3093186b2a
+versionCode: 7
+versionName: 0.3.1-a03

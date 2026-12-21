@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-11-30T12:19:15" hostname="LAPTOP-ANARUPVH" time="0.013">
+  <properties/>
+  <testcase name="secondBeginWhileInFlight_isRejected" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.006"/>
+  <testcase name="afterCompletion_duplicateImageIsIgnored" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.002"/>
+  <testcase name="forceUnknown_withoutResult_hasNoTimestamps" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.001"/>
+  <testcase name="wrongTimestamp_neverBindsNearestImage" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.001"/>
+  <testcase name="imageFirst_thenResult_matchesExactly" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.0"/>
+  <testcase name="epochIsPreserved" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.0"/>
+  <testcase name="resultFirst_thenImage_matchesExactly" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.0"/>
+  <testcase name="candidatesAreBounded" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.001"/>
+  <testcase name="staleResultForOtherCapture_isIgnored" classname="com.dafeiyu.photodirector.capture.StillCaptureMatcherTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

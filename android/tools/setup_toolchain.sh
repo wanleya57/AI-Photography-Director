@@ -78,7 +78,7 @@ fi
 log "刷新 licenses 后再次确认 …"
 yes | sm --licenses > /dev/null 2>&1 || true
 
-PROJ="$ROOT/04_端侧实现/android"
+PROJ="$ROOT/android"
 printf 'sdk.dir=%s\n' "$(cygpath -m "$SDK" 2>/dev/null || echo "$SDK")" > "$PROJ/local.properties"
 log "写入 $PROJ/local.properties"
 
